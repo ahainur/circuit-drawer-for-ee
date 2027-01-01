@@ -1,0 +1,52 @@
+{
+  "name": "Three AC branches with a common return",
+  "profile": "ieee-double",
+  "modules": {
+    "version": 1,
+    "definitions": {
+      "filter": {
+        "title": "Series RLC",
+        "ports": {"X": "Input.p", "N": "Return.p"},
+        "layout": {
+          "name": "Series RLC",
+          "elements": [
+            {"id":"Input","kind":"port","pins":{"p":[0,0]}},
+            {"id":"Lf","kind":"L","label":"$L_f$","pins":{"a":[0,0],"b":[2,0]}},
+            {"id":"Rd","kind":"R","label":"$R_d$","pins":{"a":[2,0],"b":[4,0]}},
+            {"id":"Cf","kind":"C","label":"$C_f$","pins":{"a":[4,0],"b":[6,0]}},
+            {"id":"Return","kind":"port","pins":{"p":[6,0]}}
+          ],
+          "netlist": {"Input.p":"X","Lf.a":"X","Lf.b":"LR","Rd.a":"LR","Rd.b":"RC","Cf.a":"RC","Cf.b":"N","Return.p":"N"}
+        }
+      },
+      "supply": {
+        "title": "AC source",
+        "ports": {"P":"Pos.p","N":"Neg.p"},
+        "layout": {
+          "name": "AC source",
+          "elements": [
+            {"id":"Pos","kind":"port","pins":{"p":[0,2]}},
+            {"id":"V","kind":"vac","pins":{"a":[0,0],"b":[0,2]}},
+            {"id":"Neg","kind":"port","pins":{"p":[0,0]}}
+          ],
+          "netlist": {"Pos.p":"P","V.b":"P","V.a":"N","Neg.p":"N"}
+        }
+      }
+    },
+    "instances": [
+      {"id":"A","definition":"filter","bindings":{"X":"AX","N":"Neutral"}},
+      {"id":"B","definition":"filter","bindings":{"X":"BX","N":"Neutral"}},
+      {"id":"C","definition":"filter","bindings":{"X":"CX","N":"Neutral"}},
+      {"id":"Va","definition":"supply","bindings":{"P":"AX","N":"Neutral"}},
+      {"id":"Vb","definition":"supply","bindings":{"P":"BX","N":"Neutral"}},
+      {"id":"Vc","definition":"supply","bindings":{"P":"CX","N":"Neutral"}}
+    ]
+  },
+  "figure": {"compositions": [
+    {"id":"connections","preset":"paper","subfigures":[
+      {"kind":"module_overview","caption":"Filter and source groups sharing a neutral"},
+      {"kind":"branches","instances":["A","B","C"],"connection_signature":"b2abc8573d429c5c31c2c409879226834eaeebf75588c5d2325db76de4e10666","caption":"Filter connections"},
+      {"kind":"detail","instance":"A","paper_labels":true,"caption":"Filter A"}
+    ]}
+  ]}
+}

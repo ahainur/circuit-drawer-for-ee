@@ -220,6 +220,74 @@
    ]
   }
  ],
+ "simulation": {
+  "version": 1,
+  "ground": "Vin.a",
+  "components": {
+   "Vin": {
+    "dc": "24"
+   },
+   "S1": {
+    "ron": "10m",
+    "roff": "1G",
+    "frequency": "100k",
+    "duty": "0.49",
+    "delay": "0",
+    "rise": "20n",
+    "fall": "20n",
+    "model": "ideal_switch"
+   },
+   "S2": {
+    "ron": "10m",
+    "roff": "1G",
+    "frequency": "100k",
+    "duty": "0.49",
+    "delay": "5e-06",
+    "rise": "20n",
+    "fall": "20n",
+    "model": "ideal_switch"
+   },
+   "L1": {
+    "value": "22u",
+    "initial": "0"
+   },
+   "Co": {
+    "value": "100u",
+    "initial": "12"
+   },
+   "RL": {
+    "value": "2.4"
+   }
+  },
+  "transient": {
+   "step": "100n",
+   "stop": "3m",
+   "max_step": "100n"
+  },
+  "probes": [
+   {
+    "name": "v_out",
+    "kind": "voltage",
+    "positive": "RL.a",
+    "negative": "RL.b"
+   },
+   {
+    "name": "i_L",
+    "kind": "current",
+    "element": "L1"
+   },
+   {
+    "name": "i_in",
+    "kind": "current",
+    "element": "Vin"
+   },
+   {
+    "name": "pwm",
+    "kind": "drive",
+    "element": "S1"
+   }
+  ]
+ },
  "waveform": {
   "version": 1,
   "source": "waveforms-data/synchronous_buck.csv",
@@ -263,7 +331,7 @@
     "color": "#17845a"
    }
   ],
-  "circuit_signature": "cd179887b7fc2dbbce3f85d18ca6702f5187ebeee7cba99f0080f719221cbdd0",
+  "circuit_signature": "6506f8bbb8e595f2b4497758bed3a360b2db489446ee8d27bf89160b4d81e4f7",
   "notes": [
    {
     "kind": "text",

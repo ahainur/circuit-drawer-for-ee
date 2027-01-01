@@ -56,6 +56,7 @@ class WebSettings:
                 "remember": bool(settings.values.get("encrypted_key")), "can_remember": os.name == "nt",
                 "plan_effort": info.get("plan_effort") or "default",
                 "draw_effort": info.get("draw_effort") or "default",
+                "figure_model": os.environ.get("CIRCUIT_DRAWER_FIGURE_MODEL", "").strip(),
                 "providers": list(PROVIDERS), "efforts": list(EFFORT_CHOICES),
                 "revision": settings.revision, "token": self.token}
 
@@ -63,9 +64,9 @@ class WebSettings:
     def update(self, req):
         fields = {"provider", "model", "base_url", "key", "key_action", "remember",
                   "plan_effort", "draw_effort", "revision"}
-        if not isinstance(req, dict) or set(req) != fields:
+        if not isinstance(req, dict) or set(req) not in (fields, fields | {"figure_model"}):
             raise ValueError("设置字段不完整，请重新打开 AI 接口设置")
-        for key in fields - {"remember", "revision"}:
+        for key in set(req) - {"remember", "revision"}:
             if not isinstance(req[key], str) or len(req[key]) > 4096:
                 raise ValueError("设置项应为不超过 4096 字符的文本")
         if type(req["remember"]) is not bool or type(req["revision"]) is not int:
@@ -93,7 +94,7 @@ class WebSettings:
         settings.model_settings(req["provider"], req["model"].strip(), req["base_url"].strip(), key,
                                 req["remember"], None,
                                 plan_effort=req["plan_effort"], draw_effort=req["draw_effort"],
-                                expected_revision=req["revision"])
+                                expected_revision=req["revision"], figure_model=req.get("figure_model"))
         # Explicit command-line model flags apply until the user changes them here.
         self.editor.provider = self.editor.model = None
         return self.read()

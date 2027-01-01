@@ -38,13 +38,21 @@ SIDES = ("w", "e", "n", "s")
 SIGNS = ("+", "-")
 POLE = "c"                 # the switch's common contact
 ARROWS = ("end", "none", "start", "both")
+LINK_MEANING = ('vector', 'wires', 'arrow')   # what a line means, not where it runs
 LABEL_POS = ("above", "below", "left", "right")
 LABEL_GAP = .08              # default printed cm between ink and its signal or box
 MAX_LABEL_GAP = 1.0          # keep a signal caption within a centimetre of its line
 ANCHORS = ("center", "west", "east", "north", "south",
            "north west", "north east", "south west", "south east")
 TAG_STYLES = ("ref", "meas", "plain")
-COMPARE_POINTS = ("e", "w")   # which way a comparator's tip points
+FRAMELESS = ("block", "limiter", "tag", "compare")  # border "none" hides only the frame of these boxes
+STACKABLE = ("block", "limiter")  # may be drawn as a staggered deck of identical boxes
+MAX_STACK = 5
+STACK_OFFSET = (0.1, 0.1)     # printed cm from one layer of a deck to the next one behind it
+MAX_STACK_OFFSET = 0.5
+MAX_INDEX = 4                 # characters in a box's corner index
+WIRES = (2, 99)               # a link's bus slash counts this many wires
+COMPARE_POINTS = ("e", "w", "n", "s")   # which way a comparator's tip points
 SELECT = "sel"                # a switch's select input, on the middle of its blade
 PORT_LABEL_KEY = re.compile(r"^([nsew])([+-][0-9]*\.?[0-9]+)?$")
 
@@ -75,6 +83,26 @@ _PORT = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z0-9_]+)([+-][0-9]*\.?[0-
 
 class ControlError(ValueError):
     pass
+
+
+def stands(switch: dict, names: list | None = None) -> tuple:
+    """What a switch takes from the order its contacts are written in: the contact it stands at when ``on`` is not given,
+    and the two contacts the ``toggle`` arrow runs between.  ``names``: the contacts in another order."""
+    names = list(switch["throws"]) if names is None else names
+    return switch.get("on", next(iter(names), None)), frozenset(names[:2]) if switch.get("toggle") else None
+
+
+def in_order(value: Any) -> Any:
+    """``value`` with the keys of every table sorted, for a text that is compared or read back.  The contacts of a switch keep
+    the order they are written in where sorting them would move the switch or its arrow."""
+    if isinstance(value, dict):
+        kept = value.get("throws")
+        keep = isinstance(kept, dict) and stands(value) != stands(value, sorted(kept, key=str))
+        return {k: {n: in_order(p) for n, p in v.items()} if keep and k == "throws" else in_order(v)
+                for k, v in sorted(value.items())}
+    if isinstance(value, (list, tuple)):
+        return [in_order(v) for v in value]
+    return value
 
 
 def _num(v: Any, what: str) -> float:
@@ -175,7 +203,7 @@ def validate_appearance(obj: dict, section: str, name: str) -> None:
             continue
         value = obj[f.name]
         if f.type == "ink":
-            if not (section == "blocks" and f.name == "border" and obj.get("type", "block") == "block" and value == "none"):
+            if not (section == "blocks" and f.name == "border" and obj.get("type", "block") in FRAMELESS and value == "none"):
                 _ink(value, f"{name}: {f.name}")
         elif f.type == "fill" and value is not None:
             from ..regions import canon, valid_ink
@@ -212,11 +240,16 @@ class Block:
     port_labels: dict[str, str] = field(default_factory=dict)  # block: "w+0.3" -> text inside the box
     icon: str | None = None            # block: a glyph icon drawn in the box (glyphs.ICONS)
     icon_color: bool = False           # block: software / data icon in colour
+    shape: str | None = None           # block: drawn as a logic gate or multiplexer (shapes.SHAPES)
     corner_radius: float = 0
     shadow: bool = False
     inner_shadow: bool = False
     border_width: float | None = None
     font_weight: str = "normal"
+    stack: int = 1                     # block / limiter: layers in a staggered deck, the front one included
+    stack_offset: tuple[float, float] = STACK_OFFSET   # cm to each layer behind
+    index: str | None = None           # box: small number printed inside its lower right corner
+    reads: "End | None" = None         # tag: a net label carrying the signal of this port (drawn elsewhere)
 
     port_sides: dict[str, str] = field(default_factory=dict)  # logical port -> printed side
 
@@ -266,6 +299,8 @@ class Link:
     dash: str = "solid"
     font_weight: str = "normal"
     label_gap: float = LABEL_GAP
+    vector: bool = False               # double line with an open head: a vector / three-phase signal
+    wires: int | None = None           # bus slash across the line with this wire count
 
 
 @dataclass
@@ -330,7 +365,7 @@ def parse_block(d: Any, i: int) -> Block:
               font=_font(d.get("size_pt"), f"{name}: size_pt"),
               label=_text(d.get("label"), f"{name}: label"),
               color=_ink(d.get("color"), f"{name}: color"),
-              fill=d.get("fill"), border="none" if kind == "block" and d.get("border") == "none"
+              fill=d.get("fill"), border="none" if kind in FRAMELESS and d.get("border") == "none"
               else _ink(d.get("border"), f"{name}: border"))
     from ..figure_style import box_style
     try:
@@ -368,8 +403,19 @@ def parse_block(d: Any, i: int) -> Block:
                 raise ControlError(f"{name}: signs map a side {list(SIDES)} to + or -, "
                                    f"not {side!r}: {sign!r}")
         b.signs = dict(signs)
+    elif kind == "compare" and "signs" in d:
+        # a comparator's + and - sit outside its flat side, beside each input line
+        signs = d["signs"]
+        if not isinstance(signs, dict) or not signs:
+            raise ControlError(f"{name}: a comparator's signs map its inputs to + or -, "
+                               f"e.g. {{\"w+0.5\": \"+\", \"w-0.5\": \"-\"}}")
+        for key, sign in signs.items():
+            if not isinstance(key, str) or not PORT_LABEL_KEY.match(key) or sign not in SIGNS:
+                raise ControlError(f"{name}: signs map an input such as \"w+0.5\" to + or -, "
+                                   f"not {key!r}: {sign!r}")
+        b.signs = dict(signs)
     elif "signs" in d:
-        raise ControlError(f"{name}: only a sum takes signs")
+        raise ControlError(f"{name}: only a sum or a compare takes signs")
     if kind == "compare":
         point = d.get("point", "e")
         if point not in COMPARE_POINTS:
@@ -397,11 +443,43 @@ def parse_block(d: Any, i: int) -> Block:
             raise ControlError(f"{name}: select must be true or false")
     if "icon" in d or "icon_color" in d:
         _icon(b, d, name)
+    if "shape" in d:
+        _shape(b, d, name)
+    if "stack" in d or "stack_offset" in d:
+        if kind not in STACKABLE:
+            raise ControlError(f"{name}: only a block or limiter takes stack")
+        n = d.get("stack", 2)
+        if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= MAX_STACK:
+            raise ControlError(f"{name}: stack is the number of layers, 1..{MAX_STACK}")
+        dx, dy = _point(d.get("stack_offset", list(STACK_OFFSET)), f"{name}: stack_offset")
+        if max(abs(dx), abs(dy)) > MAX_STACK_OFFSET or (abs(dx) < 0.02 and abs(dy) < 0.02):
+            raise ControlError(f"{name}: stack_offset is [dx, dy] in printed cm, each within "
+                               f"±{MAX_STACK_OFFSET} and not both near 0")
+        b.stack, b.stack_offset = n, (dx, dy)
+    if "index" in d:
+        if kind not in ("block", "limiter"):
+            raise ControlError(f"{name}: only a block or limiter takes index")
+        index = d["index"]
+        if isinstance(index, int) and not isinstance(index, bool):
+            index = str(index)
+        if not isinstance(index, str) or not index.strip() or len(index.strip("$")) > MAX_INDEX:
+            raise ControlError(f"{name}: index is a short mark printed in the box's corner, e.g. \"1\" or \"$k$\"")
+        b.index = index
     if kind == "tag":
         style = d.get("style", "ref")
         if style not in TAG_STYLES:
             raise ControlError(f"{name}: style must be one of {list(TAG_STYLES)}")
         b.style = style
+        if "reads" in d:
+            # a net label (as S1 / S2 or i* tags in papers): the signal leaving that port, whose line
+            # would otherwise have to cross the figure, enters here instead
+            if not isinstance(d["reads"], str):
+                raise ControlError(f"{name}: reads names the port whose signal this tag carries, e.g. \"sel.e\"")
+            b.reads = parse_end(d["reads"], f"{name}: reads")
+            if b.reads.block == bid:
+                raise ControlError(f"{name}: a tag cannot read its own output")
+    elif "reads" in d:
+        raise ControlError(f"{name}: only a tag takes reads (a net label)")
     if kind == "switch":
         throws = d.get("throws")
         if not isinstance(throws, dict) or len(throws) < 2:
@@ -420,6 +498,21 @@ def parse_block(d: Any, i: int) -> Block:
         if b.select and SELECT in b.throws:
             raise ControlError(f"{name}: a throw named {SELECT!r} clashes with the select input")
     return b
+
+
+def _shape(b: Block, d: dict, name: str) -> None:
+    """A plain block may be drawn as a logic gate (AND, OR, NOT in the ANSI/IEEE distinctive
+    shapes) or a multiplexer trapezoid; its box, ports and layout stay a box's."""
+    from .shapes import SHAPES
+    shape = d["shape"]
+    if b.type != "block":
+        raise ControlError(f"{name}: only a block takes shape")
+    if shape not in SHAPES:
+        raise ControlError(f"{name}: shape must be one of {list(SHAPES)}")
+    if b.text or "icon" in d or d.get("stack", 1) != 1 or "index" in d:
+        raise ControlError(f"{name}: a block with a shape draws only its symbol: no text, icon, stack or index "
+                           f"(a caption goes in label, input names in port_labels)")
+    b.shape = shape
 
 
 def _icon(b: Block, d: dict, name: str) -> None:
@@ -462,10 +555,17 @@ def parse_link(d: Any, i: int) -> Link:
         raise ControlError(f"{name}: label_gap must be 0..{MAX_LABEL_GAP:g} cm")
     dash = d.get("dash", "solid")
     validate_appearance(d, "links", name)
+    vector = d.get("vector", False)
+    if not isinstance(vector, bool):
+        raise ControlError(f"{name}: vector must be true or false")
+    wires = d.get("wires")
+    if wires is not None and (type(wires) is not int or not WIRES[0] <= wires <= WIRES[1]):
+        raise ControlError(f"{name}: wires must be a whole number {WIRES[0]}..{WIRES[1]} (bus slash count)")
     return Link(a, b, [_point(p, f"{name}: via point") for p in via], arrow,
                 _text(d.get("label"), f"{name}: label"), pos, at,
                 _font(d.get("size_pt"), f"{name}: size_pt"), bool(d.get("open", False)), name,
-                _ink(d.get("color"), f"{name}: color"), dash, d.get("font_weight", "normal"), gap)
+                _ink(d.get("color"), f"{name}: color"), dash, d.get("font_weight", "normal"), gap,
+                vector, wires)
 
 
 def parse_text(d: Any, i: int) -> Text:

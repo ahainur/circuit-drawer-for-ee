@@ -2,11 +2,11 @@
 
 [简体中文](USER_MANUAL.zh-CN.md) | [繁體中文](USER_MANUAL.zh-TW.md) | English
 
-This manual covers Circuit Drawer for EE 2.2.0. Read chapters 1 and 2 to install the program, then use the rest as a reference. Commands and field names are written exactly as the program expects them.
+This manual covers Circuit Drawer for EE 3.0.0. Read chapters 1 and 2 to install the program, then use the rest as a reference. Commands and field names are written exactly as the program expects them. Some screenshots come from earlier versions: the version in the title bar and the place of a few buttons may differ from yours.
 
 Both editors support Simplified Chinese, Traditional Chinese and English. Choose **简体中文 / 繁體中文 / English** at the top right. This manual gives Chinese menu names with English equivalents so you can follow it in either interface.
 
-## Using the Agent in 2.2
+## Using the Agent
 
 1、Open **Agent** in the circuit or control editor and choose a blank canvas or the current drawing. In **Prompt library**, search by name or browse DC/DC, inverters and grid connection, rectification and PFC, or motor control. **My prompts** folds separately. Select a template and task mode, click **Fill requirement (editable)**, edit the text and click **Start**. Generation uses your configured online service.
 
@@ -14,7 +14,7 @@ Both editors support Simplified Chinese, Traditional Chinese and English. Choose
 
 3、A control diagram can include the reference, error, controller, modulator, power stage and feedback. Save the power circuit beside the control file, specify its filename and numerical settings, then adopt the candidate to run a supported ngspice loop or export PLECS／Simulink. Open and solve native models in the corresponding application. External MCP clients connect through the optional Python MCP installation.
 
-4、Results show measured waveforms, sampling windows, metrics and files. Task history belongs to the current editor service session. The agent-output directory beside the drawing retains run records. Automatic modes use fixed-frequency internal PWM. Variable-frequency cycle repeatability is shown as unverified.
+4、Results show measured waveforms, sampling windows, metrics and files. Task history belongs to the current editor service session. The agent-output directory beside the drawing retains run records. Automatic modes use internal PWM, and a closed loop needs its switching model. The cycle check of the results page covers fixed frequency; variable-frequency cases are shown as unverified.
 
 5、The internal mode check and the results page's uniformly sampled cycle check can disagree. Inspect the original waveforms, channels and sampling windows together. Dynamic PWM dead time uses a carrier-threshold approximation and requires verification against the actual gate timing. SPS currently uses one two-bridge group. Unified scheduling for two outputs sharing a primary bridge remains under development.
 
@@ -146,7 +146,7 @@ Editing, checking and exporting TeX sources or simulation model files need neith
 
 #### 64-bit Windows 10 and 11 installer
 
-1、Download `CircuitDrawer-Setup-2.2.0.exe`, choose the installer language and follow the wizard. Installation is per user. [Release downloads](https://github.com/ahainur/circuit-drawer-for-ee/releases)
+1、Download `CircuitDrawer-Setup-3.0.0.exe`, choose the installer language and follow the wizard. Installation is per user. [Release downloads](https://github.com/ahainur/circuit-drawer-for-ee/releases)
 
 2、Use an ASCII installation path. Spaces are supported. Drawing paths, export paths and Windows user names may contain Chinese characters.
 
@@ -155,17 +155,19 @@ Editing, checking and exporting TeX sources or simulation model files need neith
 4、The installer is unsigned. Windows may show **Unknown publisher** or **Windows protected your PC**. After checking the source and SHA256, select **More info → Run anyway** if offered. Compare the command's output with the installer's entry in the release's `SHA256SUMS.txt`.
 
 ```powershell
-Get-FileHash .\CircuitDrawer-Setup-2.2.0.exe -Algorithm SHA256
+Get-FileHash .\CircuitDrawer-Setup-3.0.0.exe -Algorithm SHA256
 ```
 
 5、Save your drawings and close the launcher and running Circuit Drawer command-line tasks before upgrading or uninstalling. Run the newer installer to upgrade. Uninstall through Windows **Settings → Apps → Circuit Drawer**. User drawings and settings are retained. Save documents in your own drawing folders.
 
+6、Circuit Drawer checks for a new version at most once a day. When one is available, a yellow bar appears below the editor toolbar, the status bar shows the new version number and the launcher mentions it too. Choose **View and update…**, **Help → Check for updates…** or the launcher's **Check for updates…** to see what changed. In the Windows installer edition, choose **Download and install**; once the file's fingerprint matches, choose **Install now**. Circuit Drawer closes, the installer runs and the program reopens with your drawings and settings kept. For a pip installation, copy and run the command shown in the dialog. The check reads one small version file and sends no drawings, API keys or account details, and it stays silent without a network connection. The dialog can turn automatic checks off, check at every launch or weekly instead, and take a mirror address when GitHub is slow; a file from any source is installed only if it matches the published fingerprint.
+
 #### Python installation for developers, macOS and Linux
 
-1、Download the wheel `circuit_drawer_for_ee-2.2.0-py3-none-any.whl` and run the following command from its download folder. [Release downloads](https://github.com/ahainur/circuit-drawer-for-ee/releases)
+1、Download the wheel `circuit_drawer_for_ee-3.0.0-py3-none-any.whl` and run the following command from its download folder. [Release downloads](https://github.com/ahainur/circuit-drawer-for-ee/releases)
 
 ```bash
-python -m pip install circuit_drawer_for_ee-2.2.0-py3-none-any.whl
+python -m pip install circuit_drawer_for_ee-3.0.0-py3-none-any.whl
 ```
 
 2、You can also install directly from the repository with the following command.
@@ -207,10 +209,17 @@ sudo apt-get install latex-cjk-chinese     # if figures contain Chinese
 
 ```bash
 brew install --cask mactex-no-gui
-brew install poppler
+brew install poppler ngspice
 ```
 
-5、On Windows, unpack ngspice and use `Spice64\bin\ngspice_con.exe`. On Linux, use your distribution's package manager. The program checks the `--ngspice` command-line option, `CIRCUIT_DRAWER_NGSPICE`, a configured bundled runtime, and finally `ngspice_con` or `ngspice` on PATH, in that order. The Windows launcher's API and simulation settings can also specify its path. An invalid explicit path produces a missing-simulator error. Correct or clear that setting before retrying. [Download ngspice](https://ngspice.sourceforge.io/download.html)
+5、On Windows, unpack ngspice and use `Spice64\bin\ngspice_con.exe`. On Linux, the packaged version is often older: run `ngspice --version` first and use 47 or newer. The program checks the `--ngspice` command-line option, `CIRCUIT_DRAWER_NGSPICE`, a configured bundled runtime, and finally `ngspice_con` or `ngspice` on PATH, in that order. The Windows launcher's API and simulation settings can also specify its path. An invalid explicit path produces a missing-simulator error. Correct or clear that setting before retrying. [Download ngspice](https://ngspice.sourceforge.io/download.html) On Ubuntu 24.04 (x86_64), install version 47 like this:
+
+```bash
+base=http://archive.ubuntu.com/ubuntu/pool
+curl -LO $base/main/libx/libxaw/libxaw7_1.0.16-1build1_amd64.deb
+curl -LO $base/universe/n/ngspice/ngspice_47+ds-1_amd64.deb
+sudo apt-get install ./libxaw7_1.0.16-1build1_amd64.deb ./ngspice_47+ds-1_amd64.deb
+```
 
 6、**MATLAB and PLECS:** the Simulink export uses the Simscape Foundation Library and needs MATLAB, Simulink and Simscape. A PMSM component or a controller using Clarke/Park transforms also needs Simscape Electrical. The PLECS export is a native PLECS Standalone file, not a PLECS Blockset file. Neither program is needed to produce the export files.
 
@@ -282,6 +291,8 @@ python -c "import sysconfig; print(sysconfig.get_path('scripts'))"
 
 9、The launcher also runs on Linux and macOS (Python with Tk is required), without the encrypted key storage.
 
+10、Choose **连接 Codex / DeepSeek Harness…** to connect an external assistant to a drawing folder. Run the copied Codex registration command or save the Harness overlay and run its launch command. Each client supplies its own model. To use the built-in Agent, configure its model in the editor when prompted. [Connection instructions](AGENT_MCP.md)
+
 ### 2.7 Starting the control diagram editor
 
 ```bash
@@ -318,6 +329,7 @@ circuit-drawer draw dab output=source currents -o figs --name dab_fig -f pdf,png
 | `flyback` (`反激`) | Single switch, coupled inductor with opposite dots, output diode | `switch`, `currents`, `diode=top/bottom` | Single | 3 (the third is the DCM idle interval) |
 | `zsource_inverter` (`z源`, `阻抗源逆变器`, ...) | Diode, X-shaped impedance network, three-phase bridge, star load | `switch`, `diode=yes/no`, `load=r/rl`, `x=diagonal/orthogonal` | Double | None |
 | `vienna_rectifier` (`维也纳`, `vienna`, ...) | Textbook three-phase Vienna PFC | `switch` | Single | None |
+| `chb_three_phase` (`三相级联H桥`, `三相CHB`, ...) | Three-phase star cascaded H-bridge, one column of H-bridge blocks per phase, common N at the bottom | `cells=2…5` (cells per phase) | Double | None |
 | `buck` (`降压变换器`, ...) | Buck with freewheeling diode | `switch=drawn/mosfet/igbt` | Single | 2 CCM |
 | `buck_emi` (`传导EMI`, `EMI Buck`) | Buck, two LISNs, chassis parasitics and filter | Edit electrical values in the SPICE window | Double | None |
 | `buck_impedance` | Buck averaged output impedance | AC sweep, transient injection, Bode/Nyquist | Double | None |
@@ -329,6 +341,9 @@ circuit-drawer draw dab output=source currents -o figs --name dab_fig -f pdf,png
 | `npc_3level` (`npc`, ...) | Three-phase three-level diode-clamped inverter | `switch=drawn/mosfet/igbt` | Double | None |
 | `dab_multi` (`多模块dab`, ...) | Two DABs, outputs in series, one coloured region per module | `switch=drawn/mosfet/igbt` | Double | None |
 | `llc_ipos` (`多模块llc`, ...) | Two half-bridge LLCs, inputs in parallel, outputs in series, with regions | `switch=drawn/mosfet/igbt` | Double | None |
+| `totem_pole_pfc` (`totem pole pfc`, ...) | Totem-pole bridgeless PFC: boost inductor on the fast leg, line-frequency leg, Co ∥ RL | `switch=drawn/mosfet/igbt` | Single | None |
+| `boost_pfc` (`boost pfc`, ...) | Diode bridge followed by a Boost stage | `switch=drawn/mosfet/igbt` | Single | None |
+| `pfc_three_phase_inverter` (`pfc three phase inverter`, ...) | Totem-pole PFC, three-phase inverter on the shared DC bus, star LC filter, star R load | `switch=drawn/mosfet/igbt` | Double | None |
 
 1、`switch=drawn` keeps the devices the template was drawn with. Switching to MOSFET or IGBT only changes the symbols; it does not prove that the circuit still works.
 
@@ -336,7 +351,7 @@ circuit-drawer draw dab output=source currents -o figs --name dab_fig -f pdf,png
 
 3、For templates without built-in modes, define your own in the editor or in the JSON; see [chapter 15](#15-operating-mode-figures).
 
-4、There are 31 basic topologies plus seven analysis/digital-control variants. The 17 additions cover synchronous Buck/Boost, inverting and two-/four-switch buck-boost, Ćuk/SEPIC/Zeta, interleaved Buck/Boost, two-switch forward, phase-shift full bridge, single-phase half-/full-bridge inverters, single-/three-phase diode bridges and a three-phase thyristor bridge. **File → Open example**, the empty-canvas button, the launcher and `circuit-drawer list` share the same registry. Loading a template is undoable and selects its default column width.
+4、There are 34 basic topologies plus seven analysis/digital-control variants. The newest three, totem-pole PFC, Boost PFC and PFC with three-phase inverter, are topology-only templates without modes or simulation presets. The 17 additions cover synchronous Buck/Boost, inverting and two-/four-switch buck-boost, Ćuk/SEPIC/Zeta, interleaved Buck/Boost, two-switch forward, phase-shift full bridge, single-phase half-/full-bridge inverters, single-/three-phase diode bridges and a three-phase thyristor bridge. **File → Open example**, the empty-canvas button, the launcher and `circuit-drawer list` share the same registry. Loading a template is undoable and selects its default column width.
 
 5、Each addition includes modes and defaults to double column. Open the matching JSON in the [companion examples](../examples/power_topologies/README.md) for key waveforms bound to those intervals; copy its `waveforms-data` folder too. Charts say **Ideal analytical reference** and use the stated ideal operating conditions. Recalculate after changing parameters, modulation or connections. The examples document reverse channel conduction, forward reset, full-bridge zero-voltage intervals and rectifier commutation assumptions.
 
@@ -386,7 +401,7 @@ Use the **文 / A** selector at the top right to change the interface language i
 
 ### 4.1 Layout
 
-1、**Menu bar** (first row): 文件 (File), 编辑 (Edit), 视图 (View), 插入 (Insert), 仿真 (Simulation), 模态与波形 (Modes and waveforms), AI, 帮助 (Help), in the order of the work: draw, simulate, modes and waveforms, export. Shortcuts are shown on the right of menu items; an item with › opens a submenu.
+1、**Menu bar** (first row): 文件 (File), 编辑 (Edit), 视图 (View), 插入 (Insert), 仿真 (Simulation), 分析 (Analysis), 模态与波形 (Modes and waveforms), AI, 实验功能 (Experimental), 帮助 (Help), in the order of the work: draw, simulate, modes and waveforms, export. Shortcuts are shown on the right of menu items; an item with › opens a submenu.
 
 2、**Toolbar** (second row), in six groups (file, edit, draw, view, simulation, AI): 保存 (Save), 导出 (Export), 撤销 (Undo), 重做 (Redo), 删除 (Delete), 导线 (Wire), 文字 (Text), 适应 (Fit), 预览 (Preview), **仿真 (Simulation)**, 识别模态 (Identify modes), 波形与模态 (Waveforms and modes), AI 修改 (AI edit). The highlighted Simulation button opens the SPICE simulation window; Identify modes opens **Identify modes from simulation**. Unavailable buttons are greyed out. While a module definition is being edited, **设置端口并保存…** (Set ports and save…) and **取消编辑定义** (Cancel definition editing) appear here.
 
@@ -422,6 +437,7 @@ Use the **文 / A** selector at the top right to change the interface language i
 | 视图 (View) | 适应窗口 (Fit), 放大 (Zoom in), 缩小 (Zoom out), 模块显示 › (Module display) — 画布上显示 (Show on canvas): 节点/支路标号 (Node / branch labels), 坐标刻度 (Coordinates), 实时网表面板 (Live netlist panel) — 预览设置 (Preview options): 带坐标网 (With grid), 色块灰度 (Grey regions), then 真实预览 (Rendered preview) |
 | 插入 (Insert) | 画导线 (Draw wire), 导线交叉 (Wire crossing mode) — 元件 › (Components, grouped as passive, semiconductors, sources, magnetics and machines, connections), 添加模块… (Add module) — 标注 › (Annotations: add text, draw region, draw block, draw arrow, draw signal arrow, draw function mark, step / pulse mark) |
 | 仿真 (Simulation) | SPICE simulation…, Device models… — Export ngspice netlist…, Export to Simulink…, Export to PLECS…, Export to PSIM… |
+| Analysis | Device stress and ratings… with CSV export |
 | 模态与波形 (Modes and waveforms) | 从仿真识别模态… (Identify modes from simulation) — 上一个模态 / 下一个模态 (Previous / next mode), 在图上改模态 (Edit modes on canvas), 复制为新模态 (Duplicate as new mode), 模态真实预览 (Rendered mode preview) — 波形与模态… (Waveforms and modes), 导出全部模态图… (Export all mode figures) |
 | AI | 描述新拓扑… (Describe a new topology), AI 修改当前图… (AI edit of the current figure) — AI 接口设置… (AI interface settings) |
 | 实验功能 (Experimental) | Conducted EMI estimate…, Output impedance…, dq impedance matrix…, Source/load stability…, dq interconnection stability… — Parameter range search… |
@@ -543,6 +559,19 @@ Select a part and the **属性** (Properties) tab shows its settings. Different 
 5、A frame referencing a control table continues to fit that table inside the frame; its internal font sizes do not follow circuit resizing. Collapse the control frame first if you need a uniformly scaled appearance. An expanded controller that no longer fits is rejected by the preview. The referenced table and control parameters stay unchanged.
 
 ![Scale a circuit](images/manual/en/circuit-uniform-scale.png)
+
+### 6.2c Tidy spacing for print
+
+1、If a drawing looks crowded in the single column (a label on the next switch, a horizontal inductor too short), open **View → Tidy spacing for print…** and press **Tidy**.
+
+2、Column and row gaps are redistributed using the printed size of symbols and labels: crowded gaps get wider, empty wire runs get narrower (never below 0.4 cm), and the total width stays within the column where possible. Part order, wire routes and electrical connections are unchanged, and the result is drawn at 1:1 horizontally and vertically.
+
+3、The window lists the changes and shows a preview. Only **Adopt** changes the drawing; one undo reverts it, and saving writes it to the file. The work runs in the background for at most about 5 s and you can keep editing; if the drawing changes meanwhile, the candidate is discarded.
+
+4、If the result is still wider than the column, the window recommends double column. Drawings with modules, background regions, arrows, images, a fixed drawing scale or 45° wires are not supported yet and the window says why. Dragging, wiring, preview and saving never tidy automatically.
+
+5、New drawings from AI **Describe a new topology** are tidied the same way and remain candidates; **AI edit current drawing** never moves parts you did not mention.
+
 
 ### 6.3 Label, text size and position
 
@@ -1202,11 +1231,11 @@ The program checks loop connectivity (names exist, neighbouring branches share a
 
 ### 15.5 Identifying modes from simulation
 
-1、Configure device values, PWM and transient settings in **Simulation → SPICE simulation…**. Open the **Modes** sidebar and choose **Identify modes from simulation…**. Supported ordinary and modular circuits use fixed-frequency open-loop ideal MOS switches, forward diodes, RLC components and ideal transformers. Examples cover Buck/Boost CCM and DCM, three LLC frequency conditions and DAB. Phase soft-start must finish before the analysis window.
+1、Configure device values, PWM and transient settings in **Simulation → SPICE simulation…**. Open the **Modes** sidebar and choose **Identify modes from simulation…**. Supported ordinary and modular circuits use ideal MOS switches, forward diodes, RLC components, DC current-source loads and ideal transformers, in open or closed loop. The control outputs of a closed loop must use the switching model (`model` set to `switching`). Averaged models, hysteretic control and AC sources are refused with the reason. Examples cover Buck/Boost CCM and DCM, three LLC frequency conditions and DAB. Phase soft-start must finish before the analysis window.
 
 2、Click **Simulate and identify**. Recognition checks phase-matched inductor, winding and internal magnetizing currents, capacitor voltages, state order and boundaries over the final eight complete cycles. A drift message calls for a longer run or a review of initial conditions. The current threshold is the greater of the absolute floor and the configured fraction of peak current. Selected inductor and winding currents distinguish positive, negative and near-zero states. Winding p runs p1→p2, s runs s1→s2, and center-tap halves s1 and s2 run s1→sct and sct→s2.
 
-3、Each candidate shows intervals, duration, switch states, branch currents and comparisons with existing modes. **Preview conducting paths** compiles the actual mode figure. Short commutation and threshold intervals remain available for individual selection. An all-devices-off DCM candidate can still show the capacitor supplying the load. If an inductor or winding current opposes the drawn loop direction, the candidate hides direction arrows and identifies the conflicting branches. Review the measured currents before adjusting the mode manually.
+3、Each candidate shows intervals, duration, switch states, branch currents and comparisons with existing modes. **Preview conducting paths** compiles the actual mode figure. Short commutation, dead-time and threshold intervals are kept but folded under "N more short intervals" below the list. They are not selected by default; expand the group to select any of them. Selected modes are still written in period order. An all-devices-off DCM candidate can still show the capacitor supplying the load. If an inductor or winding current opposes the drawn loop direction, the candidate hides direction arrows and identifies the conflicting branches. Review the measured currents before adjusting the mode manually.
 
 4、Select candidates, edit names and captions, choose **Append** or **Replace existing modes**, then click **Apply selected modes**. Names must be unique. Select **Apply this run's waveform and interval bindings too** to use the same run's CSV, complete period boundaries and confirmed mode names. **Preview waveform and boundaries** shows the result before applying. Intervals for unchecked candidates remain unbound. Modes and waveform settings are applied and undone together; **Save** writes the file. An existing waveform is kept by default. Explicitly enabling replacement replaces its settings and annotations. Without replacing the waveform, append modes to preserve its existing references.
 
@@ -1256,7 +1285,7 @@ Click **波形与模态** (Waveforms and modes) on the toolbar, or **模态与�
 
 1、Click **导入 CSV…** (Import CSV), choose a local file or type a path, and select the time column and its unit.
 
-2、Format: the first row holds column names, followed by numbers; UTF-8 (a BOM is allowed), separated by commas, semicolons or tabs; at most 64 MiB, one million rows and 32 columns; strictly increasing time. Missing columns, non-numbers, NaN, infinity and repeated times are reported.
+2、Format: the first row holds column names, followed by numbers; UTF-8 (a BOM is allowed), separated by commas, semicolons or tabs; at most 64 MiB, one million rows and 33 columns (time plus 32 channels, the same as the simulation probe limit); strictly increasing time. Missing columns, non-numbers, NaN, infinity and repeated times are reported.
 
 3、Under **通道、标签和单位** (Channels, labels and units), choose 1–6 curves to show and set their labels and units. Use English maths labels such as `i_L` or `v_out`; subscripts are typeset automatically.
 
@@ -1393,7 +1422,7 @@ circuit-drawer waveforms examples/waveforms/boost_side.json -p double -o out/boo
 | scr | `simplified_thyristor` | Vf, Ron, Roff; the trigger pulse uses the PWM fields (`delay` is the first firing time); optional holding current, latching current and turn-off time |
 | transformer | `ideal_transformer` | Full secondary turns ratio Ns/Np (each half of a centre tap is half of it), dot polarity, reference resistance (at least 1 GΩ); optional magnetising and leakage inductance referred to the primary |
 
-1、Values are in SI units and may use suffixes such as `500u`, `50k`, `20m`, `1Meg`. Following SPICE, both `m` and `M` mean milli; mega is `Meg`.
+1、Values are in SI units and may use suffixes such as `500u`, `50k`, `20m`, `1Meg`. Write `m` for milli and `Meg` for mega. A capital `M` (milli in SPICE, often meant as mega) and a capital `F` (femto in SPICE, often meant as farad) are refused, and the message says what to write.
 
 2、The PWM duty is measured between the 50 % points of the rising and falling edges. PWM in the CSV is a normalised 0/1 control signal, not a physical gate voltage.
 
@@ -1419,7 +1448,7 @@ circuit-drawer spice-init my_boost.json --preset boost -o my_boost_sim.json
 
 1、The first CSV column is `time_s`; the other column names carry units, such as `v_out_V`, `i_L_A`, `pwm_1`. The time axis is resampled to the chosen uniform interval.
 
-2、The file set is written only when the simulation succeeds. If the engine fails, times out (120 s at most) or produces incomplete waveforms, earlier results are kept and the error is reported.
+2、A successful run writes the new files. The default solver time limit is 120 seconds, or 300 seconds for circuits with sine sources; the transient setting "longest wait" raises it. Runs beyond one million integration steps or 20,000 digital-control samples can raise the step and sample limits in the transient settings; the run then continues in parts. If the solver fails, times out or produces incomplete waveforms, the editor reports the reason and preserves earlier results.
 
 3、`spice-init` checks the basic structure against the real netlist (one each of V, L, C, R, D and nmos) and writes Buck or Boost example parameters into a new JSON, leaving the input untouched; add `--force` if the output already exists.
 
@@ -1435,9 +1464,9 @@ Expand **推荐仿真参数…** in the SPICE window:
 
 2、You can also enter input and output voltages, power, switching frequency and ripple, or describe the requirements in a sentence (text requirements use the AI drawing assistant's interface settings). For other expanded open-loop circuits, the AI proposes the parameters.
 
-3、Click **生成推荐并检查** (Generate and check): the result lists the old value, proposed value, reason and assumption for each item, and runs a short ngspice check of at most 10 ms in a temporary folder.
+3、Click **Recommend and check** to review the original and proposed values, reasons and assumptions. The ngspice preview uses the configured time steps and normally runs for up to 10 ms. With sine sources, it extends the check as needed so that each source completes a full cycle after its start delay. A 50 Hz source starting at 0 ms needs 20 ms. With a 5 ms delay it needs 25 ms. The results show the time checked. Applying the recommendation preserves its full simulation duration in the form.
 
-4、After reviewing, click **采用到参数表** (Apply to the form), then **保存参数** or export to write the file; this can be undone. Recommendations use the current form values. Nothing is applied without ngspice, after a failed check, when the drawing or form values have changed since generation, or after cancelling.
+4、Checking a full AC cycle can take several minutes. The dialog shows when ngspice is solving. You can click **Cancel recommendation** during the solve. If the solver times out, the proposed values stay available for inspection and model retries stop. After a successful check, click **Apply to parameter form**, then save the parameters or export to write the file. You can undo this change. Editing the drawing or form after a check requires a fresh recommendation.
 
 5、These are first drafts from ideal CCM formulas: voltage drops are not compensated and device ratings are not chosen; a short simulation completing does not mean the targets are met.
 
@@ -1455,7 +1484,19 @@ Expand **推荐仿真参数…** in the SPICE window:
 
 3、Without loss data, compare ripple and overshoot. With validated powerdesignkit device, magnetic and auxiliary loss data, compare estimated efficiency and magnetic envelope volume. Blue points are Pareto candidates; the table retains failures and constraint violations. Volume covers only the magnetic components. Efficiency is a separate datasheet-model estimate, not a hardware measurement.
 
-4、Select a point, then **Apply selected parameters to dialog**. Review before saving or exporting; applying alone does not write the drawing. Changes to the drawing, dialog, search settings or data files require a new search. Closing the dialog requests cancellation. Start with `examples/parameter_search/buck.json`; all device, magnetic and loss data in this example are synthetic demonstrations. The optional powerdesignkit installation must include magnetic evaluation and device snapshots. The [format and CLI reference](PARAMETER_SEARCH.md) describes data requirements and limits.
+4、Select a point, then **Apply selected parameters to dialog**. Review before saving or exporting; applying alone does not write the drawing. Changes to the drawing, dialog, search settings or data files require a new search. Closing the dialog requests cancellation. Start with `examples/parameter_search/buck.json`; all device, magnetic and loss data in this example are synthetic demonstrations. Efficiency and magnetics volume need the powerdesignkit loss library. The Windows installer includes it from 3.0.0 on; the Python package does not, and it has no public download yet; leave the loss file empty to compare ripple and overshoot. The [format and CLI reference](PARAMETER_SEARCH.md) describes data requirements and limits.
+
+### 17.6.2 Device stress and component ratings
+
+1、Save the circuit with simulation settings and run `circuit-drawer stress drawing.json --window last:8 --out out/stress`. The command prints paths to the JSON, CSV and Markdown reports. A closed-loop circuit resolves its controller path relative to the circuit file.
+
+2、Compare the final complete switching cycles with the full transient and its peak times. The report identifies the reference gate and window bounds. Check the waveform for settling. A source step also gets an inductor peak, timestamp and difference from the final-cycle peak. Capacitor ripple current excludes DC. Winding volt-seconds measure peak-to-peak flux linkage.
+
+3、The rating floor is the larger available measurement times the stated factor. For example, `--factors '{"k_sat":1.4}'` allows 40% above the peak for inductor saturation. The report lists the factors, their sources and reasons for missing measurements. Averaged bridge legs omit switching ripple and require a switched run for sizing. Confirm ratings and thermal performance against the manufacturer's data.
+
+4、In the editor, choose **Analysis → Device stress and ratings…**, then **Run analysis**. **Export CSV** downloads the displayed run. The optional device data index is a path relative to the circuit file. On the command line, use `--power-file power-data.json`.
+
+5、The index lists devices and datasheet operating conditions. The last complete device cycle supplies the current, blocking voltage and frequency for each loss estimate. Case temperature `tc` and junction-to-case thermal resistance allow an iterative junction temperature estimate. An explicit `tj` supplies the temperature used for the loss calculation. IGBTs require a loss library version with the IGBT model, which the version in use does not have yet, and switching energies at matching conditions. Each unavailable result has a reason. The Buck circuit and `power-data.json` in `examples/parameter_search` use synthetic data.
 
 ### 17.7 Device models for the whole drawing
 
@@ -1635,7 +1676,7 @@ circuit-drawer-control edit out/grid-forming/parallel/control.json
 
 3、The internal drive amplitude defaults to 10 V and the simplified channel threshold to 3 V. Both can be edited in the simulation settings. Cgs/Cge and Cgd/Cgc are linear capacitances, defaulting to zero. Enter values for the device and operating point. The ngspice and Simulink simplified channels use a 10 mV numerical transition around the threshold. PLECS and PSIM use an ideal threshold, so transient details can differ.
 
-4、External drive supports transient simulation. Automatic mode identification and parameter-range search require declared-period internal fixed-frequency PWM. Use the switching closed-loop model with an electrical gate.
+4、External drive supports transient simulation. Automatic mode identification requires internal PWM drive; parameter-range search also requires fixed-frequency open loop. Use the switching closed-loop model with an electrical gate.
 
 ## 18. Simulink and PLECS export, closed-loop control
 
@@ -1854,6 +1895,16 @@ circuit-drawer-control code buck_vmode --fs 200k --q 20 --harness   # also a PC 
 
 3、Call the generated `<name>_step()` once per control period. `cg_lib.h` is a header-only runtime with PI, second-order sections, Clarke, Park, inverse Park and SVPWM. The report `<name>_report.json` lists each block's discretisation and the effect of coefficient rounding.
 
+### 19.6a STM32G474RE firmware
+
+1、Run this command from the directory containing examples. The generator reads the controller, board map and referenced switching circuit and writes a NUCLEO-G474RE project. For the voltage-mode Buck, use buck_vmode in both input filenames and choose a separate output directory.
+
+```sh
+circuit-drawer-control firmware examples/closed_loop/supercap_ups.control.json --target stm32g474 --map examples/closed_loop/supercap_ups.firmware.json --out build/supercap
+```
+
+2、Run `make` in the generated directory or import it into STM32CubeIDE using Existing Projects into Workspace. Its README lists ADC scaling, sensor and gate connections, independent hardware trip levels, the PC6 arm input and flashing instructions. With the power stage disconnected, measure PWM frequency, dead time and fault shutdown before applying power.
+
 ### 19.7 Function blocks
 
 Clarke, inverse Clarke, Park, inverse Park, SVPWM and angle wrapping are declared in the table's `functions` section and used in code generation and closed-loop simulation (floating-point arithmetic required). Their outputs are written `block.output`, for example `sv.da`. Loop analysis is linear and stops at function blocks, saying why. When the controller contains an internal loop (such as a PLL), set `code.blocks.<integrator>.delay` to 1 to break the algebraic loop.
@@ -1944,6 +1995,8 @@ $env:CIRCUIT_DRAWER_MODEL = "<model name>"
 
 If only `OPENAI_API_KEY` is set and there is no Anthropic key, the OpenAI-compatible interface is used automatically.
 
+For Google Gemini, use the OpenAI-compatible interface: set the base URL to `https://generativelanguage.googleapis.com/v1beta/openai`, use an AI Studio API key, and enter a Gemini model ID listed in AI Studio. Entering the same values in AI connection settings works the same way.
+
 4、**Reasoning effort:** the structure step and the generate / edit step can each be set to provider default, `low`, `medium`, `high`, `xhigh` or `max`. "Provider default" sends no extra parameter. When nothing is set, the structure step requests `low`, the generate step requests `high` with an Anthropic-compatible interface, and nothing extra with an OpenAI-compatible interface. Which levels are supported depends on the model and provider; if the interface rejects a level, an error is shown, so choose another level or provider default. Higher effort may take longer and use more tokens.
 
 ### 20.4 Describing a new topology
@@ -1967,6 +2020,8 @@ If only `OPENAI_API_KEY` is set and there is no Anthropic key, the OpenAI-compat
 7、**Rounds:** "最多 N 轮" (at most N rounds) accepts 1–8. For complex topologies (a dozen switches or more), name the exact variant, check the structure first, switch to double column, and allow 6–8 rounds. If the description mentions three-phase or multilevel circuits, the dialog suggests switching to double column first.
 
 8、The result is saved as a new file; the current file is not overwritten. If it fails at single column but passes at double column, a **切到双栏** (Switch to double column) button appears.
+
+8a、Before checking, a new drawing has its column and row gaps tidied for print (see 6.2c); the log says “按印刷尺寸整理间距” and lists the changes. Part order and connections are unchanged and no extra model request is made.
 
 ### 20.5 AI edit of the current figure
 
@@ -2040,7 +2095,7 @@ circuit-drawer tweak buck.json "move D to the right"                     # resul
 
 2、**目标文件夹** (Target folder): browse or type a path; relative paths start from the folder of the current JSON, and new folders are created on export.
 
-3、Tick PDF, SVG, PNG and/or TeX; **包含节点标号** (Include node labels) decides whether node and branch labels appear in the figure.
+3、Tick PDF, SVG, PNG and/or TeX. To edit the words in PowerPoint or Visio, also tick **SVG (editable text)**. **包含节点标号** (Include node labels) decides whether node and branch labels appear in the figure.
 
 4、Click **开始导出** (Start export). Only the ticked formats are written; files with the same name are overwritten and other files are left alone. The browser remembers, per table, the last folder and formats that exported successfully.
 
@@ -2055,7 +2110,9 @@ circuit-drawer tweak buck.json "move D to the right"                     # resul
 | PNG | Bitmap preview, 600 dpi for single figures, 300 dpi for mode overviews |
 | TeX | Standalone CircuiTikZ source, for archiving or manual touch-ups |
 
-Select output formats with `-f`. Include `tex` explicitly when you want the TeX source, for example `-f pdf,tex`.
+You can also tick **SVG (editable text)**; its file name ends in `-text.svg`. The drawing matches the ordinary SVG, but the words stay text: Times New Roman for Latin text and maths, SimSun for Chinese, and a symbol and its subscript are two pieces of text in one group. In PowerPoint, insert it and choose **Convert to Shape** before editing; Visio and Inkscape edit it directly. On a computer without these fonts the letter shapes differ slightly, so submit PDF or the ordinary SVG to a journal.
+
+Select output formats with `-f`. Include `tex` explicitly when you want the TeX source, for example `-f pdf,tex`. Write `svg-text` for the editable-text SVG.
 
 ### 21.3 Size and fonts
 
@@ -2150,6 +2207,7 @@ Drawing options: `-p single/double` (or `ieee-single`, `ieee-double`, `单栏`, 
 | `bode x.json` | Bode plot (`-p`, `-o`, `-f`, `--name`, `--mono`) |
 | `design x.json -b block --fc frequency` | Suggest a Type I/II/III compensator (`--pm`, `--type`, `--break`, `--r1`, `-w`) |
 | `code x.json` | Generate C code (`-o`, `--arith`, `--fs`, `--method`, `--q`, `--harness`) |
+| `firmware x.control.json --map x.firmware.json --out fw` | Generate an STM32G474RE project |
 
 ### 22.3 circuit-drawer-launcher
 
@@ -2224,7 +2282,7 @@ Yes. Open `http://127.0.0.1:8765` again, or click **重新打开浏览器** in t
 Set `CIRCUIT_DRAWER_NGSPICE` or choose `ngspice_con.exe` in the launcher, then restart the editor. Without ngspice you can still save parameters and export `.cir` files.
 
 **12. The simulation stops with "timestep too small".**
-This usually comes from floating nodes or switching discontinuities. Check the initial conditions, the source rise times and the PWM start delays first; you can also set a numerical stabilising capacitance (for example 100p–1n) in the transient settings and compare whether the quantities you care about change with its value.
+This usually comes from floating nodes or switching discontinuities. Check the initial conditions, the source rise times and the PWM start delays first; you can also set a numerical stabilising capacitance (for example 100p–1n) in the transient settings and compare whether the quantities you care about change with its value. When the transient settings name no relative tolerance, the program first tries again with a looser one by itself and says in the result notes how loose it went; seeing this error means the looser runs stopped too.
 
 **13. The PLECS export reports a state constraint between a voltage source and a capacitor.**
 An input capacitor sits directly across an ideal voltage source. Give the capacitors a real ESR as described in [section 18.4](#184-differences-from-ngspice).

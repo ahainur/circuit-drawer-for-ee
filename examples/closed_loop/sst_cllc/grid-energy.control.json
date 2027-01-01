@@ -1,0 +1,770 @@
+{
+  "kind": "control",
+  "name": "sst_grid_energy",
+  "profile": "ieee-double",
+  "title": "Three-phase grid current and cell-energy controller",
+  "blocks": [
+    {
+      "id": "ctrl",
+      "type": "block",
+      "at": [
+        4,
+        0
+      ],
+      "size": [
+        4,
+        24.25
+      ],
+      "text": "Grid current and cell balancing"
+    },
+    {
+      "id": "in_pref",
+      "type": "tag",
+      "style": "ref",
+      "at": [
+        -0.8,
+        7.125
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "pref"
+    },
+    {
+      "id": "in_dcf",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        6.375
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "dcf"
+    },
+    {
+      "id": "in_va",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        5.625
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "va"
+    },
+    {
+      "id": "in_ia",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        4.875
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "ia"
+    },
+    {
+      "id": "in_ra",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        4.125
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "ra"
+    },
+    {
+      "id": "in_ca1",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        3.375
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "ca1"
+    },
+    {
+      "id": "in_ca2",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        2.625
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "ca2"
+    },
+    {
+      "id": "in_ca3",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        1.875
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "ca3"
+    },
+    {
+      "id": "in_vb",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        1.125
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "vb"
+    },
+    {
+      "id": "in_ib",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        0.375
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "ib"
+    },
+    {
+      "id": "in_rb",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        -0.375
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "rb"
+    },
+    {
+      "id": "in_cb1",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        -1.125
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "cb1"
+    },
+    {
+      "id": "in_cb2",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        -1.875
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "cb2"
+    },
+    {
+      "id": "in_cb3",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        -2.625
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "cb3"
+    },
+    {
+      "id": "in_vc",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        -3.375
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "vc"
+    },
+    {
+      "id": "in_ic",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        -4.125
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "ic"
+    },
+    {
+      "id": "in_rc",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        -4.875
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "rc"
+    },
+    {
+      "id": "in_cc1",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        -5.625
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "cc1"
+    },
+    {
+      "id": "in_cc2",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        -6.375
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "cc2"
+    },
+    {
+      "id": "in_cc3",
+      "type": "tag",
+      "style": "meas",
+      "at": [
+        -0.8,
+        -7.125
+      ],
+      "size": [
+        1,
+        0.45
+      ],
+      "text": "cc3"
+    }
+  ],
+  "links": [
+    {
+      "from": "in_pref.e",
+      "to": "ctrl.w+7.125"
+    },
+    {
+      "from": "in_dcf.e",
+      "to": "ctrl.w+6.375"
+    },
+    {
+      "from": "in_va.e",
+      "to": "ctrl.w+5.625"
+    },
+    {
+      "from": "in_ia.e",
+      "to": "ctrl.w+4.875"
+    },
+    {
+      "from": "in_ra.e",
+      "to": "ctrl.w+4.125"
+    },
+    {
+      "from": "in_ca1.e",
+      "to": "ctrl.w+3.375"
+    },
+    {
+      "from": "in_ca2.e",
+      "to": "ctrl.w+2.625"
+    },
+    {
+      "from": "in_ca3.e",
+      "to": "ctrl.w+1.875"
+    },
+    {
+      "from": "in_vb.e",
+      "to": "ctrl.w+1.125"
+    },
+    {
+      "from": "in_ib.e",
+      "to": "ctrl.w+0.375"
+    },
+    {
+      "from": "in_rb.e",
+      "to": "ctrl.w-0.375"
+    },
+    {
+      "from": "in_cb1.e",
+      "to": "ctrl.w-1.125"
+    },
+    {
+      "from": "in_cb2.e",
+      "to": "ctrl.w-1.875"
+    },
+    {
+      "from": "in_cb3.e",
+      "to": "ctrl.w-2.625"
+    },
+    {
+      "from": "in_vc.e",
+      "to": "ctrl.w-3.375"
+    },
+    {
+      "from": "in_ic.e",
+      "to": "ctrl.w-4.125"
+    },
+    {
+      "from": "in_rc.e",
+      "to": "ctrl.w-4.875"
+    },
+    {
+      "from": "in_cc1.e",
+      "to": "ctrl.w-5.625"
+    },
+    {
+      "from": "in_cc2.e",
+      "to": "ctrl.w-6.375"
+    },
+    {
+      "from": "in_cc3.e",
+      "to": "ctrl.w-7.125"
+    },
+    {
+      "from": "ctrl.e+11.25",
+      "to": [
+        8,
+        11.25
+      ],
+      "open": true,
+      "label": "fa"
+    },
+    {
+      "from": "ctrl.e+10.5",
+      "to": [
+        8,
+        10.5
+      ],
+      "open": true,
+      "label": "ha"
+    },
+    {
+      "from": "ctrl.e+9.75",
+      "to": [
+        8,
+        9.75
+      ],
+      "open": true,
+      "label": "la"
+    },
+    {
+      "from": "ctrl.e+9",
+      "to": [
+        8,
+        9.0
+      ],
+      "open": true,
+      "label": "ua1"
+    },
+    {
+      "from": "ctrl.e+8.25",
+      "to": [
+        8,
+        8.25
+      ],
+      "open": true,
+      "label": "wa1"
+    },
+    {
+      "from": "ctrl.e+7.5",
+      "to": [
+        8,
+        7.5
+      ],
+      "open": true,
+      "label": "ua2"
+    },
+    {
+      "from": "ctrl.e+6.75",
+      "to": [
+        8,
+        6.75
+      ],
+      "open": true,
+      "label": "wa2"
+    },
+    {
+      "from": "ctrl.e+6",
+      "to": [
+        8,
+        6.0
+      ],
+      "open": true,
+      "label": "ua3"
+    },
+    {
+      "from": "ctrl.e+5.25",
+      "to": [
+        8,
+        5.25
+      ],
+      "open": true,
+      "label": "wa3"
+    },
+    {
+      "from": "ctrl.e+4.5",
+      "to": [
+        8,
+        4.5
+      ],
+      "open": true,
+      "label": "fb"
+    },
+    {
+      "from": "ctrl.e+3.75",
+      "to": [
+        8,
+        3.75
+      ],
+      "open": true,
+      "label": "hb"
+    },
+    {
+      "from": "ctrl.e+3",
+      "to": [
+        8,
+        3.0
+      ],
+      "open": true,
+      "label": "lb"
+    },
+    {
+      "from": "ctrl.e+2.25",
+      "to": [
+        8,
+        2.25
+      ],
+      "open": true,
+      "label": "ub1"
+    },
+    {
+      "from": "ctrl.e+1.5",
+      "to": [
+        8,
+        1.5
+      ],
+      "open": true,
+      "label": "wb1"
+    },
+    {
+      "from": "ctrl.e+0.75",
+      "to": [
+        8,
+        0.75
+      ],
+      "open": true,
+      "label": "ub2"
+    },
+    {
+      "from": "ctrl.e",
+      "to": [
+        8,
+        0.0
+      ],
+      "open": true,
+      "label": "wb2"
+    },
+    {
+      "from": "ctrl.e-0.75",
+      "to": [
+        8,
+        -0.75
+      ],
+      "open": true,
+      "label": "ub3"
+    },
+    {
+      "from": "ctrl.e-1.5",
+      "to": [
+        8,
+        -1.5
+      ],
+      "open": true,
+      "label": "wb3"
+    },
+    {
+      "from": "ctrl.e-2.25",
+      "to": [
+        8,
+        -2.25
+      ],
+      "open": true,
+      "label": "fc"
+    },
+    {
+      "from": "ctrl.e-3",
+      "to": [
+        8,
+        -3.0
+      ],
+      "open": true,
+      "label": "hc"
+    },
+    {
+      "from": "ctrl.e-3.75",
+      "to": [
+        8,
+        -3.75
+      ],
+      "open": true,
+      "label": "lc"
+    },
+    {
+      "from": "ctrl.e-4.5",
+      "to": [
+        8,
+        -4.5
+      ],
+      "open": true,
+      "label": "uc1"
+    },
+    {
+      "from": "ctrl.e-5.25",
+      "to": [
+        8,
+        -5.25
+      ],
+      "open": true,
+      "label": "wc1"
+    },
+    {
+      "from": "ctrl.e-6",
+      "to": [
+        8,
+        -6.0
+      ],
+      "open": true,
+      "label": "uc2"
+    },
+    {
+      "from": "ctrl.e-6.75",
+      "to": [
+        8,
+        -6.75
+      ],
+      "open": true,
+      "label": "wc2"
+    },
+    {
+      "from": "ctrl.e-7.5",
+      "to": [
+        8,
+        -7.5
+      ],
+      "open": true,
+      "label": "uc3"
+    },
+    {
+      "from": "ctrl.e-8.25",
+      "to": [
+        8,
+        -8.25
+      ],
+      "open": true,
+      "label": "wc3"
+    },
+    {
+      "from": "ctrl.e-9",
+      "to": [
+        8,
+        -9.0
+      ],
+      "open": true,
+      "label": "cl1"
+    },
+    {
+      "from": "ctrl.e-9.75",
+      "to": [
+        8,
+        -9.75
+      ],
+      "open": true,
+      "label": "cl3"
+    },
+    {
+      "from": "ctrl.e-10.5",
+      "to": [
+        8,
+        -10.5
+      ],
+      "open": true,
+      "label": "cl5"
+    },
+    {
+      "from": "ctrl.e-11.25",
+      "to": [
+        8,
+        -11.25
+      ],
+      "open": true,
+      "label": "cl7"
+    }
+  ],
+  "functions": {
+    "ctrl": {
+      "fn": "c",
+      "in": {
+        "pref": "w+7.125",
+        "dcf": "w+6.375",
+        "va": "w+5.625",
+        "ia": "w+4.875",
+        "ra": "w+4.125",
+        "ca1": "w+3.375",
+        "ca2": "w+2.625",
+        "ca3": "w+1.875",
+        "vb": "w+1.125",
+        "ib": "w+0.375",
+        "rb": "w-0.375",
+        "cb1": "w-1.125",
+        "cb2": "w-1.875",
+        "cb3": "w-2.625",
+        "vc": "w-3.375",
+        "ic": "w-4.125",
+        "rc": "w-4.875",
+        "cc1": "w-5.625",
+        "cc2": "w-6.375",
+        "cc3": "w-7.125"
+      },
+      "out": {
+        "fa": "e+11.25",
+        "ha": "e+10.5",
+        "la": "e+9.75",
+        "ua1": "e+9",
+        "wa1": "e+8.25",
+        "ua2": "e+7.5",
+        "wa2": "e+6.75",
+        "ua3": "e+6",
+        "wa3": "e+5.25",
+        "fb": "e+4.5",
+        "hb": "e+3.75",
+        "lb": "e+3",
+        "ub1": "e+2.25",
+        "wb1": "e+1.5",
+        "ub2": "e+0.75",
+        "wb2": "e",
+        "ub3": "e-0.75",
+        "wb3": "e-1.5",
+        "fc": "e-2.25",
+        "hc": "e-3",
+        "lc": "e-3.75",
+        "uc1": "e-4.5",
+        "wc1": "e-5.25",
+        "uc2": "e-6",
+        "wc2": "e-6.75",
+        "uc3": "e-7.5",
+        "wc3": "e-8.25",
+        "cl1": "e-9",
+        "cl3": "e-9.75",
+        "cl5": "e-10.5",
+        "cl7": "e-11.25"
+      },
+      "c": {
+        "body": "\nconst double ts=1.0/40000.0, margin=0.035;\nconst double cf=dcf>12.0?dcf:12.0;\nconst double norm=va*va+vb*vb+vc*vc, den=norm>300.0?norm:300.0;\n\ndouble qa=(vc-vb)/1.7320508075688772;\ndouble refa=pref*va/den;\ndouble erra=refa-ia;\ndouble qb=(va-vc)/1.7320508075688772;\ndouble refb=pref*vb/den;\ndouble errb=refb-ib;\ndouble qc=(vb-va)/1.7320508075688772;\ndouble refc=pref*vc/den;\ndouble errc=refc-ic;\ndouble izd=zd+1700*ts*30.0*(va*erra+vb*errb+vc*errc)/den;\nnext_zd=izd>16?16:(izd<-16?-16:izd);\ndouble izq=zq+1700*ts*30.0*(qa*erra+qb*errb+qc*errc)/den;\nnext_zq=izq>16?16:(izq<-16?-16:izq);\ndouble vcmda=va-.15*refa-.0015*314.15926536*pref*qa/den-5.0*erra-(next_zd*va+next_zq*qa)/30.0;\ndouble vcmdb=vb-.15*refb-.0015*314.15926536*pref*qb/den-5.0*errb-(next_zd*vb+next_zq*qb)/30.0;\ndouble vcmdc=vc-.15*refc-.0015*314.15926536*pref*qc/den-5.0*errc-(next_zd*vc+next_zq*qc)/30.0;\n\ndouble hi=vcmda>vcmdb?vcmda:vcmdb, lo=vcmda<vcmdb?vcmda:vcmdb;\ndouble common=.5*cf-.5*((hi>vcmdc?hi:vcmdc)+(lo<vcmdc?lo:vcmdc));\n\n\ndouble arma=ia-ra;\ndouble wanteda=vcmda+common;\ndouble topa=-1e6, bottoma=1e6;\nint higha=0, lowa=0;\nif(ca1>topa) {topa=ca1; higha=1;}\nif(ca1<bottoma) {bottoma=ca1; lowa=1;}\ndouble sa1=0.0;\nif(ca2>topa) {topa=ca2; higha=2;}\nif(ca2<bottoma) {bottoma=ca2; lowa=2;}\ndouble sa2=0.0;\nif(ca3>topa) {topa=ca3; higha=3;}\nif(ca3<bottoma) {bottoma=ca3; lowa=3;}\ndouble sa3=0.0;\n\ndouble pola=arma>=0.0?1.0:-1.0;\n\ndouble meana=(ca1+ca2+ca3)/3.0;\nnext_filla=meana<15.92?1:(meana>16.08?0:filla);\nint sharinga=topa-bottoma>.36;\nint chargea=(sharinga || next_filla>.5)?lowa:0;\nint dischargea=(sharinga || next_filla<.5)?higha:0;\nif (arma>-.10 && arma<.10) {chargea=0;dischargea=0;}\ndouble chargeVa=chargea?pola*bottoma:0.0;\ndouble dischargeVa=dischargea?-pola*topa:0.0;\ndouble hfa=wanteda-chargeVa-dischargeVa;\nif(!sharinga && hfa < margin*cf) {\n    if(chargeVa>0.0)chargea=0;\n    if(dischargeVa>0.0)dischargea=0;\n}\nif(!sharinga && hfa > (1.0-margin)*cf) {\n    if(chargeVa<0.0)chargea=0;\n    if(dischargeVa<0.0)dischargea=0;\n}\nsa1=((chargea==1)-(dischargea==1))*pola;\nsa2=((chargea==2)-(dischargea==2))*pola;\nsa3=((chargea==3)-(dischargea==3))*pola;\n\ndouble suma=sa1*ca1+sa2*ca2+sa3*ca3;\ndouble frawa=(wanteda-suma)/cf;\nfa=frawa>1.0-margin?1.0-margin:(frawa<margin?margin:frawa);\nha=0.5; la=0.5;\nua1=sa1>0.5?1.0:0.0;wa1=sa1<-0.5?1.0:0.0;\nua2=sa2>0.5?1.0:0.0;wa2=sa2<-0.5?1.0:0.0;\nua3=sa3>0.5?1.0:0.0;wa3=sa3<-0.5?1.0:0.0;\n\ndouble armb=ib-rb;\ndouble wantedb=vcmdb+common;\ndouble topb=-1e6, bottomb=1e6;\nint highb=0, lowb=0;\nif(cb1>topb) {topb=cb1; highb=1;}\nif(cb1<bottomb) {bottomb=cb1; lowb=1;}\ndouble sb1=0.0;\nif(cb2>topb) {topb=cb2; highb=2;}\nif(cb2<bottomb) {bottomb=cb2; lowb=2;}\ndouble sb2=0.0;\nif(cb3>topb) {topb=cb3; highb=3;}\nif(cb3<bottomb) {bottomb=cb3; lowb=3;}\ndouble sb3=0.0;\n\ndouble polb=armb>=0.0?1.0:-1.0;\n\ndouble meanb=(cb1+cb2+cb3)/3.0;\nnext_fillb=meanb<15.92?1:(meanb>16.08?0:fillb);\nint sharingb=topb-bottomb>.36;\nint chargeb=(sharingb || next_fillb>.5)?lowb:0;\nint dischargeb=(sharingb || next_fillb<.5)?highb:0;\nif (armb>-.10 && armb<.10) {chargeb=0;dischargeb=0;}\ndouble chargeVb=chargeb?polb*bottomb:0.0;\ndouble dischargeVb=dischargeb?-polb*topb:0.0;\ndouble hfb=wantedb-chargeVb-dischargeVb;\nif(!sharingb && hfb < margin*cf) {\n    if(chargeVb>0.0)chargeb=0;\n    if(dischargeVb>0.0)dischargeb=0;\n}\nif(!sharingb && hfb > (1.0-margin)*cf) {\n    if(chargeVb<0.0)chargeb=0;\n    if(dischargeVb<0.0)dischargeb=0;\n}\nsb1=((chargeb==1)-(dischargeb==1))*polb;\nsb2=((chargeb==2)-(dischargeb==2))*polb;\nsb3=((chargeb==3)-(dischargeb==3))*polb;\n\ndouble sumb=sb1*cb1+sb2*cb2+sb3*cb3;\ndouble frawb=(wantedb-sumb)/cf;\nfb=frawb>1.0-margin?1.0-margin:(frawb<margin?margin:frawb);\nhb=0.5; lb=0.5;\nub1=sb1>0.5?1.0:0.0;wb1=sb1<-0.5?1.0:0.0;\nub2=sb2>0.5?1.0:0.0;wb2=sb2<-0.5?1.0:0.0;\nub3=sb3>0.5?1.0:0.0;wb3=sb3<-0.5?1.0:0.0;\n\ndouble armc=ic-rc;\ndouble wantedc=vcmdc+common;\ndouble topc=-1e6, bottomc=1e6;\nint highc=0, lowc=0;\nif(cc1>topc) {topc=cc1; highc=1;}\nif(cc1<bottomc) {bottomc=cc1; lowc=1;}\ndouble sc1=0.0;\nif(cc2>topc) {topc=cc2; highc=2;}\nif(cc2<bottomc) {bottomc=cc2; lowc=2;}\ndouble sc2=0.0;\nif(cc3>topc) {topc=cc3; highc=3;}\nif(cc3<bottomc) {bottomc=cc3; lowc=3;}\ndouble sc3=0.0;\n\ndouble polc=armc>=0.0?1.0:-1.0;\n\ndouble meanc=(cc1+cc2+cc3)/3.0;\nnext_fillc=meanc<15.92?1:(meanc>16.08?0:fillc);\nint sharingc=topc-bottomc>.36;\nint chargec=(sharingc || next_fillc>.5)?lowc:0;\nint dischargec=(sharingc || next_fillc<.5)?highc:0;\nif (armc>-.10 && armc<.10) {chargec=0;dischargec=0;}\ndouble chargeVc=chargec?polc*bottomc:0.0;\ndouble dischargeVc=dischargec?-polc*topc:0.0;\ndouble hfc=wantedc-chargeVc-dischargeVc;\nif(!sharingc && hfc < margin*cf) {\n    if(chargeVc>0.0)chargec=0;\n    if(dischargeVc>0.0)dischargec=0;\n}\nif(!sharingc && hfc > (1.0-margin)*cf) {\n    if(chargeVc<0.0)chargec=0;\n    if(dischargeVc<0.0)dischargec=0;\n}\nsc1=((chargec==1)-(dischargec==1))*polc;\nsc2=((chargec==2)-(dischargec==2))*polc;\nsc3=((chargec==3)-(dischargec==3))*polc;\n\ndouble sumc=sc1*cc1+sc2*cc2+sc3*cc3;\ndouble frawc=(wantedc-sumc)/cf;\nfc=frawc>1.0-margin?1.0-margin:(frawc<margin?margin:frawc);\nhc=0.5; lc=0.5;\nuc1=sc1>0.5?1.0:0.0;wc1=sc1<-0.5?1.0:0.0;\nuc2=sc2>0.5?1.0:0.0;wc2=sc2<-0.5?1.0:0.0;\nuc3=sc3>0.5?1.0:0.0;wc3=sc3<-0.5?1.0:0.0;\n\ndouble direction=pref<0?-1.0:1.0;\ndouble ecf=direction*(dcf-66.0);\ndouble ctrial=zcf+2.8*ts*ecf;\ndouble craw=.22+.044*ecf+ctrial;\nnext_zcf=(craw>.48 && ecf>0)||(craw<.062 && ecf<0)?zcf:ctrial;\ndouble cw=.22+.044*ecf+next_zcf;\ndouble width=cw>.48?.48:(cw<.062?.062:cw);\ncl1=width;\ncl3=width;\ncl5=width;\ncl7=width;\n",
+        "states": {
+          "zd": 0,
+          "zq": 0,
+          "filla": 1,
+          "fillb": 1,
+          "fillc": 1,
+          "zcf": 0
+        }
+      }
+    }
+  },
+  "code": {
+    "fs": 40000.0,
+    "arith": "double",
+    "outputs": [
+      "ctrl.fa",
+      "ctrl.ha",
+      "ctrl.la",
+      "ctrl.ua1",
+      "ctrl.wa1",
+      "ctrl.ua2",
+      "ctrl.wa2",
+      "ctrl.ua3",
+      "ctrl.wa3",
+      "ctrl.fb",
+      "ctrl.hb",
+      "ctrl.lb",
+      "ctrl.ub1",
+      "ctrl.wb1",
+      "ctrl.ub2",
+      "ctrl.wb2",
+      "ctrl.ub3",
+      "ctrl.wb3",
+      "ctrl.fc",
+      "ctrl.hc",
+      "ctrl.lc",
+      "ctrl.uc1",
+      "ctrl.wc1",
+      "ctrl.uc2",
+      "ctrl.wc2",
+      "ctrl.uc3",
+      "ctrl.wc3",
+      "ctrl.cl1",
+      "ctrl.cl3",
+      "ctrl.cl5",
+      "ctrl.cl7"
+    ]
+  }
+}

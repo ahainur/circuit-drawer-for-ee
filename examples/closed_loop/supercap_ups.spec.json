@@ -1,0 +1,384 @@
+{
+ "format": "circuit-drawer.design-spec/1",
+ "title": "基于超级电容的 12 V 直流母线供电装置（动态工况）",
+ "source": {
+  "kind": "contest",
+  "note": "超级电容组等效 2.5 F（题目 2.2～2.8 F），端电压 9.0～15.0 V；长时间工况按 storage_speedup 压缩"
+ },
+ "confirmed": false,
+ "input": {
+  "kind": "dc",
+  "voltage": {
+   "nominal": 12.0,
+   "measure": "dc"
+  }
+ },
+ "output": {
+  "kind": "dc",
+  "voltage": {
+   "nominal": 12.0,
+   "measure": "dc"
+  },
+  "current": {
+   "nominal": 3.0,
+   "min": 1.0,
+   "max": 5.0,
+   "measure": "dc"
+  },
+  "load": {
+   "kind": "unspecified"
+  }
+ },
+ "excluded": [
+  "超级电容组由测试方提供"
+ ],
+ "conditions": {
+  "charge": {
+   "input_voltage": 12.0,
+   "output_current": 1.0,
+   "storage_voltage": 9.0,
+   "storage_speedup": 1000,
+   "duration": 30.0,
+   "settle": 0
+  },
+  "loss": {
+   "input_voltage": 12.0,
+   "output_current": 3.0,
+   "storage_voltage": 13.0,
+   "events": [
+    {
+     "at": 0.005,
+     "kind": "input_off"
+    }
+   ],
+   "duration": 0.03
+  },
+  "holdup": {
+   "input_voltage": 12.0,
+   "output_current": 3.0,
+   "storage_voltage": 14.9,
+   "storage_speedup": 100,
+   "events": [
+    {
+     "at": 0.5,
+     "kind": "input_off"
+    }
+   ],
+   "duration": 4.0
+  },
+  "replug": {
+   "input_voltage": 12.0,
+   "output_current": 3.0,
+   "storage_voltage": 13.0,
+   "storage_speedup": 100,
+   "events": [
+    {
+     "at": 0.5,
+     "kind": "input_off"
+    },
+    {
+     "at": 1.5,
+     "kind": "input_on"
+    }
+   ],
+   "duration": 2.0
+  },
+  "cap_only": {
+   "input_voltage": 12.0,
+   "output_current": 3.0,
+   "storage_voltage": 13.0,
+   "storage_speedup": 100,
+   "events": [
+    {
+     "at": 0.02,
+     "kind": "input_off"
+    }
+   ],
+   "settle": 0,
+   "duration": 1.8
+  },
+  "peak": {
+   "input_voltage": 12.0,
+   "output_current": 2.0,
+   "storage_voltage": 13.0,
+   "storage_speedup": 1000,
+   "events": [
+    {
+     "at": 0.5,
+     "kind": "load",
+     "output_current": 5.0
+    },
+    {
+     "at": 2.5,
+     "kind": "load",
+     "output_current": 2.0
+    },
+    {
+     "at": 10.5,
+     "kind": "load",
+     "output_current": 5.0
+    },
+    {
+     "at": 12.5,
+     "kind": "load",
+     "output_current": 2.0
+    },
+    {
+     "at": 20.5,
+     "kind": "load",
+     "output_current": 5.0
+    },
+    {
+     "at": 22.5,
+     "kind": "load",
+     "output_current": 2.0
+    },
+    {
+     "at": 30.5,
+     "kind": "load",
+     "output_current": 5.0
+    },
+    {
+     "at": 32.5,
+     "kind": "load",
+     "output_current": 2.0
+    },
+    {
+     "at": 40.5,
+     "kind": "load",
+     "output_current": 5.0
+    },
+    {
+     "at": 42.5,
+     "kind": "load",
+     "output_current": 2.0
+    },
+    {
+     "at": 50.5,
+     "kind": "load",
+     "output_current": 5.0
+    },
+    {
+     "at": 52.5,
+     "kind": "load",
+     "output_current": 2.0
+    },
+    {
+     "at": 60.5,
+     "kind": "load",
+     "output_current": 5.0
+    },
+    {
+     "at": 62.5,
+     "kind": "load",
+     "output_current": 2.0
+    },
+    {
+     "at": 70.5,
+     "kind": "load",
+     "output_current": 5.0
+    },
+    {
+     "at": 72.5,
+     "kind": "load",
+     "output_current": 2.0
+    },
+    {
+     "at": 80.5,
+     "kind": "load",
+     "output_current": 5.0
+    },
+    {
+     "at": 82.5,
+     "kind": "load",
+     "output_current": 2.0
+    },
+    {
+     "at": 90.5,
+     "kind": "load",
+     "output_current": 5.0
+    },
+    {
+     "at": 92.5,
+     "kind": "load",
+     "output_current": 2.0
+    }
+   ],
+   "duration": 100.5,
+   "settle": 0,
+   "cycle": {
+    "signal": "output_current",
+    "event": "load",
+    "phases": [
+     {
+      "value": 5,
+      "duration": 2
+     },
+     {
+      "value": 2,
+      "duration": 8
+     }
+    ],
+    "count": 10,
+    "tolerance": 0.01,
+    "time_tolerance": 0.002
+   }
+  }
+ },
+ "indicators": [
+  {
+   "id": "基本1a",
+   "quantity": "charge_time",
+   "max": 30.0,
+   "level": 14.8,
+   "condition": "charge",
+   "text": "30 s 内把超级电容从 9.0 V 充到 14.8～15.0 V。",
+   "entry": {
+    "signal": "storage_voltage",
+    "value": 9,
+    "tolerance": 0.01
+   }
+  },
+  {
+   "id": "基本1b",
+   "quantity": "storage_current",
+   "max": 1.2,
+   "condition": "charge",
+   "text": "充电电流不超过 1.20 A。",
+   "window": "full",
+   "average": 0
+  },
+  {
+   "id": "基本1c",
+   "quantity": "storage_voltage",
+   "max": 15.0,
+   "condition": "charge",
+   "text": "电容电压始终不超过 15.0 V。",
+   "window": "full"
+  },
+  {
+   "id": "基本1d",
+   "quantity": "output_voltage",
+   "target": 12.0,
+   "tolerance": 0.3,
+   "window": "full",
+   "condition": "charge",
+   "text": "充电过程中母线始终在 12 ± 0.3 V。"
+  },
+  {
+   "id": "基本2a",
+   "quantity": "recovery_time",
+   "max": 0.02,
+   "target": 12.0,
+   "tolerance": 0.3,
+   "after": "input_off",
+   "condition": "loss",
+   "text": "断开输入后，母线在 20 ms 内回到 12 ± 0.3 V。"
+  },
+  {
+   "id": "基本2b",
+   "quantity": "holdup_time",
+   "min": 3.0,
+   "target": 12.0,
+   "tolerance": 0.3,
+   "condition": "holdup",
+   "text": "电容充满后断开输入，母线保持在 12 ± 0.3 V 的连续供电时间不少于 3 s。",
+   "recovery": 0.02
+  },
+  {
+   "id": "发挥1a",
+   "quantity": "recovery_time",
+   "max": 0.005,
+   "target": 12.0,
+   "tolerance": 0.3,
+   "after": "input_off",
+   "condition": "replug",
+   "text": "两次切换后母线都在 5 ms 内回到 12 ± 0.3 V。"
+  },
+  {
+   "id": "发挥1b",
+   "quantity": "recovery_time",
+   "max": 0.005,
+   "target": 12.0,
+   "tolerance": 0.3,
+   "after": "input_on",
+   "condition": "replug",
+   "text": "两次切换后母线都在 5 ms 内回到 12 ± 0.3 V。"
+  },
+  {
+   "id": "发挥2",
+   "quantity": "output_voltage",
+   "target": 12.0,
+   "tolerance": 0.2,
+   "window": "full",
+   "condition": "cap_only",
+   "text": "只由超级电容供电，电容从 13.0 V 放电到 11.0 V 的全过程中，母线保持 12 ± 0.2 V。",
+   "start": {
+    "signal": "input_state",
+    "edge": "falling",
+    "level": 0.5
+   },
+   "end": {
+    "signal": "storage_voltage",
+    "edge": "falling",
+    "level": 11
+   },
+   "entry": {
+    "signal": "storage_voltage",
+    "value": 13,
+    "tolerance": 0.01
+   },
+   "while": {
+    "signal": "input_state",
+    "max": 0.5
+   }
+  },
+  {
+   "id": "发挥3",
+   "quantity": "efficiency",
+   "min": 0.9,
+   "source": "storage",
+   "window": "all",
+   "condition": "cap_only",
+   "text": "只由超级电容供电时，电容端口到负载端口的效率不低于 90%。",
+   "start": {
+    "signal": "input_state",
+    "edge": "falling",
+    "level": 0.5
+   },
+   "while": {
+    "signal": "input_state",
+    "max": 0.5
+   }
+  },
+  {
+   "id": "发挥4a",
+   "quantity": "input_current",
+   "max": 3.0,
+   "average": 0.001,
+   "condition": "peak",
+   "text": "负载在 5 A（持续 2 s）和 2 A（持续 8 s）之间循环 10 次。输入电流 1 ms 滑动平均不超过 3.00 A。",
+   "window": "full"
+  },
+  {
+   "id": "发挥4b",
+   "quantity": "recovery_time",
+   "max": 0.01,
+   "target": 12.0,
+   "tolerance": 0.3,
+   "after": "load",
+   "condition": "peak",
+   "text": "每次负载阶跃后母线在 10 ms 内回到 12 ± 0.3 V。"
+  },
+  {
+   "id": "发挥4c",
+   "quantity": "storage_voltage",
+   "min": 9.0,
+   "max": 15.0,
+   "condition": "peak",
+   "text": "电容电压始终在 9.0～15.0 V。",
+   "window": "full"
+  }
+ ],
+ "note": "2026-11-25 对照题目逐项复核后定下本例六工况十三项判据。基本1b 从开机取储能端实际瞬时电流幅值；题目未指定仪表带宽。基本2b 从失电计时，20 ms 内恢复后首次越界即停。发挥4a 使用原始时间轴的 1 ms 滑动平均。缺必要通道、完整区间或周期报未判定，已有逐点越限可给出反例。"
+}

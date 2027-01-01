@@ -69,10 +69,11 @@ def direction(points):
     return None
 
 
-def preview(data, cfg, profile, names):
+def preview(data, cfg, profile, names, preset=None):
     from .waveform_insets import grid_settings
     from .waveforms import (COLORS, ROW_CM, CHART_LEFT_CM, CHART_RIGHT_CM, PT_CM, LEGEND_LINE_CM, LEGEND_GAP_CM,
-                            axis, axis_title, column_defaults, legend, mode_tags)
+                            axis, axis_title, axis_titles, column_defaults, legend, mark_room, mode_tags)
+    from .waveform_source import unaccepted
     if 'xy' not in cfg:
         return None
     validate(cfg,data)
@@ -80,6 +81,11 @@ def preview(data, cfg, profile, names):
     points = paired_samples(data,cfg)
     axes = [axis({},[[p[0],p[i]] for p in points],cfg['window']) for i in (1,2)]
     width = prof.width_cm-1.6; height = width*HEIGHT_RATIO
+    channels = [next((c for c in cfg['channels'] if c['column']==xy[name]),column_defaults(xy[name])) for name in ('x','y')]
+    # The value-axis title follows the time charts' rule (waveforms.axis_titles): two lines when
+    # longer than the plot, clear of the tick numbers; a wider margin narrows the plot.
+    fit = axis_titles([channels[1]], [axes[1]['labels']], height, prof.font_pt)
+    height = fit['row_cm']; width -= fit['left_cm']-CHART_LEFT_CM
     def at(p):
         return [(p[i+1]-axes[i]['range'][0])/(axes[i]['range'][1]-axes[i]['range'][0])*span
                 for i,span in enumerate((width,height))]
@@ -87,9 +93,11 @@ def preview(data, cfg, profile, names):
     times = [p[0] for p in points]
     segments,keys = [],{}
     by_mode = xy.get('color_by_mode',True)
+    series = [preset.line(i) for i in range(6)] if preset else COLORS
+    single = preset.line(0) if preset else '#2457d6'
     for i,(left,right) in enumerate(zip(cfg['boundaries'],cfg['boundaries'][1:])):
         tag = tags[i] if by_mode else 0
-        colour = '#666666' if tag is None else COLORS[(tag-1)%len(COLORS)] if tag else '#2457d6'
+        colour = '#666666' if tag is None else series[(tag-1)%len(series)] if tag else single
         label = f'Mode {tag}' if tag else 'Unbound' if tag is None else 'Trajectory'
         keys.setdefault(tag,{'label':label,'color':colour})
         segment = [at(p) for p in points[bisect_left(times,left):bisect_right(times,right)]]
@@ -98,24 +106,21 @@ def preview(data, cfg, profile, names):
     labels,legend_height = legend(list(keys.values()),width,prof.font_pt,force=True)
     for label in labels:
         label['at'][1] += height-ROW_CM
-    titles = []
-    for name in ('x','y'):
-        column = xy[name]
-        channel = next((c for c in cfg['channels'] if c['column']==column),column_defaults(column))
-        titles.append(axis_title(channel))
-    return {'points':points,'axes':axes,'titles':titles,'segments':segments,'legend':labels,
+    titles = [axis_title(channel) for channel in channels]
+    return {'points':points,'axes':axes,'titles':titles,'y_title_lines':fit['lines'][0],'segments':segments,'legend':labels,
             'ends':[at(points[0]),at(points[-1])],
-            'paper':{'width_cm':width,'height_cm':height,'grid':grid_settings(cfg,xy=True),'left_cm':CHART_LEFT_CM,'right_cm':CHART_RIGHT_CM,
-                     'top_cm':legend_height+.2,'bottom_cm':1.15,
+            'paper':{'width_cm':width,'height_cm':height,'grid':grid_settings(cfg,xy=True),'left_cm':fit['left_cm'],'right_cm':CHART_RIGHT_CM,
+                     'title_x_cm':fit['x_cm'],'title_pitch_cm':fit['pitch_cm'],
+                     'top_cm':legend_height+.2,'bottom_cm':1.15+mark_room(cfg,prof.font_pt),'mark':unaccepted(cfg),
                      'font_pt':prof.font_pt,'line_pt':prof.line_pt,'pt_cm':PT_CM,
                      'legend_line_cm':LEGEND_LINE_CM,'legend_gap_cm':LEGEND_GAP_CM,
                      'arrow_head_cm':LINE_HEAD,'start_radius_cm':START_RADIUS_CM,'end_radius_cm':END_RADIUS_CM}}
 
 
-def tex(data,cfg,profile,names):
+def tex(data,cfg,profile,names,*,preset=None):
     from .waveform_insets import tex_grid
-    from .waveforms import LEGEND_LINE_CM,LEGEND_GAP_CM
-    view = preview(data,cfg,profile,names)
+    from .waveforms import LEGEND_LINE_CM,LEGEND_GAP_CM,mark_tex,title_line_x
+    view = preview(data,cfg,profile,names,preset)
     if view is None:
         raise ValueError('请先选择并应用 XY 图的横轴和纵轴通道。')
     p = view['paper']; width,height = p['width_cm'],p['height_cm']; prof=get_profile(profile)
@@ -129,7 +134,10 @@ def tex(data,cfg,profile,names):
             anchor='east' if i else 'north'; x,y=(-.1,pos) if i else (pos,-.04)
             out.append(rf'\node[anchor={anchor}] at ({x:g},{y:g}) {{{label}}};')
         if i:
-            out.append(rf'\node[rotate=90] at (-1.05,{height/2:g}) {{{title}}};')
+            lines = view['y_title_lines']
+            for k,line in enumerate(lines):
+                x = title_line_x(p['title_x_cm'],len(lines),k,p['title_pitch_cm'])
+                out.append(rf'\node[rotate=90] at ({x:g},{height/2:g}) {{{line}}};')
         else:
             out.append(rf'\node[anchor=north] at ({width/2:g},-.48) {{{title}}};')
     out.append(rf'\draw[line width=.35pt] (0,{height:g}) -- (0,0) -- ({width:g},0);')
@@ -147,4 +155,5 @@ def tex(data,cfg,profile,names):
     out.append(rf'\draw[black,fill=white,line width={prof.line_pt:g}pt] ({end[0]:g},{end[1]:g}) circle[radius={END_RADIUS_CM:g}];')
     out.append(rf'\fill[black] ({start[0]:g},{start[1]:g}) circle[radius={START_RADIUS_CM:g}];')
     out.append(rf'\node[anchor=north] at ({width/2:g},-.86) {{Start: filled; End: open}};')
+    out += mark_tex(cfg,width,p['bottom_cm'])
     return '\n'.join(out+[r'\end{tikzpicture}'])

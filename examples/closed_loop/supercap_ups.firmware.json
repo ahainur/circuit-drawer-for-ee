@@ -1,0 +1,85 @@
+{
+  "target": "stm32g474",
+  "clock_hz": 170000000,
+  "vref_v": 3.3,
+  "adc_bits": 12,
+  "circuit": "supercap_ups.json",
+  "adc": {
+    "vbus": {
+      "adc": "ADC1",
+      "channel": 1,
+      "sample_cycles": 6.5,
+      "v_per_v": 0.15,
+      "offset_v": 0
+    },
+    "iL": {
+      "adc": "ADC1",
+      "channel": 2,
+      "sample_cycles": 6.5,
+      "mv_per_a": 65,
+      "offset_v": 1.65
+    },
+    "iin": {
+      "adc": "ADC1",
+      "channel": 6,
+      "sample_cycles": 6.5,
+      "mv_per_a": 150,
+      "offset_v": 1.65
+    },
+    "vsc": {
+      "adc": "ADC1",
+      "channel": 15,
+      "sample_cycles": 6.5,
+      "v_per_v": 0.15,
+      "offset_v": 0
+    }
+  },
+  "pwm": {
+    "pwm": {
+      "timer": "TIM1",
+      "channel": 1,
+      "complementary": true,
+      "min": 0.1,
+      "max": 0.95
+    },
+    "pwm_bus": {
+      "timer": "TIM1",
+      "channel": 2,
+      "complementary": true,
+      "min": 0.1,
+      "max": 0.95
+    }
+  },
+  "dead_time_ns": 100,
+  "protection": [
+    {
+      "sensor": "iL",
+      "comp": 1,
+      "limit": "high",
+      "threshold": 1.6
+    },
+    {
+      "sensor": "vbus",
+      "comp": 3,
+      "limit": "high",
+      "threshold": 13.2
+    },
+    {
+      "sensor": "vsc",
+      "comp": 4,
+      "limit": "low",
+      "threshold": 8.8
+    },
+    {
+      "sensor": "iL",
+      "comp": 2,
+      "limit": "low",
+      "threshold": -6
+    }
+  ],
+  "soft_start": {
+    "input": "ref",
+    "time_ms": 5,
+    "from_sensor": "vbus"
+  }
+}

@@ -15,7 +15,7 @@
   ribbon.innerHTML = `<div class="figure-group">${button('figureBack', '返回绘图')}${button('figureSave', '保存')}${button('figureUndo', '撤销')}${button('figureRedo', '重做')}<small>${tr('文件')}</small></div>
     <div class="figure-group"><div class="figure-settings"><label>${tr('栏宽')} <select id="figureProfile"><option value="ieee-single">${tr('IEEE 单栏')}</option><option value="ieee-double">${tr('IEEE 双栏')}</option></select></label>
     <label>${tr('字号')} <input id="figureFont" type="number" min="5" max="24" step="0.5"> pt</label><label>${tr('线宽')} <input id="figureLine" type="number" min="0.1" max="3" step="0.05"> pt</label></div>${button('figureTrim', '去留白')}<small>${tr('版式')}</small></div>
-    <div class="figure-group">${button('figureMono', '黑白预览')}${button('figureArrange', '整理标签 ✦')}${button('figureCompose', '组合出图')}${button('figureExport', '导出检查')}<small>${tr('预览与导出')}</small></div>`;
+    <div class="figure-group"><div class="figure-settings"><label>${tr('风格预设')} <select id="figureStyle" title="${tr('一键换整套论文配色：主电路、控制图、模态和波形一起换，接线、参数、数据和文字不变')}"></select></label><span id="figureSwatch" aria-hidden="true"></span></div>${button('figureMono', '黑白预览')}${button('figurePaperColor', '论文彩色配色')}${button('figurePaperMono', '论文黑白配色')}${button('figureArrange', '整理标签 ✦')}${button('figureCompose', '组合出图')}${button('figureExport', '导出检查')}<small>${tr('预览与导出')}</small></div>`;
   const tabs = document.createElement('div');
   tabs.className = 'document-tabs';
   tabs.hidden = true;
@@ -28,7 +28,7 @@
   const workspace = document.createElement('main');
   workspace.id = 'figureWorkspace';
   workspace.hidden = true;
-  workspace.innerHTML = `<aside id="figureLeft"><section class="figure-section"><h3>${tr('纸面')}</h3><div id="figureStats"></div></section>
+  workspace.innerHTML = `<aside id="figureLeft"><section class="figure-section"><h3>${tr('纸面')}</h3><div id="figureStats"></div><p id="figureStyleNote" hidden></p></section>
     <section class="figure-section"><h3>${tr('操作记录（每条一步撤销）')}</h3><ol id="figureHistory"></ol></section></aside>
     <section id="figureViewport"><div id="figureCanvas"><div id="figurePaper" hidden><img id="figureImage" alt="${tr('当前图纸的真实出图预览')}"><svg id="figureOverlay" tabindex="0" aria-label="${tr('选择图中对象')}"></svg></div></div>
     <div id="figureZoom">${button('figureFit', '适应窗口')}${button('figureActual', '纸面 100%')}${button('figureCalibrate', '校准尺寸')}${button('figureSidebar', '属性／提示词')}</div><div id="figureStatus"><span id="figureStatusText" role="status"></span></div></section>
@@ -116,6 +116,10 @@
     try {
       const result = await api(path, { table, layout: table, profile, ...payload });
       if (key() !== before) throw new Error(tr('等待操作时图纸已改变，请重试。'));
+      if (result.unchanged) {
+        say('已是黑白论文配色，未改动');
+        return false;
+      }
       install(result.table || result.layout, label);
       return true;
     } catch (error) {
@@ -149,6 +153,7 @@
       get('figureStats').textContent = result.report.ok
         ? tr('图纸校验通过')
         : (result.report.errors || []).join('\n');
+      stylePresetMenu(result.figure);
       properties();
       controls();
       get('figureHistory').innerHTML = records
@@ -342,6 +347,17 @@
     mono = !mono;
     get('figureMono').setAttribute('aria-pressed', String(mono));
     refresh();
+  };
+  get('figurePaperColor').onclick = async () => {
+    if (await transaction('/api/figure-output', { action: 'paper-color' }, '论文彩色配色')) refresh();
+  };
+  get('figurePaperMono').onclick = async () => {
+    if (await transaction('/api/figure-output', { action: 'paper-mono' }, '论文黑白配色')) refresh();
+  };
+  get('figureStyle').onchange = async () => {
+    const style = get('figureStyle').value;
+    if (await transaction('/api/figure-output', { action: 'preset', style }, '风格预设')) refresh();
+    else stylePresetMenu(data.figure);
   };
   get('figureCompose').onclick = () => window.CircuitFigureOutput.openComposition();
   get('figureExport').onclick = () => window.CircuitFigureOutput.openChecks();

@@ -26,7 +26,8 @@ async function openImpedance(dq = false) {
       `<option value="${esc(name)}" ${name === (view.sources?.[index] ?? defaults[index]) ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>`).join('')
       : `<label class="export-row">输出电压通道 <select id="impedanceProbe">${probes.map(probe => `<option value="${esc(probe.name)}">${esc(probe.name)}</option>`).join('')}</select></label>`;
     panel.innerHTML = `<div class="help-row"><span class="hint">${dq ? '按 A、B、C 顺序选择电网电压源，再运行扫频。' : '选择输出电压通道，再运行扫频。'}</span>${helpTip(dq ? 'dq 阻抗说明' : '输出阻抗说明', [esc(info.note),
-        dq ? '可载入 grid_dq_impedance 模板。按 ABC 顺序选择电网电压源，分析设置随结果保存。' : '可载入 buck_impedance 模板。选择输出电压通道，分析设置随结果文件保存。'])}</div>
+        dq ? '示例电路：在“AI → 描述新拓扑…”输入 grid_dq_impedance 载入模板。' : '示例电路：在“AI → 描述新拓扑…”输入 buck_impedance 载入模板。',
+        '分析设置随结果一起保存。'])}</div>
       <details id="impedanceSettings" open><summary>测量设置</summary>
       <fieldset id="impedanceFields"><legend>扫频与时域注入</legend>
       ${ports}
@@ -116,7 +117,7 @@ async function openImpedance(dq = false) {
       const port = dq ? {sources:view.sources} : {probe:$('impedanceProbe').value};
       impedanceRunning = true;
       $('impedanceFields').disabled = true;
-      state(dq ? 'ngspice 逐频点计算基线与 d/q 扰动中…关闭窗口后可重新打开查看结果。' : 'ngspice 计算中…关闭窗口后结果仍可在这里重新打开查看。');
+      state('正在扫频…关闭窗口不影响计算，重新打开可查看结果。');
       try {
         const result = await api('/api/' + endpoint + '-run', {layout:snapshot, profile, ...port,
           options:view.options, compare, out_dir:joinPath(defaultExportDir, endpoint)});

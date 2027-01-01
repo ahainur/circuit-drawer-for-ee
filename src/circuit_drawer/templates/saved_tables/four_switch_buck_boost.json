@@ -11,7 +11,8 @@
   "default_profile": "ieee-double",
   "references": [
    "https://www.ti.com/lit/eb/slyu036a/slyu036a.pdf"
-  ]
+  ],
+  "simulation_note": "Vin 12 V, fs 100 kHz; S1 and S4 on together for D 0.6, S2 and S3 complementary -> Vo = Vin·D/(1-D) about 17 V after dead-time and resistive drops."
  },
  "layout": {
   "name": "four_switch_buck_boost",
@@ -313,6 +314,99 @@
     "caption": "Transfer",
     "condition": "Ideal CCM; positive inductor current; switching transitions omitted"
    }
-  ]
+  ],
+  "simulation": {
+   "version": 1,
+   "ground": "Vin.a",
+   "components": {
+    "Vin": {
+     "dc": "12"
+    },
+    "S1": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "100k",
+     "duty": "0.59",
+     "delay": "0",
+     "rise": "20n",
+     "fall": "20n",
+     "model": "ideal_switch"
+    },
+    "S4": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "100k",
+     "duty": "0.59",
+     "delay": "0",
+     "rise": "20n",
+     "fall": "20n",
+     "model": "ideal_switch"
+    },
+    "S2": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "100k",
+     "duty": "0.39",
+     "delay": "6e-06",
+     "rise": "20n",
+     "fall": "20n",
+     "model": "ideal_switch"
+    },
+    "S3": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "100k",
+     "duty": "0.39",
+     "delay": "6e-06",
+     "rise": "20n",
+     "fall": "20n",
+     "model": "ideal_switch"
+    },
+    "L1": {
+     "value": "22u",
+     "initial": "0"
+    },
+    "Co": {
+     "value": "220u",
+     "initial": "18"
+    },
+    "RL": {
+     "value": "9"
+    }
+   },
+   "transient": {
+    "step": "100n",
+    "stop": "4m",
+    "max_step": "100n"
+   },
+   "probes": [
+    {
+     "name": "v_out",
+     "kind": "voltage",
+     "positive": "RL.a",
+     "negative": "RL.b"
+    },
+    {
+     "name": "i_L",
+     "kind": "current",
+     "element": "L1"
+    },
+    {
+     "name": "i_in",
+     "kind": "current",
+     "element": "Vin"
+    },
+    {
+     "name": "pwm_S1",
+     "kind": "drive",
+     "element": "S1"
+    },
+    {
+     "name": "pwm_S2",
+     "kind": "drive",
+     "element": "S2"
+    }
+   ]
+  }
  }
 }

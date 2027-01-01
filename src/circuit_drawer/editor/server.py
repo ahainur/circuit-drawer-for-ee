@@ -22,13 +22,14 @@ import tempfile
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ..ai.settings import CONFIG_LOCK, SettingsRoutes, WebSettings
+from ..updates import UpdateRoutes
 from pathlib import Path
 
-from .. import templates
-from ..compile import FORMATS, CompileError, build
+from .. import __version__, templates
+from ..compile import ALL_FORMATS, FORMATS, CompileError, build
 from ..emit import emit
 from ..geometry import annotation_box, footprint, unscaled
-from ..layout import SWITCHES, TWO_TERMINAL, Layout
+from ..layout import SWITCHES, TWO_TERMINAL, Layout, windings
 from ..modes import ModeError
 from ..modules import ModuleError
 from ..profiles import PROFILES, get_profile
@@ -40,6 +41,11 @@ STATIC = Path(__file__).with_name("static")
 MAX_RESIZE_LIMIT_CHECKS = 200
 
 
+def _page() -> bytes:
+    """The editor page.  Its title bar names the package's own version, nowhere written by hand."""
+    return (STATIC / "index.html").read_bytes().replace(b'data-version=""', f'data-version="{__version__}"'.encode(), 1)
+
+
 def _box(b, s) -> list[float]:
     (x0, y0), (x1, y1) = unscaled((b.x0, b.y0), s), unscaled((b.x1, b.y1), s)
     return [round(v, 4) for v in (x0, y0, x1, y1)]
@@ -47,6 +53,34 @@ def _box(b, s) -> list[float]:
 
 def _pt(p, s) -> list[float]:
     return [round(v, 4) for v in unscaled(p, s)]
+
+
+def _meter_geometry(layout, s, prof) -> dict:
+    """Measurement marks as the export draws them, in layout units.  A mark
+    off its wire is still drawn (as on a horizontal wire) so it can be
+    dragged back."""
+    from ..meters import (KINDS, LABELS, LENGTH_RANGE, OUTS, SIDES, extent, meters, out_problem,
+                          resolved, shape, wire_axis)
+    from ..regions import ink_rgb
+    marks = []
+    for m in meters(layout):
+        if m is None:
+            marks.append(None)
+            continue
+        axis, _ = wire_axis(layout, m["at"], s)
+        m = resolved(m, axis or "h")
+        if out_problem(m, axis or "h"):
+            m = {**m, "out": None}
+        sh = shape(m, axis or "h", s, prof)
+        marks.append({
+            "lines": [[_pt(p, s), _pt(q, s), w] for p, q, w in sh.lines],
+            "circles": [[_pt(c, s), round(r / s.x, 4), round(r / s.y, 4), filled] for c, r, filled in sh.circles],
+            "arrow": [_pt(sh.arrow[0], s), _pt(sh.arrow[1], s)] if sh.arrow else None,
+            "label": {"box": _box(sh.label, s), "text": m["label"], "size": m["size"]} if sh.label else None,
+            "box": _box(extent(sh, label=True), s), "axis": axis, "side": m["side"], "out": m["out"],
+            "color": "#%02x%02x%02x" % ink_rgb(m["color"])})
+    return {"meters": marks, "meter_options": {"kinds": KINDS, "labels": LABELS, "sides": SIDES,
+                                               "outs": OUTS, "length_range": LENGTH_RANGE}}
 
 
 def _callout_geometry(c, s, prof) -> dict:
@@ -157,7 +191,7 @@ def analyse(layout: Layout, profile: str, base_dir=None) -> dict:
             # where every instance port is, and which parts are placed for it.
             root_decorations = {}
             source_table, view_table = layout.to_dict(), assembly.view.to_dict()
-            for section in ("regions", "blocks", "callouts", "annotations", "glyphs"):
+            for section in ("regions", "blocks", "callouts", "annotations", "glyphs", "meters"):
                 # Assembly rounds translated coordinates to four places, even
                 # at the origin. Match the displayed copy, never round the file.
                 source = []
@@ -242,6 +276,11 @@ def analyse(layout: Layout, profile: str, base_dir=None) -> dict:
                                   for k, pts in fp.extra["current_arrow"].items()}
         if "resistor_path" in fp.extra:
             g["resistor_path"] = [_pt(p, s) for p in fp.extra["resistor_path"]]
+        if "pv" in fp.extra:
+            pv = fp.extra["pv"]
+            g["pv"] = {"plates": [[_pt(p, s) for p in seg] for seg in pv["plates"]],
+                       "inner": [[_pt(p, s) for p in seg] for seg in pv["inner"]],
+                       "arrows": [{k: [_pt(p, s) for p in pts] for k, pts in a.items()} for a in pv["arrows"]]}
         if fp.centre:
             g["centre"] = _pt(fp.centre, s)
         if el.kind in SWITCHES and "u" in fp.extra:
@@ -272,6 +311,7 @@ def analyse(layout: Layout, profile: str, base_dir=None) -> dict:
         if el.kind == "transformer":
             ex = fp.extra
             g["coils"] = [[_pt(a, s), _pt(b, s)] for a, b in ex["coils"]]
+            g["coil_parts"] = [name for name, _, _ in windings(el)]
             g["coil_sides"] = ex["coil_sides"]     # "p": turns face right of the primary axis
             horizontal = el.pins["p1"][1] == el.pins["p2"][1]
             g["winding_gap"] = ex["winding_gap"] / (s.x if horizontal else s.y)
@@ -289,13 +329,13 @@ def analyse(layout: Layout, profile: str, base_dir=None) -> dict:
             return None  # check() reports the bad side; the page falls back to at
     ann = [ann_box(a) for a in layout.annotations]
     control_view = None
-    from ..control_view import DISPLAYS, prepare as prepare_control_view, preview as control_preview
+    from ..control_view import DISPLAYS, prepare as prepare_control_view, preview as control_preview, source as control_source
     from ..validate import Issue
     try:
         view = prepare_control_view(source_layout, prof, s, base_dir)
         if view:
             control_view = {"block": view.block.id, "display": view.display,
-                            "reference": source_layout.extra["closed_loop"]["control"]}
+                            "reference": control_source(source_layout)}
             if view.display == "expanded":
                 try:
                     control_view["image"] = control_preview(view, s)
@@ -360,6 +400,7 @@ def analyse(layout: Layout, profile: str, base_dir=None) -> dict:
         marks.append(mark)
     out.update(wave_symbols=marks, source_wave_options={"waves": WAVES, "positions": POSITIONS,
                                                        "scale_range": SCALE_RANGE})
+    out.update(_meter_geometry(layout, s, prof))
     if layout.modes and rep.nets:
         from ..modes import check_modes
         out["modes"] = check_modes(source_layout, rep, prof, assembly)
@@ -405,9 +446,9 @@ def _region_geometry(layout: Layout, s, prof) -> dict:
     """Colours and label boxes of every region and callout, by index (None
     for an entry that fails its schema), so the page draws what the emitter
     prints without its own palette or text metrics."""
-    from ..geometry import region_fit_box, region_label_box, region_rect, block_rect, box_decoration
+    from ..geometry import region_fit_box, region_label_box, region_rect, block_rect, box_decoration, shadows_under
     from ..regions import RegionError, css_rgb, parse_callout, parse_region
-    regions, callouts = [], []
+    regions, callouts, frames = [], [], {}
     for key, parse, dst in (("regions", parse_region, regions),
                             ("callouts", parse_callout, callouts)):
         items = layout.extra.get(key)
@@ -418,15 +459,20 @@ def _region_geometry(layout: Layout, s, prof) -> dict:
                 dst.append(None)
                 continue
             if key == "regions":
+                frames[i] = x
                 lab = region_label_box(x, s, prof)
                 fit = None
                 try:
-                    b = region_fit_box(layout, d.get("members"), s, prof)
+                    # Snapping a fixed frame to its members gives the rectangle the
+                    # program would fit: members, their leads, clear of other frames.
+                    from ..frame_fit import member_frame
+                    b = member_frame(layout, d.get("members"), s, prof).box
                     fit = [b.x0, b.y0, b.x1, b.y1]
                 except RegionError:
                     pass
                 dst.append({"decoration": box_decoration(region_rect(x, s), x.corner_radius, x.shadow, s, inner=x.inner_shadow, border_width=x.border_width),
                             "rects": [list(x.rect(k)) for k in range(len(x.layers) + 1)],
+                            "outline": x.outline((0, 0, 1, 1)),
                             "fit": fit, "fills": [css_rgb(x.fill) if x.fill != "none" else None]
                             + [css_rgb(f) for _, _, f in x.layers],
                             "edges": [css_rgb(x.border_color or (x.fill if x.fill != "none" else "gray"),
@@ -438,6 +484,9 @@ def _region_geometry(layout: Layout, s, prof) -> dict:
                             "label": _box(lab, s) if lab else None})
             else:
                 dst.append(_callout_geometry(x, s, prof))
+    at = list(frames)
+    for i, under in zip(at, shadows_under(list(frames.values()), s)):
+        regions[i]["shadow_under"] = None if under is None else at[under]
     from .. import blocks as block_defs
     from ..geometry import block_text_box
     from ..regions import ink_rgb as block_ink
@@ -631,6 +680,7 @@ PLAIN_ROUTES = {
     "/api/impedance-ratio-info": "_impedance_ratio_info",
     "/api/impedance-ratio": "_impedance_ratio",
     "/api/ai-settings": "_set_ai_settings_route",
+    "/api/update": "_update_route",
     "/api/callout-preview": "_callout_preview",
     "/api/directories": "_directories",
     "/api/generate": "_generate",
@@ -642,7 +692,7 @@ PLAIN_ROUTES = {
     "/api/templates": "_templates",
     "/api/cancel": "_cancel",
 }
-PLAIN_GET_ROUTES = {"/api/ai-settings": "_get_ai_settings"}
+PLAIN_GET_ROUTES = {"/api/ai-settings": "_get_ai_settings", "/api/update": "_get_update"}
 LAYOUT_ROUTES = {
     "/api/figure-output": "_figure_output",
     "/api/figure-check": "_figure_check",
@@ -650,6 +700,7 @@ LAYOUT_ROUTES = {
     "/api/figure-preview": "_figure_preview",
     "/api/wire-merge": "_wire_merge",
     "/api/scale-drawing": "_scale_drawing",
+    "/api/tidy-spacing": "_tidy_spacing",
     "/api/symbol-style": "_symbol_style",
     "/api/selection-plan": "_selection_plan",
     "/api/module-library": "_module_library",
@@ -696,6 +747,9 @@ LAYOUT_ROUTES = {
     "/api/emi-prepare": "_emi_prepare",
     "/api/emi-run": "_emi_run",
     "/api/impedance-info": "_impedance_info",
+    "/api/stress-table": "_stress_table",
+    "/api/magnetics-design": "_magnetics_design",
+    "/api/test-steps": "_test_steps",
     "/api/impedance-run": "_impedance_run",
     "/api/dq-impedance-info": "_dq_impedance_info",
     "/api/dq-impedance-run": "_dq_impedance_run",
@@ -846,10 +900,19 @@ class Job:
 class RecommendationJob(Job):
     """Reuse provider/configuration, job polling and the bounded AI rewrite loop."""
 
+    def status(self):
+        status = super().status()
+        if self.kind == "simulation-parameters":
+            status["checking"] = self.workflow.checking
+        return status
+
     def _run(self):
         from ..ai import Cancelled, generate
+        from ..spice import SpiceCancelled
         try:
             workflow = self.workflow
+            if self.kind == "simulation-parameters":
+                workflow.should_stop = self.cancel.is_set
             if workflow.use_ai:
                 description, profile, rounds, _, provider, model = self._args
                 gen = generate(description, profile, rounds, chat=self._chat_for("draw"),
@@ -865,7 +928,7 @@ class RecommendationJob(Job):
                            "proposal": document.to_dict() if document else None,
                            "rounds": self.attempts}
             self.state = "done"
-        except Cancelled:
+        except (Cancelled, SpiceCancelled):
             self.state = "cancelled"
         except Exception as exc:
             self.state, self.error = "error", str(exc)
@@ -949,7 +1012,7 @@ class Editor:
 
     def export(self, lay: Layout, profile: str, req: dict, *, modes=False) -> dict:
         formats = req.get("formats", list(FORMATS))
-        if not isinstance(formats, list) or not formats or any(f not in FORMATS for f in formats):
+        if not isinstance(formats, list) or not formats or any(f not in ALL_FORMATS for f in formats):
             raise ValueError("请选择至少一种导出格式：PDF、SVG、PNG、TeX")
         formats = tuple(dict.fromkeys(formats))
         prof = get_profile(profile)
@@ -972,8 +1035,9 @@ class Editor:
                 sources = [p for r in results for f, p in r.files.items() if f in formats]
                 notes = [n for r in results for n in r.notes]
             else:
-                sources = list(build(emit(lay, prof, rep, mono=bool(req.get("mono")), node_labels=bool(req.get("node_labels")), base_dir=self.path.parent),
-                                     stage, stem, formats).values())
+                tex = emit(lay, prof, rep, mono=bool(req.get("mono")), node_labels=bool(req.get("node_labels")),
+                           base_dir=self.path.parent, for_export=True)
+                sources = list(build(tex, stage, stem, formats).values())
             files = []
             for src in sources:
                 target = destination / src.name
@@ -990,7 +1054,7 @@ class Editor:
 
         from ..agent_http import AgentRoutes
 
-        class H(AgentRoutes, SettingsRoutes, BaseHTTPRequestHandler):
+        class H(AgentRoutes, SettingsRoutes, UpdateRoutes, BaseHTTPRequestHandler):
             web_settings = editor.web_settings
             agent_tasks = editor.agent_tasks
             def log_message(self, *args):  # keep the terminal quiet
@@ -1025,7 +1089,7 @@ class Editor:
                     self._send(200, (STATIC / "agent-results.html").read_bytes(), "text/html; charset=utf-8")
                     return
                 if self.path.split("?", 1)[0] == "/" and "agent-preview" in self.path:
-                    self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
+                    self._send(200, _page(), "text/html; charset=utf-8")
                     return
                 if self.path in ("/agent.js", "/agent.css", "/panel-layout.js", "/paper-style.js", "/agent-editor.js", "/figure.js", "/figure.css", "/figure-agent.js", "/system-symbols.js", "/figure-output.js", "/figure-images.js", "/algorithm.js"):
                     self._send(200, (STATIC / self.path[1:]).read_bytes(),
@@ -1038,9 +1102,9 @@ class Editor:
                         self._json({"error": str(exc)}, 400)
                     return
                 if self.path in ("/", "/index.html"):
-                    self._send(200, (STATIC / "index.html").read_bytes(),
+                    self._send(200, _page(),
                                "text/html; charset=utf-8")
-                elif self.path in ("/prompt-library.js", "/i18n.js", "/i18n-messages.js", "/emi.js", "/impedance.js", "/impedance-ratio.js", "/waveforms.js", "/waveform-insets.js", "/waveforms.css", "/module-editor.js", "/selection.js", "/context-menu.js", "/menu.js", "/menu.css", "/electrical.js", "/electrical.css", "/editor-ui.js", "/editor-ui.css", "/hints.css", "/hints.js", "/theme-eda.css", "/simulation-workspace.js", "/simulation-recommendations.js", "/parameter-search.js", "/ai-settings.js", "/reference-images.js", "/layers.js", "/guides.js", "/digital-control.js", "/auto-modes.js"):
+                elif self.path in ("/prompt-library.js", "/i18n.js", "/i18n-messages.js", "/emi.js", "/impedance.js", "/impedance-ratio.js", "/waveforms.js", "/waveform-insets.js", "/waveforms.css", "/module-editor.js", "/selection.js", "/context-menu.js", "/menu.js", "/menu.css", "/electrical.js", "/electrical.css", "/editor-ui.js", "/editor-ui.css", "/hints.css", "/hints.js", "/theme-eda.css", "/simulation-workspace.js", "/simulation-recommendations.js", "/parameter-search.js", "/stress-table.js", "/magnetics-design.js", "/test-steps.js", "/ai-settings.js", "/update-check.js", "/reference-images.js", "/layers.js", "/guides.js", "/digital-control.js", "/auto-modes.js"):
                     self._send(200, (STATIC / self.path[1:]).read_bytes(),
                                "text/javascript; charset=utf-8" if self.path.endswith(".js")
                                else "text/css; charset=utf-8")
@@ -1068,6 +1132,7 @@ class Editor:
                                 "file": str(editor.path),
                                 "out_dir": str(editor.out_dir.resolve()),
                                 "profile": editor.profile,
+                                "version": __version__,
                                 "profiles": sorted(PROFILES),
                                 "two_terminal": sorted(TWO_TERMINAL), "module_symbols": list(SYMBOLS)})
                 else:
@@ -1202,6 +1267,14 @@ class Editor:
             def _scale_drawing(self, lay, prof, req):
                 from .scaling import prepare
                 return prepare(lay, req.get("selection"), req["factor"], prof, text=req.get("text", False))
+
+            def _tidy_spacing(self, lay, prof, req):
+                # Explicit "按印刷尺寸整理间距" only: a candidate the page
+                # previews and installs as one undoable change.
+                from ..spacing import tidy
+                res = tidy(lay, get_profile(prof))
+                return {"changed": res.changed, "notes": res.notes, "too_narrow": res.too_narrow,
+                        "layout": res.layout.to_dict() if res.changed else None}
 
             def _module_selection(self, lay, prof, req):
                 from ..module_authoring import inspect_selection
@@ -1536,18 +1609,28 @@ class Editor:
                 data = self._wave_store().read(cfg)
                 validate_settings(lay, cfg, data)
                 target = chart_profile(cfg, prof, req.get("preview_target", "overview"))
+                from ..style_presets import wave_settings
+                cfg, preset = wave_settings(lay.to_dict(), cfg, prof)
                 renderer = wave_tex
                 if req.get('plot', 'time') == 'xy':
-                    from ..waveform_xy import tex as renderer
+                    from ..waveform_xy import tex as xy_tex
+                    renderer = lambda *args: xy_tex(*args, preset=preset)
                     target = prof  # XY is a standalone figure, including in a side-by-side time overview.
+                elif req.get('plot', 'time') == 'spectrum':
+                    from ..waveform_spectrum import tex as spectrum_tex
+                    target = prof  # the harmonic bar chart is a standalone figure too
+                    renderer = lambda data, cfg, target, names: spectrum_tex(cfg, target, editor.path.parent, preset=preset)
                 elif req.get('plot', 'time') != 'time':
-                    raise ValueError('波形图类型只能是 time 或 xy。')
+                    raise ValueError('波形图类型只能是 time、xy 或 spectrum。')
                 options = {"base_dir": editor.path.parent} if renderer is wave_tex else {}
                 tex = preamble(get_profile(target)) + renderer(data, cfg, target,
                         [m.get("name") for m in lay.modes], **options) + "\n\\end{document}\n"
                 with tempfile.TemporaryDirectory() as tmp:
                     svg = build(tex, Path(tmp), "wave-preview", ("svg",))["svg"].read_bytes()
-                return {"svg": base64.b64encode(svg).decode(), "profile": get_profile(target).name}
+                from ..auto_modes import source_status
+                status = source_status(lay, prof, editor.path.parent)
+                return {"svg": base64.b64encode(svg).decode(), "profile": get_profile(target).name,
+                        "source_note": status["waveform_note"], "stale": status["waveform_stale"]}
 
             def _waveform_period(self, lay: Layout, prof: str, req: dict) -> dict:
                 from ..waveforms import last_period
@@ -1567,13 +1650,49 @@ class Editor:
                 result = export_waveforms(lay, self._wave_store(), editor.output_path(req.get("out_dir")),
                                           stem, prof, req.get("formats", ["pdf", "svg", "png"]),
                                           include_modes=req.get("include_modes", True) is True,
-                                          xy_only=req.get("xy_only", False) is True)
+                                          xy_only=req.get("xy_only", False) is True,
+                                          spectrum_only=req.get("spectrum_only", False) is True)
                 return result
 
             def _emi_info(self, lay: Layout, prof: str, req: dict) -> dict:
                 from ..emi import INPUTS, FILTER_PARTS, FILTER_INPUTS, REFERENCES, SOURCES, CHANNELS, NOTE
                 return dict(inputs=INPUTS, filter_parts=FILTER_PARTS, filter_inputs=FILTER_INPUTS,
                             references=REFERENCES, sources=SOURCES, channels=CHANNELS, note=NOTE)
+
+            def _stress_table(self, lay: Layout, prof: str, req: dict) -> dict:
+                from io import StringIO
+                from .. import stress_table
+                report = stress_table.run(lay, profile=prof, base_dir=editor.path.parent,
+                                          window=req.get("window", "last:8"), factors=req.get("factors"),
+                                          power_file=req.get("power_file"))
+                with StringIO(newline="") as stream:
+                    stress_table.write_csv(report, stream)
+                    return {"report": report, "csv": stream.getvalue()}
+
+            def _magnetics_design(self, lay: Layout, prof: str, req: dict) -> dict:
+                from io import StringIO
+                from .. import magnetics_design
+                report = magnetics_design.run(lay, profile=prof, base_dir=editor.path.parent,
+                                              window=req.get("window", "last:8"), options=req.get("options"))
+                sheets = magnetics_design.sheets(report)
+                with StringIO(newline="") as stream:
+                    magnetics_design.write_csv(report, stream)
+                    return {"report": report, "csv": stream.getvalue(), "markdown": magnetics_design.markdown(report),
+                            "winding_sheet": sheets["markdown"], "sections": sheets["sections"]}
+
+            def _test_steps(self, lay: Layout, prof: str, req: dict) -> dict:
+                from io import StringIO
+                from .. import bench_steps, design_spec
+                root = editor.path.parent
+                spec = req.get("spec")
+                if not isinstance(spec, str) or not spec.strip():
+                    raise ValueError("请填写指标表文件（*.spec.json），路径相对于电路图")
+                reports = [r for r in (req.get("reports") or []) if isinstance(r, str) and r.strip()]
+                plan = bench_steps.build(design_spec.load(root / spec.strip()), layout=lay,
+                                         reports=bench_steps.load_reports([root / r.strip() for r in reports]))
+                with StringIO(newline="") as stream:
+                    bench_steps.write_csv(plan, stream)
+                    return {"report": plan, "csv": stream.getvalue(), "markdown": bench_steps.markdown(plan)}
 
             def _impedance_info(self, lay: Layout, prof: str, req: dict) -> dict:
                 from ..impedance import INPUTS, NOTE

@@ -95,9 +95,9 @@
       }
     ],
     "capability": {
-      "zh-CN": "可生成符号图。数值分析和原生导出需补齐参数、绑定并通过相应校验；不保证控制器已整定。",
-      "en": "Symbolic drawing is available. Numeric analysis and native export require complete parameters, bindings and validation; controllers are not automatically tuned.",
-      "zh-TW": "可生成符號圖。數值分析與原生匯出需補齊參數、綁定並通過對應校驗；不保證控制器已整定。"
+      "zh-CN": "未填的参数保留为符号。仿真或导出前需补齐，控制器参数需自行整定。",
+      "en": "Unfilled values stay symbolic. Fill them in before simulating or exporting, and tune the controller yourself.",
+      "zh-TW": "未填的參數保留為符號。模擬或匯出前需補齊，控制器參數需自行整定。"
     }
   },
   {
@@ -216,9 +216,9 @@
       }
     ],
     "capability": {
-      "zh-CN": "可生成符号图。数值分析和原生导出需补齐参数、绑定并通过相应校验；不保证控制器已整定。",
-      "en": "Symbolic drawing is available. Numeric analysis and native export require complete parameters, bindings and validation; controllers are not automatically tuned.",
-      "zh-TW": "可生成符號圖。數值分析與原生匯出需補齊參數、綁定並通過對應校驗；不保證控制器已整定。"
+      "zh-CN": "未填的参数保留为符号。仿真或导出前需补齐，控制器参数需自行整定。",
+      "en": "Unfilled values stay symbolic. Fill them in before simulating or exporting, and tune the controller yourself.",
+      "zh-TW": "未填的參數保留為符號。模擬或匯出前需補齊，控制器參數需自行整定。"
     }
   },
   {
@@ -327,9 +327,9 @@
       }
     ],
     "capability": {
-      "zh-CN": "可生成符号图。数值分析和原生导出需补齐参数、绑定并通过相应校验；不保证控制器已整定。SPS 动态闭环能力以当前后端校验为准。",
-      "en": "Symbolic drawing is available. Numeric analysis and native export require complete parameters, bindings and validation; controllers are not automatically tuned.",
-      "zh-TW": "可生成符號圖。數值分析與原生匯出需補齊參數、綁定並通過對應校驗；不保證控制器已整定。"
+      "zh-CN": "未填的参数保留为符号。仿真或导出前需补齐，控制器参数需自行整定。",
+      "en": "Unfilled values stay symbolic. Fill them in before simulating or exporting, and tune the controller yourself.",
+      "zh-TW": "未填的參數保留為符號。模擬或匯出前需補齊，控制器參數需自行整定。"
     }
   },
   {
@@ -418,9 +418,9 @@
       }
     ],
     "capability": {
-      "zh-CN": "可生成符号图。数值分析和原生导出需补齐参数、绑定并通过相应校验；不保证控制器已整定。",
-      "en": "Symbolic drawing is available. Numeric analysis and native export require complete parameters, bindings and validation; controllers are not automatically tuned.",
-      "zh-TW": "可生成符號圖。數值分析與原生匯出需補齊參數、綁定並通過對應校驗；不保證控制器已整定。"
+      "zh-CN": "未填的参数保留为符号。仿真或导出前需补齐，控制器参数需自行整定。",
+      "en": "Unfilled values stay symbolic. Fill them in before simulating or exporting, and tune the controller yourself.",
+      "zh-TW": "未填的參數保留為符號。模擬或匯出前需補齊，控制器參數需自行整定。"
     }
   },
   {
@@ -459,9 +459,9 @@
       }
     ],
     "capability": {
-      "zh-CN": "可生成符号图。数值分析和原生导出需补齐参数、绑定并通过相应校验；不保证控制器已整定。",
-      "en": "Symbolic drawing is available. Numeric analysis and native export require complete parameters, bindings and validation; controllers are not automatically tuned.",
-      "zh-TW": "可生成符號圖。數值分析與原生匯出需補齊參數、綁定並通過對應校驗；不保證控制器已整定。"
+      "zh-CN": "未填的参数保留为符号。仿真或导出前需补齐，控制器参数需自行整定。",
+      "en": "Unfilled values stay symbolic. Fill them in before simulating or exporting, and tune the controller yourself.",
+      "zh-TW": "未填的參數保留為符號。模擬或匯出前需補齊，控制器參數需自行整定。"
     }
   },
   {
@@ -510,9 +510,9 @@
       }
     ],
     "capability": {
-      "zh-CN": "可生成符号图。数值分析和原生导出需补齐参数、绑定并通过相应校验；不保证控制器已整定。",
-      "en": "Symbolic drawing is available. Numeric analysis and native export require complete parameters, bindings and validation; controllers are not automatically tuned.",
-      "zh-TW": "可生成符號圖。數值分析與原生匯出需補齊參數、綁定並通過對應校驗；不保證控制器已整定。"
+      "zh-CN": "未填的参数保留为符号。仿真或导出前需补齐，控制器参数需自行整定。",
+      "en": "Unfilled values stay symbolic. Fill them in before simulating or exporting, and tune the controller yourself.",
+      "zh-TW": "未填的參數保留為符號。模擬或匯出前需補齊，控制器參數需自行整定。"
     }
   },
   {
@@ -561,9 +561,9 @@
       }
     ],
     "capability": {
-      "zh-CN": "可生成符号图。数值分析和原生导出需补齐参数、绑定并通过相应校验；不保证控制器已整定。",
-      "en": "Symbolic drawing is available. Numeric analysis and native export require complete parameters, bindings and validation; controllers are not automatically tuned.",
-      "zh-TW": "可生成符號圖。數值分析與原生匯出需補齊參數、綁定並通過對應校驗；不保證控制器已整定。"
+      "zh-CN": "未填的参数保留为符号。仿真或导出前需补齐，控制器参数需自行整定。",
+      "en": "Unfilled values stay symbolic. Fill them in before simulating or exporting, and tune the controller yourself.",
+      "zh-TW": "未填的參數保留為符號。模擬或匯出前需補齊，控制器參數需自行整定。"
     }
   }
 ]

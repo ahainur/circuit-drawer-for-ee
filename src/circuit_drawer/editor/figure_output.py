@@ -10,17 +10,19 @@ import tempfile
 import re
 import threading
 
-from ..compile import build, FORMATS
+from ..compile import build, ALL_FORMATS
 from ..figure_style import paper_profile
+from ..pdf_text import pdf_font_check
 from ..profiles import get_profile
+from .figure import _advice
 
 _PUBLISH_LOCK = threading.Lock()
 
 
-def _document(raw, profile, path, mono, comp=None):
+def _document(raw, profile, path, mono, comp=None, *, for_export=False):
     if comp:
         from ..figure_composition import render
-        return render(raw, profile, path, comp, mono=mono)[0]
+        return render(raw, profile, path, comp, mono=mono, for_export=for_export)[0]
     prof = paper_profile(get_profile(profile), raw)
     if raw.get("kind") == "control":
         from ..control.check import check
@@ -36,7 +38,7 @@ def _document(raw, profile, path, mono, comp=None):
     report = check(lay, prof)
     if not report.ok:
         raise ValueError(" · ".join(i.message for i in report.errors))
-    return emit(lay, prof, report, mono=mono, base_dir=Path(path).parent)
+    return emit(lay, prof, report, mono=mono, base_dir=Path(path).parent, for_export=for_export)
 
 
 def embedded_fonts(pdf):
@@ -67,7 +69,6 @@ def embedded_fonts(pdf):
 
 
 def checks(raw, profile, path, advice=None):
-    from .figure import _advice
     limits = _advice(advice)
     prof = paper_profile(get_profile(profile), raw)
     rows, fixes = [], []
@@ -128,25 +129,26 @@ def checks(raw, profile, path, advice=None):
     return {"checks":rows, "fixes":fixes}
 
 
-def _composition_checks(raw, profile, path, comp, panels, pdf, advice=None):
+def composition_checks(raw, profile, path, comp, panels, pdf, advice=None):
     """Report the scaled panels and actual PDF page, including its margins."""
-    from .figure import _advice
     limits = _advice(advice)
+    if comp.get("preset") == "overview":
+        from ..overview_figure import HEIGHT_CM
+        limits["height_cm"] = max(limits["height_cm"], HEIGHT_CM + .1)      # a page of its own, not one of its figures
     from ..figure_composition import source_table
     from ..runtime import POPPLER_OFFLINE_FLAGS, find_tool, poppler_environment
-    smallest_font, smallest_line = comp.get("font_pt", 8), float("inf")
+    smallest_line = float("inf")
     warnings = []
     for panel, measured in zip(comp["subfigures"], panels):
-        source, source_path = source_table(raw, path, panel)
+        source, source_path = source_table(raw, path, panel, profile, caption_pt=comp.get("font_pt", 8),
+                                           surface=comp.get("surface"))
         prof = paper_profile(get_profile(profile), source)
         rows = checks(source, profile, source_path, limits)["checks"]
-        font = float(rows[2]["value"].split()[0]) if rows[2]["value"] != '—' else prof.font_pt
         line = prof.line_pt
         if panel["kind"] == "waveform":
             from ..waveforms import paper
             dimensions = paper(source["waveform"], profile, "standalone")
-            font, line = dimensions["font_pt"], dimensions["line_pt"]
-        smallest_font = min(smallest_font, font*measured["scale"])
+            line = dimensions["line_pt"]
         smallest_line = min(smallest_line, line*measured["scale"])
         warnings += [row for row in rows[4:] if row["status"] != "pass"]
     result = []
@@ -167,11 +169,25 @@ def _composition_checks(raw, profile, path, comp, panels, pdf, advice=None):
     for label, value, limit in (("图宽", size[0] if size else None, get_profile(profile).width_cm),
                                 ("图高", size[1] if size else None, limits["height_cm"])):
         result.append({"label":label, "value":f"{value:.2f} cm" if value else "待核对", "target":f"≤ {limit:g} cm",
+                       "measured_cm": value, "limit_cm": limit,
                        "status":"unknown" if value is None else "pass" if value <= limit+.05 else "warn"})
-    for label, value, limit in (("缩放后最小字号",smallest_font,limits["font_pt"]), ("缩放后线宽",smallest_line,limits["line_pt"])):
-        result.append({"label":label, "value":f"{value:.2f} pt", "target":f"≥ {limit:g} pt", "status":"pass" if value >= limit else "warn"})
+    result.append(pdf_font_check(pdf, limits["font_pt"]))
+    limit = limits["line_pt"]
+    result.append({"label":"缩放后线宽", "value":f"{smallest_line:.2f} pt", "target":f"≥ {limit:g} pt",
+                   "measured_pt": smallest_line, "limit_pt": limit,
+                   "status":"pass" if smallest_line >= limit else "warn"})
     result += warnings
     return {"checks":result, "fixes":[]}
+
+
+def printed_composition(raw, profile, path, comp, panels, pdf, log, advice=None):
+    scales = dict(re.findall(r"^CD-panel-scale (\d+)=([\d.eE+-]+)$",
+                             Path(log).read_text(errors="replace"), re.MULTILINE))
+    for row in panels:
+        if str(row["index"]) not in scales:
+            raise ValueError("无法读取组合图的实际印刷比例")
+        row["scale"] = float(scales[str(row["index"])])
+    return composition_checks(raw, profile, path, comp, panels, pdf, advice)
 
 
 def publish_files(files, destination, before_publish=lambda: None):
@@ -220,6 +236,24 @@ def _publish_files(files, destination, before_publish):
 
 def request(raw, profile, path, output_dir, req, *, before_publish=lambda: None):
     action, comp = req.get("action", "inspect"), req.get("composition")
+    if action in ("plan-closed-loop", "plan-phase-power"):
+        from ..closed_loop_figure import plan
+        return plan(raw, profile, path, "power" if action == "plan-phase-power" else req.get("purpose"),
+                    advice=req.get("advice"), signal_style=req.get("signal_style", "arrow"))
+    if action == "plan-overview":
+        from ..overview_plan import plan as plan_overview
+        folder = Path(path).parent
+        return plan_overview(raw, profile, path, folder=[Path(output_dir), folder / "agent-output", folder])
+    if action == "paper-draft":
+        from ..paper_draft import publish
+        folder = Path(path).parent
+        stem = re.sub(r"[^\w-]+", "-", Path(path).stem.removesuffix(".layout")).strip("-") or "paper"
+        made = publish(raw, profile, path, output_dir, name=stem, folders=[Path(output_dir), folder / "agent-output", folder])
+        return {key: made[key] for key in ("folder", "zip", "pdf", "pdf_note", "author_to_complete", "left_out")}
+    if action == "auto-composition":
+        from ..paper_views import compose
+        return compose(raw, profile, path, intent=req.get("intent", "auto"), focus_instance=req.get("focus_instance"),
+                       prefer_front=True)
     if action in ("import-image", "remember-image", "image-library", "icon-preferences", "use-image", "image-preview", "save-image", "remove-image"):
         from .. import figure_images
         root = Path(path).parent
@@ -270,9 +304,21 @@ def request(raw, profile, path, output_dir, req, *, before_publish=lambda: None)
         cfg = waveform_settings(table, panel)
         validate_settings(Layout.from_dict(table), cfg, WaveStore(source).read(cfg))
         return {"config": cfg}
-    if action == "style":
+    if action == "preset":
+        from ..style_presets import choose, summary
+        table = choose(raw, req.get("style"))
+        return {"table": table, "preset": summary(table, profile), **({"unchanged": True} if table == raw else {})}
+    if action in ("style", "paper-mono", "paper-color"):
         from ..figure_candidates import propose
-        candidate = propose(raw, profile, {"changes": req.get("edits", [])})
+        edits = req.get("edits", [])
+        if action in ("paper-mono", "paper-color"):
+            if raw.get("kind") != "control":
+                raise ValueError(("黑白" if action == "paper-mono" else "彩色") + "论文配色用于控制框图")
+            from ..control.paper import mono_edits, paper_edits
+            edits = (mono_edits if action == "paper-mono" else paper_edits)(raw)
+            if not edits:
+                return {"table": raw, "unchanged": True}
+        candidate = propose(raw, profile, {"changes": edits})
         if not candidate["passed"]:
             raise ValueError(" · ".join(e["message"] for e in candidate["errors"]))
         return {"table": candidate["preview"]}
@@ -282,7 +328,7 @@ def request(raw, profile, path, output_dir, req, *, before_publish=lambda: None)
         if action == "sources":
             return {"sources":rows}
         if any(row["status"] in ("missing", "stale") for row in rows):
-            raise ValueError(" · ".join(row["note"] for row in rows if row["status"] in ("missing", "stale")))
+            raise ValueError(" · ".join(dict.fromkeys(row["note"] for row in rows if row["status"] in ("missing", "stale"))))
         table = deepcopy(raw)
         compositions = table.setdefault("figure", {}).setdefault("compositions", [])
         index = next((i for i,old in enumerate(compositions) if old["id"] == comp["id"]), len(compositions))
@@ -308,13 +354,16 @@ def request(raw, profile, path, output_dir, req, *, before_publish=lambda: None)
     panels = None
     if comp:
         from ..figure_composition import render
-        tex, panels = render(raw, profile, path, comp, mono=bool(req.get("mono")))
+        tex, panels = render(raw, profile, path, comp, mono=bool(req.get("mono")), for_export=action == "export")
     else:
-        tex = _document(raw, profile, path, bool(req.get("mono")))
+        if action == "export" and raw.get("kind") == "control":
+            from ..control.house import require_exportable
+            require_exportable(raw)
+        tex = _document(raw, profile, path, bool(req.get("mono")), for_export=action == "export")
     if action == "export":
         formats = req.get("formats", ["pdf", "svg"])
         dpi = req.get("png_dpi", 600)
-        if not isinstance(formats, list) or not formats or any(f not in FORMATS for f in formats):
+        if not isinstance(formats, list) or not formats or any(f not in ALL_FORMATS for f in formats):
             raise ValueError("请选择 PDF、SVG、PNG 或 TeX")
         if type(dpi) is not int or not 72 <= dpi <= 2400:
             raise ValueError("PNG 分辨率需要是 72..2400 dpi 的整数")
@@ -323,17 +372,26 @@ def request(raw, profile, path, output_dir, req, *, before_publish=lambda: None)
             destination = Path(path).parent / destination
         stem = Path(path).stem.removesuffix(".layout") + ("_" + comp["id"] if comp else "")
         with tempfile.TemporaryDirectory(prefix="figure-export-") as directory:
-            files = build(tex, Path(directory), stem, tuple(dict.fromkeys(formats)), png_dpi=dpi)
+            requested = [*formats, "pdf"] if any(f != "tex" for f in formats) else formats
+            files = build(tex, Path(directory), stem, tuple(dict.fromkeys(requested)), png_dpi=dpi)
+            printed = {}
+            if "pdf" in files:
+                printed["print_checks"] = [pdf_font_check(files["pdf"], _advice(req.get("advice"))["font_pt"])]
+                if "pdf" not in formats:
+                    files.pop("pdf")
             paths = publish_files(list(files.values()), destination, before_publish)
-        return {"files":paths, "out_dir":str(destination)}
+        return {"files":paths, "out_dir":str(destination), **printed}
     result = checks(raw, profile, path, req.get("advice")) if action == "inspect" else {}
     with tempfile.TemporaryDirectory(prefix="figure-check-") as directory:
         stage = Path(directory)
-        files = build(tex, stage, "color", ("pdf", "png"), png_dpi=120)
+        log = stage/"composition.log" if comp and action == "inspect" else None
+        files = build(tex, stage, "color", ("pdf", "png"), png_dpi=120, log_path=log)
         result["png"] = base64.b64encode(files["png"].read_bytes()).decode()
         if action == "inspect":
             if comp:
-                result.update(_composition_checks(raw, profile, path, comp, panels, files["pdf"], req.get("advice")))
+                result.update(printed_composition(raw, profile, path, comp, panels, files["pdf"], log, req.get("advice")))
+            else:
+                result["checks"].append(pdf_font_check(files["pdf"], _advice(req.get("advice"))["font_pt"]))
             result["fonts"] = embedded_fonts(files["pdf"])
             mono = build(_document(raw, profile, path, True, comp), stage, "mono", ("png",), png_dpi=120)
             result["mono_png"] = base64.b64encode(mono["png"].read_bytes()).decode()

@@ -40,14 +40,26 @@ def image_box(item, scale):
 
 # Half thickness of each two-terminal symbol across its axis (cm).
 HALF_HEIGHT = {"R": 0.15, "L": 0.13, "C": 0.22, "D": 0.17, "scr": 0.215, "V": 0.25, "vac": 0.25, "I": 0.25,
-               "battery": 0.23}
+               "battery": 0.23, "pv": 0.25}
 # Visible length of each symbol along its axis, as a fraction of
 # bipoles/length (the capacitor and diode drawings are much shorter than the
 # nominal bipole length).
 BODY_FRAC = {"R": 0.8, "L": 0.9, "C": 0.35, "D": 0.5, "scr": 1.0, "V": 0.6, "vac": 0.6, "I": 0.6,
-             "battery": 0.16}
+             "battery": 0.16, "pv": 0.6}
 # A battery (a V source with opts.battery) is CircuitikZ battery1: two plates
 # 0.11 cm apart, the long one 0.45 cm across, at bipoles/length 0.75 cm.
+# A PV source (an I source with opts.pv) is CircuitikZ pvsource: the current
+# source's circle with a short plate towards a and a long one towards b (+, where
+# the current leaves), and two light arrows outside the circle on one side.  In
+# the circle's radius r, along a->b (x) and to its left (y), from
+# pgfcircbipoles.tex 2026/05/24:
+PV_PLATES = ((-0.15, 0.4), (0.15, 0.6))                    # (x, half length)
+PV_ARROWS = (((1.256, -1.556), (0.619, -0.919)),           # (tail, tip); y < 0 is the
+             ((1.556, -1.256), (0.919, -0.619)))           # right of a->b, flipped by mirror
+# CircuitikZ's own latex tips are too big at this size; emit draws Latex tips of PV_HEAD_PT
+# (length, width) times the line width in pt, which PV_HEAD gives in r at the default 0.55 pt
+PV_HEAD_PT = (4.0, 3.6)
+PV_HEAD = (0.34, 0.16)                                     # arrowhead length, half width
 
 
 HALF_HEIGHT["zener"] = HALF_HEIGHT["D"]
@@ -67,6 +79,8 @@ def symbol_kind(el: Element) -> str:
         return "R_ic"
     if el.kind == "V" and el.opts.get("battery"):
         return "battery"
+    if el.kind == "I" and el.opts.get("pv"):
+        return "pv"
     return "zener" if el.kind == "D" and el.opts.get("zener") else el.kind
 
 
@@ -311,6 +325,88 @@ def is_diagonal(a: Point, b: Point) -> bool:
     return dx > EPS and abs(dx - dy) < 1e-3
 
 
+# At 45 degrees the perpendicular distance to the square bounding the
+# rounded corner is this horizontal gap / sqrt(2), in printed cm.
+STACK_CORNER_GAP = .16
+
+
+def _notch_riser(layout, a, b, net, horizontal):
+    """Join neighbouring exposed notch ports above one common through rail.
+
+    The vertical pitch in a notch can be shorter than the layer pitch.
+    Require a continuous horizontal lead to each actual marked edge and
+    matching translated notches. Do not authorize free sloped conductors.
+    """
+    from .regions import safe_regions
+    panels = [(r.rect(), r.cutout) for r in safe_regions(layout)[0] if r.cutout and not r.points]
+
+    def anchors(tap):
+        for rect, shape in panels:
+            x0, y0, x1, y1 = rect
+            port = x0+shape[0]*(x1-x0), tap[1]
+            if not (port[0] < tap[0] and y0 < tap[1] < y0+shape[1]*(y1-y0)):
+                continue
+            if not any(e.kind == "port" and not e.opts.get("bare")
+                       and abs(e.pins["p"][0]-port[0]) < EPS and abs(e.pins["p"][1]-tap[1]) < EPS
+                       and layout.netlist.get(e.id+".p") == net for e in layout.elements):
+                continue
+            if any(abs(u[1]-tap[1]) < EPS and min(u[0],v[0]) <= port[0]+EPS
+                   and max(u[0],v[0]) >= tap[0]-EPS for u,v in horizontal):
+                yield rect, shape
+
+    low, high = sorted((a, b))
+    for front, shape in anchors(low):
+        for rear, cut in anchors(high):
+            pitch = rear[0]-front[0]
+            if (cut == shape and pitch >= high[0]-low[0] and
+                    all(abs(y-x-pitch) < EPS for x,y in zip(front, rear)) and
+                    high[1] < front[1]+shape[1]*(front[3]-front[1])):
+                return True
+    return False
+
+
+def stacked_port_segment(layout, a: Point, b: Point) -> bool:
+    """A 45° riser on adjacent equally offset sheets of the same stack.
+
+    Both ends must be explicit terminals on one declared net. A rear notch
+    can lead into a rail. Adjacent sheets require real horizontal stubs.
+    Netlist validation still has to prove this join through every crossing.
+    """
+    if not layout.netlist or not is_diagonal(a, b):
+        return False
+    taps = {p: set() for p in (a, b)}
+    for el in layout.elements:
+        if el.kind == "port" and el.pins["p"] in taps and el.opts.get("bare"):
+            ref = el.id+".p"
+            if ref in layout.netlist:
+                taps[el.pins["p"]].add(layout.netlist[ref])
+    if len(taps[a]) != 1 or taps[a] != taps[b]:
+        return False
+    horizontal = [(u, v) for w in layout.wires for u, v in zip(w, w[1:]) if abs(u[1]-v[1]) < EPS]
+    stubs = all(any(p == u or p == v for u, v in horizontal) for p in (a, b))
+    # A tap must lie just beyond an exposed side edge, with its matching
+    # tap at the same relative position on a translated copy of the sheet.
+    from .regions import safe_regions
+    delta = (b[0]-a[0], b[1]-a[1])
+    if delta[0]*delta[1] <= 0:
+        return False
+    if _notch_riser(layout, a, b, next(iter(taps[a])), horizontal):
+        return True
+    boxes = [r.rect(k) for r in safe_regions(layout)[0] for k in range(len(r.layers)+1)]
+    for x0, y0, x1, y1 in boxes:
+        outside = max(x0-a[0], a[0]-x1)
+        if not (0 < outside and y0 < a[1] < y1):
+            continue
+        projected = (x0+delta[0], y0+delta[1], x1+delta[0], y1+delta[1])
+        if not any(all(abs(x-y) < EPS for x,y in zip(projected, box)) for box in boxes):
+            continue
+        if a[0] < x0 and outside - (y1-a[1]) < STACK_CORNER_GAP-EPS:
+            continue
+        if stubs and outside <= abs(delta[0])+EPS:
+            return True
+    return False
+
+
 def default_label_pos(axis: str) -> str:
     return "above" if axis == "h" else "right"
 
@@ -465,7 +561,7 @@ def _base_footprint(el: Element, s: Scale, prof: Profile) -> Footprint:
         if symbol_kind(el) == "zener":
             fp.extra["zener_hook"] = ZENER_HOOK_FRAC
         _source_wave(el, fp)
-        if el.kind == "I" and fp.bodies:
+        if el.kind == "I" and fp.bodies and symbol_kind(el) != "pv":
             a, b = scaled(el.pins["a"], s), scaled(el.pins["b"], s)
             d = math.dist(a, b)
             if d > EPS:
@@ -561,6 +657,10 @@ def _two_terminal(el: Element, s: Scale, prof: Profile) -> Footprint:
         if {"above": (0, 1), "below": (0, -1), "left": (-1, 0), "right": (1, 0)}[pos] == gate_side:
             outer = fp.bodies[1]            # a label on the gate side clears the gate lead
     fp.label_side = _side_for(a, b, pos)
+    if symbol_kind(el) == "pv":
+        arrows = _pv_marks(el, a, b, (mx, my), fp, prof, left=fp.label_side == "_")
+        fp.bodies.append(arrows)
+        outer = Box(min(body.x0, arrows.x0), min(body.y0, arrows.y0), max(body.x1, arrows.x1), max(body.y1, arrows.y1))
     if el.label:
         w, h = text_size(el.label, font_of(el.opts.get("label_size"), prof), el.opts.get("font_weight", "normal"))
         cx, cy = {"above": (mx, max(body.y1, outer.y1) + LABEL_GAP + h / 2),
@@ -569,6 +669,34 @@ def _two_terminal(el: Element, s: Scale, prof: Profile) -> Footprint:
                   "right": (max(body.x1, outer.x1) + LABEL_GAP + w / 2, my)}[pos]
         fp.labels.append(centred(cx, cy, w, h))
     return fp
+
+
+def _pv_marks(el: Element, a: Point, b: Point, c: Point, fp: Footprint, prof: Profile, *, left: bool) -> Box:
+    """A PV source's plates and light arrows (``extra["pv"]``, printed cm); returns the arrows' box.
+
+    The arrows go on the side away from the label: CircuitikZ draws them on the right of a->b,
+    and ``mirror`` (``left``) puts them on the left.  ``invert`` turns the symbol end for end."""
+    length, width = axis_sizes(el)
+    d = math.hypot(b[0] - a[0], b[1] - a[1])
+    u = ((b[0] - a[0]) / d, (b[1] - a[1]) / d)
+    n = (-u[1], u[0])
+    r = prof.bipole_len * BODY_FRAC["pv"] / 2
+    sx, sy = (-1 if el.opts.get("invert") else 1), (-1 if left else 1)
+    at = lambda x, y: (c[0] + u[0] * sx * x * r * length + n[0] * sy * y * r * width,
+                       c[1] + u[1] * sx * x * r * length + n[1] * sy * y * r * width)
+    plates = [[at(x, -h), at(x, h)] for x, h in PV_PLATES]
+    inner = [[at(-1, 0), at(PV_PLATES[0][0], 0)], [at(PV_PLATES[1][0], 0), at(1, 0)]]
+    arrows, ink = [], []
+    for (tx, ty), (hx, hy) in PV_ARROWS:
+        dx, dy = hx - tx, hy - ty
+        k = math.hypot(dx, dy)
+        dx, dy = dx / k, dy / k
+        bx, by = hx - dx * PV_HEAD[0], hy - dy * PV_HEAD[0]
+        head = [(hx, hy), (bx - dy * PV_HEAD[1], by + dx * PV_HEAD[1]), (bx + dy * PV_HEAD[1], by - dx * PV_HEAD[1])]
+        arrows.append({"shaft": [at(tx, ty), at(bx, by)], "head": [at(x, y) for x, y in head]})
+        ink += [at(tx, ty), *(at(x, y) for x, y in head)]
+    fp.extra["pv"] = {"plates": plates, "inner": inner, "arrows": arrows, "left": left}
+    return Box(min(x for x, _ in ink), min(y for _, y in ink), max(x for x, _ in ink), max(y for _, y in ink))
 
 
 def _scr_gate(el: Element, a: Point, b: Point, c: Point, fp: Footprint, prof: Profile) -> tuple[int, int]:
@@ -963,10 +1091,50 @@ def decorated_extent(box: Box, shadow: bool) -> Box:
     return Box(box.x0, box.y0 - offset, box.x1 + offset, box.y1)
 
 
-def region_label_box(r, s: Scale, prof: Profile) -> Box | None:
+def shadows_under(regions, s: Scale) -> list[int | None]:
+    """For each frame, the earlier frame its shadow is drawn before, or None where the shadow goes right
+    before the frame itself.  A shadow falls on the paper and on what the frame lies on, never on a frame
+    beside it: frames may stand closer than the shadow is wide.  Where a frame beside it is listed before
+    the one it lies on, the shadow goes under both."""
+    from .regions import outline_rects
+    offset = BOX_SHADOW_LAYERS[0][0]
+
+    def areas(r):
+        box = region_rect(r, s)
+        outline = r.outline((box.x0, box.y0, box.x1, box.y1))
+        return [Box(*a) for a in outline_rects(outline)] if outline else [box]
+
+    def meet(a, b):
+        return any(p.x0 < q.x1 - 1e-6 and q.x0 < p.x1 - 1e-6 and p.y0 < q.y1 - 1e-6 and q.y0 < p.y1 - 1e-6
+                   for p in a for q in b)
+
+    drawn, under = [], []
+    for i, r in enumerate(regions):
+        own = areas(r)
+        cast = [Box(a.x0, a.y0 - offset, a.x1 + offset, a.y1) for a in own]
+        first = None
+        if r.shadow and not r.layers:
+            first = next((j for j in range(i) if meet(cast, drawn[j]) and not meet(own, drawn[j])), None)
+        drawn.append(own if not r.layers else own + [region_rect(r, s, k) for k in range(1, len(r.layers) + 1)])
+        under.append(first)
+    return under
+
+
+_PLAIN_TITLE = re.compile(r"[A-Za-z0-9 -]+")
+
+
+def region_label_box(r, s: Scale, prof: Profile, ink: bool = False) -> Box | None:
+    """A frame's title. ink measures a title of plain Latin text by the widths of the printed Times type:
+    the usual estimate, one width for every letter, makes English words half as wide again. Both boxes have the
+    centre the title is drawn on, so beside a frame the printed words stand further off than the gap."""
     if not r.label:
         return None
-    w, h = text_size(r.label, font_of(r.size, prof), r.font_weight)
+    size = font_of(r.size, prof)
+    w, h = text_size(r.label, size, r.font_weight)
+    printed = w
+    if ink and _PLAIN_TITLE.fullmatch(r.label):
+        em = sum({" ": .25, "-": .333}.get(c) or _advance(c, True) for c in r.label)
+        printed = min(w, (em * size * 2.54 / 72.27 + 0.04) * (1.08 if r.font_weight == "bold" else 1))
     b, g = region_rect(r, s), REGION_LABEL_GAP
     cx, cy = (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2
     x, y = {"below": (cx, b.y0 - g - h / 2), "above": (cx, b.y1 + g + h / 2),
@@ -975,7 +1143,7 @@ def region_label_box(r, s: Scale, prof: Profile) -> Box | None:
     if r.label_pos == "above" and r.layers:
         # clear the panels stacked above the front one
         y = max(region_rect(r, s, k).y1 for k in range(len(r.layers) + 1)) + g + h / 2
-    return centred(x, y, w, h)
+    return centred(x, y, printed, h)
 
 
 def block_rect(b, s: Scale) -> Box:

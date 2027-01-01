@@ -16,10 +16,10 @@ from ..ai.prompt import CONTROL_HINTS, control_system_prompt
 from ..geometry import EPS, font_of
 from ..profiles import get_profile
 from . import library
-from .check import (AUTO_ROUTE_MIN_RUN, BLOCK_CLEARANCE, MIN_ARROW_RUN, PORT_LABEL_GAP, PT_CM, SIDE_DIR, TEXT_PAD, TEXT_PAD_Y,
-                    check, geometry, on_boundary, port_point, text_box_size, wire_clearance)
+from .check import (AUTO_ROUTE_MIN_JOG, AUTO_ROUTE_MIN_RUN, BLOCK_CLEARANCE, MIN_ARROW_RUN, PORT_LABEL_GAP, PT_CM, SIDE_DIR, TEXT_PAD, TEXT_PAD_Y,
+                    check, geometry, on_boundary, port_point, text_box_size, wire_clearance, wire_pitch)
 from .loop import evaluate as number, parse_tf
-from .model import BLOCK_TYPES, BOX_TYPES, ControlError, parse, validate_appearance
+from .model import BLOCK_TYPES, BOX_TYPES, LINK_MEANING, ControlError, parse, validate_appearance
 from .render import available, template
 
 MAX_BLOCKS = 64              # bound model output and routing work
@@ -34,12 +34,13 @@ CROSSING_COST = 8.0          # prefer a short detour round a control loop to cro
 ARROW_MARGIN = 0.08          # cm above the checker minimum, allowing scale rounding
 PORT_LANE_HALF = 0.04        # cm reserved beside an unused port's arrow approach
 PORT_EXIT_LEAD = 0.08        # cm: edits of fixed geometry may have tightly spaced ports
+NEAR_COST = 0.4              # a run closer than 2 mm to a parallel line: less than a bend, as much as 8 units of length
 # A five-and-a-half-em line keeps short Chinese phrases together at print size.
 PAPER_CAPTION_EM = 5.5
 _CAPTION_WORD = re.compile(r"\$[^$]*\$|[\u3400-\u9fff]|[^\s\u3400-\u9fff$]+|\s+")
 _CJK = re.compile(r"[\u3400-\u9fff]")
-BLOCK_FIELDS = {"id", "type", "text", "label", "label_pos", "signs", "style", "fill", "border", "color", "size_pt", "on", "toggle",
-                "point", "port_labels", "select", "icon", "icon_color", "corner_radius", "shadow", "inner_shadow", "border_width", "font_weight"}
+BLOCK_FIELDS = {"id", "type", "text", "label", "label_pos", "signs", "style", "reads", "fill", "border", "color", "size_pt", "on", "toggle",
+                "point", "port_labels", "select", "icon", "icon_color", "shape", "corner_radius", "shadow", "inner_shadow", "border_width", "font_weight"}
 STRUCTURE_FIELDS = {"template", "snippets", "name", "title", "blocks", "links", "regions", "texts", "inputs", "outputs", "stateful", "dynamic_links", "remove", "loop", "code", "circuit"}
 ID = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 REF = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z0-9_]+)([+-][0-9]*\.?[0-9]+)?$")
@@ -464,11 +465,14 @@ def _new_blocks(structure, base, prof, arrange=False, spacing=1.0, fit_scale=Non
     return result
 
 
-def compile_structure(s, base, profile, *, arrange=False, reroute=False, spacing=1.0, check_cancelled=None):
-    """Fit actual printed text after frames and feedback wires set the final page width."""
+def compile_structure(s, base, profile, *, arrange=False, reroute=False, spacing=1.0, check_cancelled=None,
+                      orient=None):
+    """Fit actual printed text after frames and feedback wires set the final page width.
+    ``orient`` (automatic layout, arrange.rearrange): a dict; before routing, block inputs are turned
+    toward their signals (arrange.orient_inputs) and the ports renamed are left in it, old -> new."""
     fit_scale = None
     for _ in range(ROUTE_PASSES):
-        out = _compile_once(s, base, profile, arrange, reroute, spacing, check_cancelled, fit_scale)
+        out = _compile_once(s, base, profile, arrange, reroute, spacing, check_cancelled, fit_scale, orient)
         if not arrange and base.get('blocks'):
             break
         report = check(out, get_profile(profile))
@@ -515,7 +519,7 @@ def _paper_variants(structure, prof, compact):
         yield wrapped
 
 
-def _compile_once(s, base, profile, arrange, reroute, spacing, check_cancelled, fit_scale):
+def _compile_once(s, base, profile, arrange, reroute, spacing, check_cancelled, fit_scale, orient=None):
     from ..figure_style import paper_profile
     prof = paper_profile(get_profile(profile), base)
     out = deepcopy(base)
@@ -548,7 +552,7 @@ def _compile_once(s, base, profile, arrange, reroute, spacing, check_cancelled, 
     for link in sorted(s["links"], key=lambda link: (link["from"], link["to"])):
         key = (link["from"], link["to"])
         # Rerouting changes geometry, not a logical connection's appearance.
-        link = {**{k: v for k, v in native.get(key, {}).items() if k in ("color", "dash")}, **link}
+        link = {**{k: v for k, v in native.get(key, {}).items() if k in ("color", "dash", *LINK_MEANING)}, **link}
         if key in native and all(endpoint(ref)[0] in same_geometry for ref in key):
             kept.append({**native[key], **{k: v for k, v in link.items() if k not in ("from", "to")}})
         else:
@@ -610,19 +614,45 @@ def _compile_once(s, base, profile, arrange, reroute, spacing, check_cancelled, 
     if (arrange or not base.get('blocks')) and len(out['regions']) > 1:
         from .arrange import fit_nested_frames
         fit_nested_frames(out, prof)
+    turned, unturned = {}, None
+    if pending and orient is not None:
+        from .arrange import orient_inputs
+        before = deepcopy((out["blocks"], kept, pending, out.get("functions")))
+        turned = orient_inputs(out, pending + kept)
+        if turned or out["blocks"] != before[0]:
+            unturned = before
     if pending:
         min_run = AUTO_ROUTE_MIN_RUN if arrange or reroute or not base.get('blocks') else 0.0
-        if not base.get('blocks') and check(out, prof).geometry.s < prof.min_scale - EPS:
+        # blocks placed too wide stay too wide once lines are added: routing them (minutes for
+        # a stacked controller) only to fail the width check is skipped
+        if (not base.get('blocks') or arrange or reroute) and check(out, prof).geometry.s < prof.min_scale - EPS:
             fail("control-layout", "方块与标签已经超过当前栏宽，请缩短或分行文字")
-        _route_links(out, kept, pending, prof, min_run=min_run, check_cancelled=check_cancelled,
-                     compare_orders=bool(min_run))
+        try:
+            _route_links(out, kept, pending, prof, min_run=min_run, check_cancelled=check_cancelled,
+                         compare_orders=bool(min_run))
+        except StructureError:
+            if unturned is None:
+                raise
+            # inputs turned toward their sources were placed for the other side: a block packed
+            # close against the turned side can leave no way in, so route the placement as drawn
+            out["blocks"], kept[:], pending[:], functions = unturned
+            if functions is not None:
+                out["functions"] = functions
+            turned, unturned = {}, None
+            _route_links(out, kept, pending, prof, min_run=min_run, check_cancelled=check_cancelled,
+                         compare_orders=bool(min_run))
+    if orient is not None:
+        orient.clear()
+        orient.update(turned)
     if (arrange or not base.get("blocks")) and any(link.get("label") for link in out["links"]):
         from .arrange import place_link_labels
         place_link_labels(out, prof)
     return out
 
 
-def _route_links(out, kept, pending, prof, *, min_run=0.0, check_cancelled=None, compare_orders=False):
+def _route_links(out, kept, pending, prof, *, min_run=0.0, check_cancelled=None, compare_orders=False, sources=None):
+    """Draw ``pending`` around ``kept``.  ``sources``: the port each kept link's signal leaves, for a branch that starts at a
+    point, so that a new line of the same signal may leave it too."""
     from .arrange import route_quality
     best, best_score, failure = None, None, None
     from ..modules import ROUTE_CROSSING_COST
@@ -632,30 +662,38 @@ def _route_links(out, kept, pending, prof, *, min_run=0.0, check_cancelled=None,
         # Try completing the graph in different orders before accepting a detour.
         trials = [('local', CROSSING_COST), ('sources', ROUTE_CROSSING_COST), ('returns', CROSSING_COST),
                   ('local', None), ('returns', None), ('sources', None)]
-    for order, crossing_cost in trials:
-        out['links'] = deepcopy(kept)
-        try:
-            _route_order(out, kept, pending, prof, min_run, check_cancelled, order, crossing_cost)
-        except StructureError as exc:
-            failure = exc
-            continue
-        if not compare_orders:
-            return
-        score = route_quality(out, prof, per_link=True)
-        if best_score is None or score < best_score:
-            best, best_score = out['links'], score
-        if best_score[:3] == (0, 0, 0) and (best_score[3] == 0 or order != 'local'):
+    # Spacing from parallel lines (near) changes which tracks the first lines take; when that
+    # leaves a later line no way through in every order, the orders are tried again without it.
+    for near in ((True, False) if min_run else (False,)):
+        for order, crossing_cost in trials:
+            out['links'] = deepcopy(kept)
+            try:
+                _route_order(out, kept, pending, prof, min_run, check_cancelled, order, crossing_cost, near,
+                             **({'sources': sources} if sources else {}))
+            except StructureError as exc:
+                failure = exc
+                if getattr(exc, "blocked_port", False):
+                    raise
+                continue
+            if not compare_orders:
+                return
+            score = route_quality(out, prof, per_link=True)
+            if best_score is None or score < best_score:
+                best, best_score = out['links'], score
+            if best_score[:4] == (0, 0, 0, 0) and (best_score[4] == 0 or order != 'local'):
+                break
+        if best is not None:
             break
     if best is None:
         raise failure
     out['links'] = best
 
 
-def _route_order(out, kept, pending, prof, min_run, check_cancelled, order, crossing_cost):
-    from ..modules import _grid_route, _on, _segs, _trim
+def _route_order(out, kept, pending, prof, min_run, check_cancelled, order, crossing_cost, near=True, sources=None):
+    from ..modules import _grid_route, _on, _own_port, _segs, _through, _trim, _z_step
     # Use the same visibility-grid router as module wiring, with control geometry.
     scale = check(out, prof).geometry.s
-    for _ in range(ROUTE_PASSES):
+    for attempt in range(ROUTE_PASSES):
         out["links"] = deepcopy(kept)
         dia = parse(out)
         geom = geometry(dia, scale, prof)
@@ -670,11 +708,15 @@ def _route_order(out, kept, pending, prof, min_run, check_cancelled, order, cros
                   for bid, body in geom.bodies.items()}
         captions = [obstacle(label.box, BLOCK_CLEARANCE / 2) for label in geom.labels
                     if min_run and label.owner.endswith(' label')]
-        wires = [segment for path in geom.paths if path for segment in _segs(path)]
+        paths = geom.paths
+        if sources:                     # to the router's precision, as the ports are
+            paths = [path and [(round(x, 4), round(y, 4)) for x, y in path] for path in paths]
+        wires = [segment for path in paths if path for segment in _segs(path)]
         branches = {}
-        for native, path in zip(kept, geom.paths):
-            if isinstance(native["from"], str) and path:
-                branches.setdefault(native["from"], []).extend(_segs(path))
+        for native, source, path in zip(kept, sources or [None] * len(kept), paths):
+            source = native["from"] if isinstance(native["from"], str) else source
+            if source is not None and path:
+                branches.setdefault(source, []).extend(_segs(path))
         pins = []
         ports = {}
         reservations = {}
@@ -726,10 +768,15 @@ def _route_order(out, kept, pending, prof, min_run, check_cancelled, order, cros
                     route_bodies[bid] = obstacle(geom.bodies[bid], 0)
             route_boxes = [*route_bodies.values(), *captions,
                            *(box for ref, box in reservations.items() if ref not in (link['from'], link['to']))]
+            # An automatic route keeps 2 mm of paper from a parallel neighbour, as from a block
+            # (wire_pitch), where one of the grid's tracks does so at no bend and no crossing;
+            # 1 mm (BLOCK_CLEARANCE) is the least it may keep.
+            spaced = dict(near_gap=wire_pitch(prof) / scale, near_cost=NEAR_COST) if min_run and near else {}
             path = _grid_route(ends[0], ends[1], wires, pins, route_boxes, same,
                                clearance=BLOCK_CLEARANCE / scale, min_run=min_run / scale,
                                budget=CONTROL_ROUTE_BUDGET if crossing_cost is not None else STRICT_ROUTE_BUDGET,
-                               check_cancelled=check_cancelled, source_wires=same, crossing_cost=crossing_cost, port_exits=port_exits)
+                               check_cancelled=check_cancelled, source_wires=same, crossing_cost=crossing_cost, port_exits=port_exits,
+                               min_jog=AUTO_ROUTE_MIN_JOG / scale if min_run else 0.0, **spaced)
             if not min_run and path and len(path) > 1 and sum(abs(x-y) for x,y in zip(path[-2], path[-1])) * scale < MIN_ARROW_RUN + ARROW_MARGIN:
                 target, face, _ = ends[1]
                 if face:
@@ -742,10 +789,28 @@ def _route_order(out, kept, pending, prof, min_run, check_cancelled, order, cros
                         path = [p for i, p in enumerate(path) if i in (0, len(path)-1) or not _on(p, path[i-1], path[i+1])]
             if path:
                 path = _trim(path, same)
-                if any(sum(abs(x-y) for x, y in zip(a, b)) * scale < min_run - 1e-4 for a, b in _segs(path)):
+                segments = _segs(path)
+                runs = [sum(abs(x-y) for x, y in zip(a, b)) * scale for a, b in segments]
+                # the middle step of a Z may be shorter than a run (_short_runs)
+                if any(run < min_run - 1e-4 and not (k == 1 and _z_step(segments) and run >= AUTO_ROUTE_MIN_JOG - 1e-4)
+                       for k, run in enumerate(runs)):
                     path = None
             if not path or len(path) < 2:
-                fail("control-layout", f"{link['from']} → {link['to']} 没有可用连线路径")
+                exc = StructureError("control-layout", f"{link['from']} → {link['to']} 没有可用连线路径")
+                # All trials start at this same scale. Only a fixed body in a mandatory port lead
+                # rules all of them out. Other routes, exterior tracks and search budgets differ.
+                if attempt == 0 and min_run and not same and sum(p["from"] == link["from"] for p in pending) == 1:
+                    # The body at either end stops a lead too, except along its own port's way out, and
+                    # so does the text under a block beside it (blocked_text: columns further apart free it).
+                    for point, face, _ in ends:
+                        if face:
+                            lead = tuple(x + d * (min_run - 1e-4) / scale for x, d in zip(point, face))
+                            body = any(_through(point, lead, wall) and not _own_port(point, lead, wall, port_exits)
+                                       for wall in route_bodies.values())
+                            if body or any(_through(point, lead, text) for text in captions):
+                                exc.blocked_port, exc.blocked_text = True, not body
+                                break
+                raise exc
             draw = deepcopy(link)
             if path[0] != ends[0][0]:
                 draw["from"] = list(path[0])
@@ -906,13 +971,10 @@ class ControlWorkflow:
             fail("control-layout", "本地布局尝试失败")
         errors = ["control-layout: " + error + " — " + CONTROL_HINTS["control-layout"] for error in issues]
         if not errors and "circuit" in table:
-            from .circuit import resolve
-            from ..simulation_export import build_circuit
-            from ..layout import Layout
+            from .circuit import check_simulation, resolve
             try:
                 circuit, source, _ = resolve(table, self.base_dir)
-                build_circuit(Layout.from_dict(circuit), circuit.get("profile") or "ieee-double",
-                              base_dir=source.parent, control="continuous")
+                check_simulation(circuit, source)
             except (ValueError, TypeError, KeyError) as exc:
                 errors.append("control-schema: " + str(exc))
         ids = {b["id"] for b in table["blocks"]}

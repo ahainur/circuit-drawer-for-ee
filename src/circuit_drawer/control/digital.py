@@ -116,7 +116,8 @@ def prepare(pl, cfg: Digital):
     pl = deepcopy(pl)
     for st in pl.steps:
         if st.kind == "fn" and st.data["fn"] != "c":
-            raise LoopError(f"digital 暂支持标量控制器，{st.id} 的函数块需要连续模式")
+            raise LoopError(f"digital 暂支持标量控制器，{st.id} 的函数块（{st.data['fn']}）需要连续模式"
+                            "（去掉 digital 段；C 代码方块会自动进入采样模式，也不能和它同用）")
         keys = {"pi": ("kp", "c0", "c1"), "gain": ("k",)}.get(st.kind, ())
         st.data.update(zip(keys, cfg.coefficients([st.data[k] for k in keys])))
         if st.kind == "sos":

@@ -1,0 +1,2121 @@
+{
+ "annotations": [],
+ "bench": {
+  "fixtures": [
+   "Iload"
+  ],
+  "input": "Vin",
+  "load": "Iload",
+  "probes": {
+   "input_current": "-i_in",
+   "input_voltage": "v_in",
+   "output_current": "i_o",
+   "output_voltage": "v_o"
+  }
+ },
+ "blocks": [
+  {
+   "border": "none",
+   "corner_radius": 0.12,
+   "fill": "gray",
+   "from": [
+    2.17,
+    7.56
+   ],
+   "id": "ctrl",
+   "shadow": true,
+   "text": "控制器",
+   "to": [
+    7.86,
+    8.16
+   ]
+  }
+ ],
+ "callouts": [
+  {
+   "color": "black",
+   "detail": false,
+   "from": [
+    3.01,
+    7.56
+   ],
+   "label": "$S_{1H}$",
+   "label_pos": "left",
+   "style": "line",
+   "to": [
+    3.01,
+    6.96
+   ]
+  },
+  {
+   "color": "black",
+   "detail": false,
+   "from": [
+    3.91,
+    7.56
+   ],
+   "label": "$S_{1L}$",
+   "label_pos": "left",
+   "style": "line",
+   "to": [
+    3.91,
+    6.96
+   ]
+  },
+  {
+   "color": "black",
+   "detail": false,
+   "from": [
+    4.81,
+    7.56
+   ],
+   "label": "$S_{2H}$",
+   "label_pos": "left",
+   "style": "line",
+   "to": [
+    4.81,
+    6.96
+   ]
+  },
+  {
+   "color": "black",
+   "detail": false,
+   "from": [
+    5.71,
+    7.56
+   ],
+   "label": "$S_{2L}$",
+   "label_pos": "left",
+   "style": "line",
+   "to": [
+    5.71,
+    6.96
+   ]
+  },
+  {
+   "color": "black",
+   "detail": false,
+   "from": [
+    6.61,
+    7.56
+   ],
+   "label": "$S_{3H}$",
+   "label_pos": "left",
+   "style": "line",
+   "to": [
+    6.61,
+    6.96
+   ]
+  },
+  {
+   "color": "black",
+   "detail": false,
+   "from": [
+    7.51,
+    7.56
+   ],
+   "label": "$S_{3L}$",
+   "label_pos": "left",
+   "style": "line",
+   "to": [
+    7.51,
+    6.96
+   ]
+  }
+ ],
+ "closed_loop": {
+  "control": {
+   "blocks": [
+    {
+     "at": [
+      2.1,
+      -2.4
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "vfb",
+     "size": [
+      0.8,
+      0.6
+     ],
+     "style": "meas",
+     "text": "$u_{o}$",
+     "type": "tag"
+    },
+    {
+     "at": [
+      0.4,
+      -1.2
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "vref",
+     "size": [
+      0.8,
+      0.6
+     ],
+     "style": "ref",
+     "text": "$U_{o}^{*}$",
+     "type": "tag"
+    },
+    {
+     "at": [
+      2.1,
+      -1.2
+     ],
+     "id": "ve",
+     "signs": {
+      "s": "-",
+      "w": "+"
+     },
+     "type": "sum"
+    },
+    {
+     "at": [
+      3.8,
+      -1.2
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "blue",
+     "id": "vc",
+     "shadow": true,
+     "size": [
+      0.8,
+      0.6
+     ],
+     "text": "PI",
+     "type": "block"
+    },
+    {
+     "at": [
+      5.5,
+      -1.2
+     ],
+     "corner_radius": 0.1,
+     "fill": "orange",
+     "id": "vl",
+     "shadow": true,
+     "size": [
+      0.8,
+      0.6
+     ],
+     "type": "limiter"
+    },
+    {
+     "at": [
+      9.8,
+      0.0
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "gray",
+     "icon": "hysteresis",
+     "id": "uv",
+     "label": "$38\\,/\\,35$",
+     "shadow": true,
+     "size": [
+      0.8,
+      0.6
+     ],
+     "type": "block"
+    },
+    {
+     "at": [
+      8.1,
+      0.0
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "uvx",
+     "size": [
+      0.8,
+      0.6
+     ],
+     "style": "meas",
+     "text": "$u_{in}$",
+     "type": "tag"
+    },
+    {
+     "at": [
+      11.7,
+      0.0
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "gray",
+     "id": "en",
+     "label": "$\\uparrow$0.5 ms",
+     "shadow": true,
+     "size": [
+      1.2,
+      0.6
+     ],
+     "text": "Delay",
+     "type": "block"
+    },
+    {
+     "at": [
+      8.1,
+      -2.4
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "i1fb",
+     "size": [
+      0.8,
+      0.6
+     ],
+     "style": "meas",
+     "text": "$i_{L1}$",
+     "type": "tag"
+    },
+    {
+     "at": [
+      8.1,
+      -1.2
+     ],
+     "id": "i1e",
+     "signs": {
+      "s": "-",
+      "w": "+"
+     },
+     "type": "sum"
+    },
+    {
+     "at": [
+      9.8,
+      -1.2
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "blue",
+     "id": "i1c",
+     "shadow": true,
+     "size": [
+      0.8,
+      0.6
+     ],
+     "text": "PI",
+     "type": "block"
+    },
+    {
+     "at": [
+      11.7,
+      -1.2
+     ],
+     "corner_radius": 0.1,
+     "fill": "orange",
+     "id": "i1l",
+     "shadow": true,
+     "size": [
+      0.8,
+      0.6
+     ],
+     "type": "limiter"
+    },
+    {
+     "at": [
+      13.611,
+      -1.2
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "green",
+     "id": "i1m",
+     "label": "$0^{\\circ}$",
+     "shadow": true,
+     "size": [
+      0.822,
+      0.6
+     ],
+     "text": "PWM",
+     "type": "block"
+    },
+    {
+     "at": [
+      8.1,
+      -4.8
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "i2fb",
+     "size": [
+      0.8,
+      0.6
+     ],
+     "style": "meas",
+     "text": "$i_{L2}$",
+     "type": "tag"
+    },
+    {
+     "at": [
+      8.1,
+      -3.6
+     ],
+     "id": "i2e",
+     "signs": {
+      "s": "-",
+      "w": "+"
+     },
+     "type": "sum"
+    },
+    {
+     "at": [
+      9.8,
+      -3.6
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "blue",
+     "id": "i2c",
+     "shadow": true,
+     "size": [
+      0.8,
+      0.6
+     ],
+     "text": "PI",
+     "type": "block"
+    },
+    {
+     "at": [
+      11.7,
+      -3.6
+     ],
+     "corner_radius": 0.1,
+     "fill": "orange",
+     "id": "i2l",
+     "shadow": true,
+     "size": [
+      0.8,
+      0.6
+     ],
+     "type": "limiter"
+    },
+    {
+     "at": [
+      13.611,
+      -3.6
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "green",
+     "id": "i2m",
+     "label": "$120^{\\circ}$",
+     "shadow": true,
+     "size": [
+      0.822,
+      0.6
+     ],
+     "text": "PWM",
+     "type": "block"
+    },
+    {
+     "at": [
+      8.1,
+      -7.2
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "i3fb",
+     "size": [
+      0.8,
+      0.6
+     ],
+     "style": "meas",
+     "text": "$i_{L3}$",
+     "type": "tag"
+    },
+    {
+     "at": [
+      8.1,
+      -6.0
+     ],
+     "id": "i3e",
+     "signs": {
+      "s": "-",
+      "w": "+"
+     },
+     "type": "sum"
+    },
+    {
+     "at": [
+      9.8,
+      -6.0
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "blue",
+     "id": "i3c",
+     "shadow": true,
+     "size": [
+      0.8,
+      0.6
+     ],
+     "text": "PI",
+     "type": "block"
+    },
+    {
+     "at": [
+      11.7,
+      -6.0
+     ],
+     "corner_radius": 0.1,
+     "fill": "orange",
+     "id": "i3l",
+     "shadow": true,
+     "size": [
+      0.8,
+      0.6
+     ],
+     "type": "limiter"
+    },
+    {
+     "at": [
+      13.611,
+      -6.0
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "green",
+     "id": "i3m",
+     "label": "$240^{\\circ}$",
+     "shadow": true,
+     "size": [
+      0.822,
+      0.6
+     ],
+     "text": "PWM",
+     "type": "block"
+    },
+    {
+     "at": [
+      13.611,
+      -0.2
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "i1m_net",
+     "reads": "en.e",
+     "size": [
+      0.8,
+      0.6
+     ],
+     "style": "plain",
+     "text": "EN",
+     "type": "tag"
+    },
+    {
+     "at": [
+      13.611,
+      -2.6
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "i2m_net",
+     "reads": "en.e",
+     "size": [
+      0.8,
+      0.6
+     ],
+     "style": "plain",
+     "text": "EN",
+     "type": "tag"
+    },
+    {
+     "at": [
+      13.611,
+      -5.0
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "i3m_net",
+     "reads": "en.e",
+     "size": [
+      0.8,
+      0.6
+     ],
+     "style": "plain",
+     "text": "EN",
+     "type": "tag"
+    },
+    {
+     "at": [
+      0.4,
+      -9.0095
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "oct1",
+     "size": [
+      0.8,
+      0.6
+     ],
+     "style": "meas",
+     "text": "$i_{o}$",
+     "type": "tag"
+    },
+    {
+     "at": [
+      2.3,
+      -9.0095
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "gray",
+     "id": "ocflt",
+     "shadow": true,
+     "size": [
+      1.2,
+      0.719
+     ],
+     "text": "$\\frac{1}{1+sT_{f}}$",
+     "type": "block"
+    },
+    {
+     "at": [
+      3.872,
+      -9.8495
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "octrip",
+     "size": [
+      0.956,
+      0.6
+     ],
+     "style": "plain",
+     "text": "$36$ A",
+     "type": "tag"
+    },
+    {
+     "at": [
+      5.35,
+      -9.4295
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "green",
+     "id": "occmp",
+     "point": "e",
+     "shadow": true,
+     "signs": {
+      "w+0.42": "+",
+      "w-0.42": "-"
+     },
+     "size": [
+      1.3,
+      1.3
+     ],
+     "type": "compare"
+    },
+    {
+     "at": [
+      7.5,
+      -9.4295
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "gray",
+     "id": "oclatch",
+     "port_labels": {
+      "e": "Q",
+      "s": "R",
+      "w": "S"
+     },
+     "shadow": true,
+     "size": [
+      1.2,
+      1.2
+     ],
+     "type": "block"
+    },
+    {
+     "at": [
+      10.5,
+      -11.069
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "gray",
+     "id": "ocdly",
+     "label": "20 ms",
+     "shadow": true,
+     "size": [
+      1.2,
+      0.6
+     ],
+     "text": "Delay",
+     "type": "block"
+    },
+    {
+     "at": [
+      0.4,
+      -12.3285
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "ovt1",
+     "size": [
+      0.8,
+      0.6
+     ],
+     "style": "meas",
+     "text": "$u_{o}$",
+     "type": "tag"
+    },
+    {
+     "at": [
+      2.3,
+      -12.3285
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "gray",
+     "id": "ovflt",
+     "shadow": true,
+     "size": [
+      1.2,
+      0.719
+     ],
+     "text": "$\\frac{1}{1+sT_{f}}$",
+     "type": "block"
+    },
+    {
+     "at": [
+      3.872,
+      -13.1685
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "ovtrip",
+     "size": [
+      0.956,
+      0.6
+     ],
+     "style": "plain",
+     "text": "$14$ V",
+     "type": "tag"
+    },
+    {
+     "at": [
+      5.35,
+      -12.7485
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "green",
+     "id": "ovcmp",
+     "point": "e",
+     "shadow": true,
+     "signs": {
+      "w+0.42": "+",
+      "w-0.42": "-"
+     },
+     "size": [
+      1.3,
+      1.3
+     ],
+     "type": "compare"
+    },
+    {
+     "at": [
+      7.5,
+      -12.7485
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "gray",
+     "id": "ovlatch",
+     "port_labels": {
+      "e": "Q",
+      "s": "R",
+      "w": "S"
+     },
+     "shadow": true,
+     "size": [
+      1.2,
+      1.2
+     ],
+     "type": "block"
+    },
+    {
+     "at": [
+      10.5,
+      -14.388
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "gray",
+     "id": "ovdly",
+     "label": "20 ms",
+     "shadow": true,
+     "size": [
+      1.2,
+      0.6
+     ],
+     "text": "Delay",
+     "type": "block"
+    }
+   ],
+   "code": {
+    "arith": "float",
+    "blocks": {
+     "i1c": {
+      "max": 0.9,
+      "min": 0.0
+     },
+     "i1l": {
+      "max": 0.9,
+      "min": 0.0
+     },
+     "i2c": {
+      "max": 0.9,
+      "min": 0.0
+     },
+     "i2l": {
+      "max": 0.9,
+      "min": 0.0
+     },
+     "i3c": {
+      "max": 0.9,
+      "min": 0.0
+     },
+     "i3l": {
+      "max": 0.9,
+      "min": 0.0
+     },
+     "vc": {
+      "max": 14.0,
+      "min": 0.0
+     },
+     "vl": {
+      "max": 14.0,
+      "min": 0.0
+     }
+    },
+    "external": [
+     "oct1",
+     "ocflt",
+     "octrip",
+     "occmp",
+     "oclatch",
+     "ocdly",
+     "ovt1",
+     "ovflt",
+     "ovtrip",
+     "ovcmp",
+     "ovlatch",
+     "ovdly"
+    ],
+    "fs": 200000.0,
+    "method": "tustin",
+    "outputs": [
+     "i1m.y",
+     "i2m.y",
+     "i3m.y"
+    ]
+   },
+   "functions": {
+    "en": {
+     "fn": "timer",
+     "in": {
+      "x": "w"
+     },
+     "out": {
+      "y": "e"
+     },
+     "params": {
+      "off_delay": 0.0,
+      "on_delay": 0.0005
+     }
+    },
+    "i1m": {
+     "fn": "enable",
+     "in": {
+      "d": "w",
+      "en": "n"
+     },
+     "out": {
+      "y": "e"
+     }
+    },
+    "i2m": {
+     "fn": "enable",
+     "in": {
+      "d": "w",
+      "en": "n"
+     },
+     "out": {
+      "y": "e"
+     }
+    },
+    "i3m": {
+     "fn": "enable",
+     "in": {
+      "d": "w",
+      "en": "n"
+     },
+     "out": {
+      "y": "e"
+     }
+    },
+    "uv": {
+     "fn": "hysteresis",
+     "in": {
+      "x": "w"
+     },
+     "out": {
+      "y": "e"
+     },
+     "params": {
+      "off": 35.0,
+      "on": 38.0
+     }
+    }
+   },
+   "kind": "control",
+   "links": [
+    {
+     "from": "vref.e",
+     "to": "ve.w"
+    },
+    {
+     "from": "vfb.n",
+     "to": "ve.s"
+    },
+    {
+     "from": "ve.e",
+     "to": "vc.w"
+    },
+    {
+     "from": "vc.e",
+     "to": "vl.w"
+    },
+    {
+     "from": "uvx.e",
+     "to": "uv.w"
+    },
+    {
+     "from": "uv.e",
+     "to": "en.w"
+    },
+    {
+     "from": "vl.e",
+     "label": "$i_{L1}^{*}$",
+     "to": "i1e.w"
+    },
+    {
+     "from": "i1fb.n",
+     "to": "i1e.s"
+    },
+    {
+     "from": "i1e.e",
+     "to": "i1c.w"
+    },
+    {
+     "from": "i1c.e",
+     "to": "i1l.w"
+    },
+    {
+     "from": "i1l.e",
+     "to": "i1m.w"
+    },
+    {
+     "from": "i1m_net.s",
+     "to": "i1m.n"
+    },
+    {
+     "from": [
+      7.4707,
+      -1.2
+     ],
+     "label": "$i_{L2}^{*}$",
+     "label_at": 0.5,
+     "label_pos": "left",
+     "to": "i2e.w",
+     "via": [
+      [
+       7.4707,
+       -3.6
+      ]
+     ]
+    },
+    {
+     "from": "i2fb.n",
+     "to": "i2e.s"
+    },
+    {
+     "from": "i2e.e",
+     "to": "i2c.w"
+    },
+    {
+     "from": "i2c.e",
+     "to": "i2l.w"
+    },
+    {
+     "from": "i2l.e",
+     "to": "i2m.w"
+    },
+    {
+     "from": "i2m_net.s",
+     "to": "i2m.n"
+    },
+    {
+     "from": [
+      7.4707,
+      -3.6
+     ],
+     "label": "$i_{L3}^{*}$",
+     "label_at": 0.5,
+     "label_pos": "left",
+     "to": "i3e.w",
+     "via": [
+      [
+       7.4707,
+       -6.0
+      ]
+     ]
+    },
+    {
+     "from": "i3fb.n",
+     "to": "i3e.s"
+    },
+    {
+     "from": "i3e.e",
+     "to": "i3c.w"
+    },
+    {
+     "from": "i3c.e",
+     "to": "i3l.w"
+    },
+    {
+     "from": "i3l.e",
+     "to": "i3m.w"
+    },
+    {
+     "from": "i3m_net.s",
+     "to": "i3m.n"
+    },
+    {
+     "from": "i1m.e",
+     "label": "$S_{1H}, S_{1L}$",
+     "label_at": 0.8,
+     "label_pos": "above",
+     "open": true,
+     "to": [
+      15.022,
+      -1.2
+     ]
+    },
+    {
+     "from": "i2m.e",
+     "label": "$S_{2H}, S_{2L}$",
+     "label_at": 0.8,
+     "label_pos": "above",
+     "open": true,
+     "to": [
+      15.022,
+      -3.6
+     ]
+    },
+    {
+     "from": "i3m.e",
+     "label": "$S_{3H}, S_{3L}$",
+     "label_at": 0.65,
+     "label_pos": "above",
+     "open": true,
+     "to": [
+      15.022,
+      -6.0
+     ]
+    },
+    {
+     "from": "en.e",
+     "label": "EN",
+     "label_at": 0.6,
+     "label_pos": "above",
+     "open": true,
+     "to": [
+      12.8,
+      0.0
+     ]
+    },
+    {
+     "from": "oct1.e",
+     "to": "ocflt.w"
+    },
+    {
+     "from": "ocflt.e",
+     "to": "occmp.w+0.42"
+    },
+    {
+     "from": "octrip.e",
+     "to": "occmp.w-0.42"
+    },
+    {
+     "from": "occmp.e",
+     "label": "$F_{oc}$",
+     "to": "oclatch.w"
+    },
+    {
+     "from": [
+      11.45,
+      -9.4295
+     ],
+     "to": "ocdly.e",
+     "via": [
+      [
+       11.45,
+       -11.069
+      ]
+     ]
+    },
+    {
+     "from": "ocdly.w",
+     "to": "oclatch.s",
+     "via": [
+      [
+       7.5,
+       -11.069
+      ]
+     ]
+    },
+    {
+     "from": "oclatch.e",
+     "label": "Disable $S_{1H}, S_{1L}, S_{2H}, S_{2L}, S_{3H}, S_{3L}$",
+     "label_at": 0.6,
+     "open": true,
+     "to": [
+      12.05,
+      -9.4295
+     ]
+    },
+    {
+     "from": "ovt1.e",
+     "to": "ovflt.w"
+    },
+    {
+     "from": "ovflt.e",
+     "to": "ovcmp.w+0.42"
+    },
+    {
+     "from": "ovtrip.e",
+     "to": "ovcmp.w-0.42"
+    },
+    {
+     "from": "ovcmp.e",
+     "label": "$F_{ov}$",
+     "to": "ovlatch.w"
+    },
+    {
+     "from": [
+      11.45,
+      -12.7485
+     ],
+     "to": "ovdly.e",
+     "via": [
+      [
+       11.45,
+       -14.388
+      ]
+     ]
+    },
+    {
+     "from": "ovdly.w",
+     "to": "ovlatch.s",
+     "via": [
+      [
+       7.5,
+       -14.388
+      ]
+     ]
+    },
+    {
+     "from": "ovlatch.e",
+     "label": "Disable $S_{1H}, S_{1L}, S_{2H}, S_{2L}, S_{3H}, S_{3L}$",
+     "label_at": 0.6,
+     "open": true,
+     "to": [
+      12.05,
+      -12.7485
+     ]
+    }
+   ],
+   "loop": {
+    "params": {},
+    "tf": {
+     "i1c": {
+      "pi": {
+       "ki": 514.0,
+       "kp": 0.0327
+      }
+     },
+     "i2c": {
+      "pi": {
+       "ki": 514.0,
+       "kp": 0.0327
+      }
+     },
+     "i3c": {
+      "pi": {
+       "ki": 514.0,
+       "kp": 0.0327
+      }
+     },
+     "vc": {
+      "pi": {
+       "ki": 33000.0,
+       "kp": 10.5
+      }
+     }
+    }
+   },
+   "name": "generic",
+   "profile": "ieee-double",
+   "regions": [
+    {
+     "border": "none",
+     "corner_radius": 0.15,
+     "fill": "#eef2f7",
+     "from": [
+      -0.4,
+      -7.9
+     ],
+     "members": [
+      "vfb",
+      "vref",
+      "ve",
+      "vc",
+      "vl",
+      "uv",
+      "uvx",
+      "en",
+      "i1fb",
+      "i1e",
+      "i1c",
+      "i1l",
+      "i1m",
+      "i2fb",
+      "i2e",
+      "i2c",
+      "i2l",
+      "i2m",
+      "i3fb",
+      "i3e",
+      "i3c",
+      "i3l",
+      "i3m",
+      "i1m_net",
+      "i2m_net",
+      "i3m_net"
+     ],
+     "shadow": true,
+     "to": [
+      15.787,
+      0.78
+     ]
+    },
+    {
+     "border": "none",
+     "corner_radius": 0.15,
+     "fill": "#eff5ea",
+     "from": [
+      -0.4,
+      -15.468
+     ],
+     "members": [
+      "oct1",
+      "ocflt",
+      "octrip",
+      "occmp",
+      "oclatch",
+      "ocdly",
+      "ovt1",
+      "ovflt",
+      "ovtrip",
+      "ovcmp",
+      "ovlatch",
+      "ovdly"
+     ],
+     "shadow": true,
+     "to": [
+      15.787,
+      -8.25
+     ]
+    }
+   ],
+   "texts": [],
+   "title": "三相交错并联 Buck 双环控制"
+  },
+  "inputs": {
+   "i1fb": {
+    "probe": "i_L1"
+   },
+   "i2fb": {
+    "probe": "i_L2"
+   },
+   "i3fb": {
+    "probe": "i_L3"
+   },
+   "uvx": {
+    "probe": "v_in"
+   },
+   "vfb": {
+    "probe": "v_o"
+   },
+   "vref": {
+    "ramp": 0.004,
+    "ramp_from": "enable",
+    "value": 12
+   }
+  },
+  "outputs": {
+   "i1m.y": {
+    "complement": [
+     "S1L"
+    ],
+    "dead_time": "50n",
+    "model": "switching",
+    "switches": [
+     "S1H"
+    ]
+   },
+   "i2m.y": {
+    "complement": [
+     "S2L"
+    ],
+    "dead_time": "50n",
+    "model": "switching",
+    "switches": [
+     "S2H"
+    ]
+   },
+   "i3m.y": {
+    "complement": [
+     "S3L"
+    ],
+    "dead_time": "50n",
+    "model": "switching",
+    "switches": [
+     "S3H"
+    ]
+   }
+  },
+  "protection": [
+   {
+    "filter": 5e-05,
+    "name": "oc",
+    "outputs": [
+     "i1m.y",
+     "i2m.y",
+     "i3m.y"
+    ],
+    "reset": {
+     "auto_retry_delay": 0.02
+    },
+    "restart_inputs": [
+     "vref"
+    ],
+    "restart_ramp": 0.004,
+    "sense": [
+     "i_o"
+    ],
+    "sense_labels": {
+     "i_o": "$i_{o}$"
+    },
+    "trip": 36.0
+   },
+   {
+    "filter": 2e-05,
+    "name": "ov",
+    "outputs": [
+     "i1m.y",
+     "i2m.y",
+     "i3m.y"
+    ],
+    "reset": {
+     "auto_retry_delay": 0.02
+    },
+    "restart_inputs": [
+     "vref"
+    ],
+    "restart_ramp": 0.004,
+    "sense": [
+     "v_o"
+    ],
+    "sense_labels": {
+     "v_o": "$u_{o}$"
+    },
+    "trip": 14
+   }
+  ]
+ },
+ "elements": [
+  {
+   "id": "Vin",
+   "kind": "V",
+   "label": "$V_{in}$",
+   "label_pos": "left",
+   "pins": {
+    "a": [
+     0,
+     0
+    ],
+    "b": [
+     0,
+     6.6
+    ]
+   }
+  },
+  {
+   "id": "Cin",
+   "kind": "C",
+   "label": "$C_{in}$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     1.3,
+     6.6
+    ],
+    "b": [
+     1.3,
+     0
+    ]
+   }
+  },
+  {
+   "id": "S1H",
+   "kind": "nmos",
+   "label": "$S_{1H}$",
+   "pins": {
+    "d": [
+     3.16,
+     6.2
+    ],
+    "s": [
+     3.16,
+     5.0
+    ]
+   }
+  },
+  {
+   "id": "S1L",
+   "kind": "nmos",
+   "label": "$S_{1L}$",
+   "pins": {
+    "d": [
+     3.16,
+     1.7
+    ],
+    "s": [
+     3.16,
+     0.5
+    ]
+   }
+  },
+  {
+   "id": "L1",
+   "kind": "L",
+   "label": "$L_{1}$",
+   "pins": {
+    "a": [
+     8.88,
+     4.2
+    ],
+    "b": [
+     10.08,
+     4.2
+    ]
+   }
+  },
+  {
+   "id": "S2H",
+   "kind": "nmos",
+   "label": "$S_{2H}$",
+   "pins": {
+    "d": [
+     5.36,
+     6.2
+    ],
+    "s": [
+     5.36,
+     5.0
+    ]
+   }
+  },
+  {
+   "id": "S2L",
+   "kind": "nmos",
+   "label": "$S_{2L}$",
+   "pins": {
+    "d": [
+     5.36,
+     1.7
+    ],
+    "s": [
+     5.36,
+     0.5
+    ]
+   }
+  },
+  {
+   "id": "L2",
+   "kind": "L",
+   "label": "$L_{2}$",
+   "pins": {
+    "a": [
+     8.88,
+     3.3
+    ],
+    "b": [
+     10.08,
+     3.3
+    ]
+   }
+  },
+  {
+   "id": "S3H",
+   "kind": "nmos",
+   "label": "$S_{3H}$",
+   "pins": {
+    "d": [
+     7.56,
+     6.2
+    ],
+    "s": [
+     7.56,
+     5.0
+    ]
+   }
+  },
+  {
+   "id": "S3L",
+   "kind": "nmos",
+   "label": "$S_{3L}$",
+   "pins": {
+    "d": [
+     7.56,
+     1.7
+    ],
+    "s": [
+     7.56,
+     0.5
+    ]
+   }
+  },
+  {
+   "id": "L3",
+   "kind": "L",
+   "label": "$L_{3}$",
+   "pins": {
+    "a": [
+     8.88,
+     2.4
+    ],
+    "b": [
+     10.08,
+     2.4
+    ]
+   }
+  },
+  {
+   "id": "Co",
+   "kind": "C",
+   "label": "$C_{o}$",
+   "label_pos": "left",
+   "pins": {
+    "a": [
+     11.48,
+     4.2
+    ],
+    "b": [
+     11.48,
+     0
+    ]
+   }
+  },
+  {
+   "id": "Iload",
+   "kind": "I",
+   "label": "$i_{o}$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     12.55,
+     4.2
+    ],
+    "b": [
+     12.55,
+     0
+    ]
+   }
+  }
+ ],
+ "hops": [
+  [
+   5.36,
+   4.2
+  ],
+  [
+   7.56,
+   4.2
+  ],
+  [
+   7.56,
+   3.3
+  ]
+ ],
+ "name": "three_phase_buck_12v_30a",
+ "netlist": {
+  "Cin.a": "N2",
+  "Cin.b": "N1",
+  "Co.a": "N4",
+  "Co.b": "N1",
+  "Iload.a": "N4",
+  "Iload.b": "N1",
+  "L1.a": "N3",
+  "L1.b": "N4",
+  "L2.a": "N5",
+  "L2.b": "N4",
+  "L3.a": "N6",
+  "L3.b": "N4",
+  "S1H.d": "N2",
+  "S1H.s": "N3",
+  "S1L.d": "N3",
+  "S1L.s": "N1",
+  "S2H.d": "N2",
+  "S2H.s": "N5",
+  "S2L.d": "N5",
+  "S2L.s": "N1",
+  "S3H.d": "N2",
+  "S3H.s": "N6",
+  "S3L.d": "N6",
+  "S3L.s": "N1",
+  "Vin.a": "N1",
+  "Vin.b": "N2"
+ },
+ "regions": [
+  {
+   "border": "none",
+   "corner_radius": 0.15,
+   "fill": "#eef2f7",
+   "fit": "members",
+   "id": "quick-region-1",
+   "label": "直流输入",
+   "label_pos": "below",
+   "members": [
+    "Vin",
+    "Cin"
+   ],
+   "shadow": true,
+   "shape": "contour"
+  },
+  {
+   "border": "none",
+   "corner_radius": 0.15,
+   "fill": "#eff5ea",
+   "fit": "members",
+   "id": "quick-region-2",
+   "label": "三相交错桥臂",
+   "label_pos": "below",
+   "members": [
+    "S1H",
+    "S1L",
+    "S2H",
+    "S2L",
+    "S3H",
+    "S3L"
+   ],
+   "shadow": true,
+   "shape": "contour"
+  },
+  {
+   "border": "none",
+   "corner_radius": 0.15,
+   "fill": "#fbf2e8",
+   "fit": "members",
+   "id": "quick-region-3",
+   "label": "输出滤波",
+   "label_pos": "below",
+   "members": [
+    "L1",
+    "L2",
+    "L3",
+    "Co"
+   ],
+   "shadow": true,
+   "shape": "contour"
+  },
+  {
+   "border": "none",
+   "corner_radius": 0.15,
+   "fill": "#f3eff8",
+   "fit": "members",
+   "id": "quick-region-4",
+   "label": "负载",
+   "label_pos": "below",
+   "members": [
+    "Iload"
+   ],
+   "shadow": true,
+   "shape": "contour"
+  }
+ ],
+ "simulation": {
+  "components": {
+   "Cin": {
+    "initial": "48",
+    "series_resistance": "5m",
+    "value": "220u"
+   },
+   "Co": {
+    "initial": "0",
+    "series_resistance": "3m",
+    "value": "1000u"
+   },
+   "Iload": {
+    "dc": "30",
+    "vmin": "12"
+   },
+   "L1": {
+    "initial": "0",
+    "series_resistance": "4m",
+    "value": "10u"
+   },
+   "L2": {
+    "initial": "0",
+    "series_resistance": "4m",
+    "value": "10u"
+   },
+   "L3": {
+    "initial": "0",
+    "series_resistance": "4m",
+    "value": "10u"
+   },
+   "S1H": {
+    "delay": "0",
+    "diode_rs": "0",
+    "duty": "0.5",
+    "fall": "20n",
+    "frequency": "200000",
+    "model": "ideal_switch",
+    "output_capacitance": "500p",
+    "rise": "20n",
+    "roff": "1G",
+    "ron": "4m"
+   },
+   "S1L": {
+    "delay": "0",
+    "diode_rs": "0",
+    "duty": "0.5",
+    "fall": "20n",
+    "frequency": "200000",
+    "model": "ideal_switch",
+    "output_capacitance": "500p",
+    "rise": "20n",
+    "roff": "1G",
+    "ron": "4m"
+   },
+   "S2H": {
+    "delay": "1.66667e-06",
+    "diode_rs": "0",
+    "duty": "0.5",
+    "fall": "20n",
+    "frequency": "200000",
+    "model": "ideal_switch",
+    "output_capacitance": "500p",
+    "rise": "20n",
+    "roff": "1G",
+    "ron": "4m"
+   },
+   "S2L": {
+    "delay": "1.66667e-06",
+    "diode_rs": "0",
+    "duty": "0.5",
+    "fall": "20n",
+    "frequency": "200000",
+    "model": "ideal_switch",
+    "output_capacitance": "500p",
+    "rise": "20n",
+    "roff": "1G",
+    "ron": "4m"
+   },
+   "S3H": {
+    "delay": "3.33333e-06",
+    "diode_rs": "0",
+    "duty": "0.5",
+    "fall": "20n",
+    "frequency": "200000",
+    "model": "ideal_switch",
+    "output_capacitance": "500p",
+    "rise": "20n",
+    "roff": "1G",
+    "ron": "4m"
+   },
+   "S3L": {
+    "delay": "3.33333e-06",
+    "diode_rs": "0",
+    "duty": "0.5",
+    "fall": "20n",
+    "frequency": "200000",
+    "model": "ideal_switch",
+    "output_capacitance": "500p",
+    "rise": "20n",
+    "roff": "1G",
+    "ron": "4m"
+   },
+   "Vin": {
+    "dc": "48",
+    "series_resistance": "10m"
+   }
+  },
+  "ground": "Vin.a",
+  "probes": [
+   {
+    "kind": "voltage",
+    "name": "v_in",
+    "negative": "Vin.a",
+    "positive": "Vin.b"
+   },
+   {
+    "kind": "voltage",
+    "name": "v_o",
+    "negative": "Iload.b",
+    "positive": "Iload.a"
+   },
+   {
+    "element": "Iload",
+    "kind": "current",
+    "name": "i_o"
+   },
+   {
+    "element": "Vin",
+    "kind": "current",
+    "name": "i_in"
+   },
+   {
+    "element": "Co",
+    "kind": "current",
+    "name": "i_Co"
+   },
+   {
+    "element": "L1",
+    "kind": "current",
+    "name": "i_L1"
+   },
+   {
+    "element": "S1H",
+    "kind": "drive",
+    "name": "g_1"
+   },
+   {
+    "element": "L2",
+    "kind": "current",
+    "name": "i_L2"
+   },
+   {
+    "element": "S2H",
+    "kind": "drive",
+    "name": "g_2"
+   },
+   {
+    "element": "L3",
+    "kind": "current",
+    "name": "i_L3"
+   },
+   {
+    "element": "S3H",
+    "kind": "drive",
+    "name": "g_3"
+   },
+   {
+    "kind": "voltage",
+    "name": "v_sw1",
+    "negative": "S1L.s",
+    "positive": "S1L.d"
+   }
+  ],
+  "transient": {
+   "max_step": "5e-08",
+   "reltol": "1m",
+   "step": "1e-07",
+   "stop": "0.01",
+   "timeout_s": "3600",
+   "trtol": "1"
+  },
+  "version": 1
+ },
+ "unsized": {
+  "components": {
+   "S1H": {
+    "field": "frequency",
+    "origin": "对话框默认值",
+    "value": "50k"
+   },
+   "S1L": {
+    "field": "frequency",
+    "origin": "对话框默认值",
+    "value": "50k"
+   },
+   "S2H": {
+    "field": "frequency",
+    "origin": "对话框默认值",
+    "value": "50k"
+   },
+   "S2L": {
+    "field": "frequency",
+    "origin": "对话框默认值",
+    "value": "50k"
+   },
+   "S3H": {
+    "field": "frequency",
+    "origin": "对话框默认值",
+    "value": "50k"
+   },
+   "S3L": {
+    "field": "frequency",
+    "origin": "对话框默认值",
+    "value": "50k"
+   }
+  }
+ },
+ "wires": [
+  [
+   [
+    0,
+    6.6
+   ],
+   [
+    7.56,
+    6.6
+   ]
+  ],
+  [
+   [
+    0,
+    0
+   ],
+   [
+    12.55,
+    0
+   ]
+  ],
+  [
+   [
+    3.16,
+    6.6
+   ],
+   [
+    3.16,
+    6.2
+   ]
+  ],
+  [
+   [
+    3.16,
+    5.0
+   ],
+   [
+    3.16,
+    1.7
+   ]
+  ],
+  [
+   [
+    3.16,
+    0.5
+   ],
+   [
+    3.16,
+    0
+   ]
+  ],
+  [
+   [
+    3.16,
+    4.2
+   ],
+   [
+    8.88,
+    4.2
+   ]
+  ],
+  [
+   [
+    10.08,
+    4.2
+   ],
+   [
+    10.68,
+    4.2
+   ]
+  ],
+  [
+   [
+    5.36,
+    6.6
+   ],
+   [
+    5.36,
+    6.2
+   ]
+  ],
+  [
+   [
+    5.36,
+    5.0
+   ],
+   [
+    5.36,
+    1.7
+   ]
+  ],
+  [
+   [
+    5.36,
+    0.5
+   ],
+   [
+    5.36,
+    0
+   ]
+  ],
+  [
+   [
+    5.36,
+    3.3
+   ],
+   [
+    8.88,
+    3.3
+   ]
+  ],
+  [
+   [
+    10.08,
+    3.3
+   ],
+   [
+    10.68,
+    3.3
+   ]
+  ],
+  [
+   [
+    7.56,
+    6.6
+   ],
+   [
+    7.56,
+    6.2
+   ]
+  ],
+  [
+   [
+    7.56,
+    5.0
+   ],
+   [
+    7.56,
+    1.7
+   ]
+  ],
+  [
+   [
+    7.56,
+    0.5
+   ],
+   [
+    7.56,
+    0
+   ]
+  ],
+  [
+   [
+    7.56,
+    2.4
+   ],
+   [
+    8.88,
+    2.4
+   ]
+  ],
+  [
+   [
+    10.08,
+    2.4
+   ],
+   [
+    10.68,
+    2.4
+   ]
+  ],
+  [
+   [
+    10.68,
+    2.4
+   ],
+   [
+    10.68,
+    4.2
+   ]
+  ],
+  [
+   [
+    10.68,
+    4.2
+   ],
+   [
+    12.55,
+    4.2
+   ]
+  ]
+ ],
+ "profile": "ieee-double",
+ "figure": {
+  "style": "slate-trio",
+  "compositions": [
+   {
+    "id": "overview",
+    "preset": "overview",
+    "font_pt": 8.0,
+    "subfigures": [
+     {
+      "kind": "circuit",
+      "caption": "三相交错并联同步 Buck"
+     },
+     {
+      "kind": "control",
+      "caption": "电压外环、三相电流内环"
+     },
+     {
+      "kind": "waveform",
+      "source": "waveform-figures/ripple/ripple.json",
+      "caption": "交错与纹波相消",
+      "circuit_signature": "1fc70ebf2359120ecf05a8ffe081a12708457f1c0190b135412d1d99ddca55e1"
+     },
+     {
+      "kind": "waveform",
+      "source": "waveform-figures/load_step/load_step.json",
+      "caption": "负载突变",
+      "circuit_signature": "e0c368d8783c0afdefc9e9c1baeb61d0837d4bb80b2b58dbde95396c521ad533"
+     }
+    ]
+   }
+  ]
+ }
+}

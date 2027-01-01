@@ -1,0 +1,295 @@
+{
+  "annotations": [
+    {
+      "at": [5.9963, 0.925],
+      "text": "$v_o>0$"
+    }
+  ],
+  "elements": [
+    {
+      "id": "Vin",
+      "kind": "V",
+      "label": "$V_{in}$",
+      "label_pos": "left",
+      "pins": {
+        "a": [0, 0],
+        "b": [0, 3.65]
+      }
+    },
+    {
+      "id": "L1",
+      "kind": "L",
+      "label": "$L_1$",
+      "label_pos": "left",
+      "pins": {
+        "a": [1.65, 3.65],
+        "b": [1.65, 1.85]
+      }
+    },
+    {
+      "id": "S1",
+      "kind": "nmos",
+      "label": "$S_1$",
+      "label_pos": "left",
+      "pins": {
+        "d": [1.65, 1.85],
+        "s": [1.65, 0]
+      }
+    },
+    {
+      "id": "D1",
+      "kind": "D",
+      "label": "$D_1$",
+      "label_pos": "above",
+      "pins": {
+        "a": [1.65, 1.85],
+        "b": [3.6, 1.85]
+      }
+    },
+    {
+      "id": "L2",
+      "kind": "L",
+      "label": "$L_2$",
+      "label_pos": "right",
+      "pins": {
+        "a": [7.25, 3.65],
+        "b": [7.25, 1.85]
+      }
+    },
+    {
+      "id": "S2",
+      "kind": "nmos",
+      "label": "$S_2$",
+      "label_pos": "right",
+      "pins": {
+        "d": [7.25, 1.85],
+        "s": [7.25, 0]
+      }
+    },
+    {
+      "id": "D2",
+      "kind": "D",
+      "label": "$D_2$",
+      "label_pos": "above",
+      "pins": {
+        "a": [7.25, 1.85],
+        "b": [5.05, 1.85]
+      }
+    },
+    {
+      "id": "Co",
+      "kind": "C",
+      "label": "$C_o$",
+      "label_pos": "left",
+      "pins": {
+        "a": [3.6, 1.85],
+        "b": [3.6, 0]
+      }
+    },
+    {
+      "id": "RL",
+      "kind": "R",
+      "label": "$R_L$",
+      "label_pos": "left",
+      "pins": {
+        "a": [5.05, 1.85],
+        "b": [5.05, 0]
+      }
+    }
+  ],
+  "figure": {
+    "compositions": [
+      {
+        "id": "power-and-control",
+        "preset": "paper",
+        "align": "content",
+        "gap_mm": 2,
+        "font_pt": 9,
+        "subfigures": [
+          {
+            "kind": "circuit",
+            "caption": "Two-phase interleaved boost power stage"
+          },
+          {
+            "kind": "control",
+            "source": "boost-smc.control.json",
+            "caption": "Sampled voltage loop and per-phase sliding-mode current control"
+          }
+        ]
+      }
+    ],
+    "font_pt": 11.5
+  },
+  "hops": [],
+  "name": "interleaved_boost_smc",
+  "netlist": {
+    "Co.a": "OUT",
+    "Co.b": "GND",
+    "D1.a": "A1",
+    "D1.b": "OUT",
+    "D2.a": "A2",
+    "D2.b": "OUT",
+    "L1.a": "IN",
+    "L1.b": "A1",
+    "L2.a": "IN",
+    "L2.b": "A2",
+    "RL.a": "OUT",
+    "RL.b": "GND",
+    "S1.d": "A1",
+    "S1.s": "GND",
+    "S2.d": "A2",
+    "S2.s": "GND",
+    "Vin.a": "GND",
+    "Vin.b": "IN"
+  },
+  "profile": "ieee-double",
+  "wires": [
+    [
+      [0, 3.65],
+      [7.25, 3.65]
+    ],
+    [
+      [0, 0],
+      [7.25, 0]
+    ],
+    [
+      [3.6, 1.85],
+      [5.05, 1.85]
+    ]
+  ],
+  "simulation": {
+    "version": 1,
+    "ground": "Vin.a",
+    "components": {
+      "Vin": {
+        "dc": "12",
+        "wave": {
+          "kind": "step",
+          "initial": "12",
+          "final": "10.8",
+          "delay": "10m",
+          "rise": "20u"
+        }
+      },
+      "L1": {
+        "value": "100u",
+        "initial": "0"
+      },
+      "L2": {
+        "value": "100u",
+        "initial": "0"
+      },
+      "S1": {
+        "model": "ideal_switch",
+        "ron": "0.012",
+        "roff": "100Meg",
+        "frequency": "50k",
+        "duty": "0.3333333333",
+        "delay": "0",
+        "rise": "40n",
+        "fall": "40n"
+      },
+      "S2": {
+        "model": "ideal_switch",
+        "ron": "0.012",
+        "roff": "100Meg",
+        "frequency": "50k",
+        "duty": "0.3333333333",
+        "delay": "10u",
+        "rise": "40n",
+        "fall": "40n"
+      },
+      "D1": {
+        "model": "generic_diode",
+        "is": "1n",
+        "n": "1",
+        "rs": "0.015"
+      },
+      "D2": {
+        "model": "generic_diode",
+        "is": "1n",
+        "n": "1",
+        "rs": "0.015"
+      },
+      "Co": {
+        "value": "220u",
+        "initial": "12"
+      },
+      "RL": {
+        "value": "9"
+      }
+    },
+    "transient": {
+      "step": "250n",
+      "max_step": "100n",
+      "stop": "20m",
+      "gear_reltol": "0.0001"
+    },
+    "probes": [
+      {
+        "name": "v_out",
+        "kind": "voltage",
+        "positive": "Co.a",
+        "negative": "Vin.a"
+      },
+      {
+        "name": "v_in",
+        "kind": "voltage",
+        "positive": "Vin.b",
+        "negative": "Vin.a"
+      },
+      {
+        "name": "i_L1",
+        "kind": "current",
+        "element": "L1"
+      },
+      {
+        "name": "i_L2",
+        "kind": "current",
+        "element": "L2"
+      },
+      {
+        "name": "g_1",
+        "kind": "drive",
+        "element": "S1"
+      },
+      {
+        "name": "g_2",
+        "kind": "drive",
+        "element": "S2"
+      }
+    ]
+  },
+  "closed_loop": {
+    "control": "boost-smc.control.json",
+    "inputs": {
+      "ref": {
+        "value": 18,
+        "ramp": "2m"
+      },
+      "vo": {
+        "probe": "v_out"
+      },
+      "il1": {
+        "probe": "i_L1",
+        "filter": "15u"
+      },
+      "il2": {
+        "probe": "i_L2",
+        "filter": "15u"
+      }
+    },
+    "outputs": {
+      "sm1.duty": {
+        "switches": [
+          "S1"
+        ]
+      },
+      "sm2.duty": {
+        "switches": [
+          "S2"
+        ]
+      }
+    }
+  }
+}

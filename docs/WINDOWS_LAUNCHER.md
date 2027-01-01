@@ -2,17 +2,19 @@
 
 ## 一、首次安装
 
-1、64 位 Windows 10／11 用户下载 `CircuitDrawer-Setup-2.2.0.exe`，双击并按向导安装。安装界面可选简体中文或英文，采用当前用户安装。[发布下载页](https://github.com/ahainur/circuit-drawer-for-ee/releases)
+1、64 位 Windows 10／11 用户下载 `CircuitDrawer-Setup-3.0.0.exe`，双击并按向导安装。安装界面可选简体中文或英文，采用当前用户安装。[发布下载页](https://github.com/ahainur/circuit-drawer-for-ee/releases)
 
 2、安装目录使用 ASCII 字符，允许空格。图纸和导出目录可包含中文。安装后从桌面或开始菜单打开 Circuit Drawer，包内已经提供 Python、TinyTeX、Poppler、ngspice 和 AI 依赖。绘图、出图和 ngspice 仿真可离线完成。
 
 3、安装包尚未签名，Windows 可能显示“未知发布者”或“Windows 已保护你的电脑”。核对来源和校验和后，可选择“更多信息 → 仍要运行”。将下面命令输出的 SHA256 与同一发布页 `SHA256SUMS.txt` 的对应条目比较。
 
 ```powershell
-Get-FileHash .\CircuitDrawer-Setup-2.2.0.exe -Algorithm SHA256
+Get-FileHash .\CircuitDrawer-Setup-3.0.0.exe -Algorithm SHA256
 ```
 
 4、升级或卸载前先保存图纸，关闭启动器和正在运行的 Circuit Drawer 命令行任务。升级时运行新版安装程序。通过 Windows“设置 → 应用”卸载 Circuit Drawer，用户图纸和设置会保留。新图默认从用户目录选择保存位置，请将文档保存在自己的图纸目录。
+
+5、启动器的 **检查更新…** 和编辑器的 **帮助 → 检查更新…** 打开同一份更新设置。有新版时可在程序内下载安装包，文件大小和 SHA256 与发布时公布的一致后才能点 **现在安装**。安装程序以静默模式覆盖安装，完成后自动重新打开 Circuit Drawer。设置保存在 `%LOCALAPPDATA%\CircuitDrawer\update-state.json`，下载的安装包放在同目录的 `updates` 文件夹，安装新版时会删除旧安装包。
 
 ### 开发者使用源码环境
 
@@ -40,7 +42,7 @@ python scripts/create_windows_launcher.py
 
 ## 三、API 和仿真设置
 
-1、原来 PowerShell 中的 API 环境变量，现在可以在“API 与仿真设置”里填写。接口类型对应 `CIRCUIT_DRAWER_PROVIDER`，模型 ID 对应 `CIRCUIT_DRAWER_MODEL`，接口地址与密钥对应所选服务的 `OPENAI_*` 或 `ANTHROPIC_*`。DeepSeek 等服务要按使用的兼容协议选择接口类型。
+1、原来 PowerShell 中的 API 环境变量，现在可以在“API 与仿真设置”里填写。接口类型对应 `CIRCUIT_DRAWER_PROVIDER`，模型 ID 对应 `CIRCUIT_DRAWER_MODEL`，接口地址与密钥对应所选服务的 `OPENAI_*` 或 `ANTHROPIC_*`。DeepSeek 等服务要按使用的兼容协议选择接口类型；Google Gemini 选 `openai`，接口地址填 `https://generativelanguage.googleapis.com/v1beta/openai`，密钥用 AI Studio 的 API Key。
 
 2、API Key 默认仅用于本次启动器会话。勾选“在当前 Windows 账户中加密记住 API Key”后，下次不用再输；取消勾选并应用会移除保存的密钥。密钥通过 [Windows DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) 加密，设置保存在 `%LOCALAPPDATA%\CircuitDrawer\launcher.json`，不放进项目、JSON 电路或 Git。
 

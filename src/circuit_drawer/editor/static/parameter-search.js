@@ -4,11 +4,11 @@ function initParameterSearch(currentDraft, accept, searchProfile) {
   host.innerHTML = `<summary>参数范围搜索…</summary>
     <div class="help-row"><span class="hint">填写范围和输出目标，比较完整仿真结果后采用一组参数。</span>
     <details class="help-tip"><summary aria-label="搜索说明" title="搜索说明">?</summary><div class="help-body"><ol>
-      <li>支持定频开环理想开关电路，最多 32 组组合；每组使用窗口中的完整瞬态时长和积分步长。</li>
-      <li>纹波取末尾完整周期的峰峰值；过冲取从启动到结束、沿目标电压方向的最大超出值。百分数以目标电压绝对值为基准。</li>
-      <li>通过末尾八周期重复性检查及全部约束后才能采用。Pareto 候选表示没有另一组在所有指标上都不差，且至少一项更好。</li>
-      <li>同一范围可选多个同步参数，例如全桥的全部开关频率。按 Ctrl 多选；各行范围取所有组合。</li>
-      <li>填写损耗与磁件数据文件后，按约束筛选，再比较估算效率和磁件包络体积。需安装 powerdesignkit；数据文件路径相对于当前电路文件。</li>
+      <li>适用于定频开环、理想开关的电路，最多 32 组参数组合。</li>
+      <li>纹波取最后一个周期的峰峰值，过冲取全程沿目标方向的最大超出量，都按目标电压的百分数计。</li>
+      <li>末尾八个周期重复且满足全部约束才能采用。Pareto 候选指：在可行方案中，没有另一组各项都不差、且至少一项更好。</li>
+      <li>按 Ctrl 可让一行范围同时改多个参数，例如全桥的全部开关频率。</li>
+      <li>填写损耗与磁件数据后还比较估算效率和磁件体积，需损耗库 powerdesignkit（Windows 安装包附带）。</li>
     </ol></div></details></div>
     <fieldset id="psSettings" style="border:0;padding:0">
       <button type="button" id="psCatalog">读取当前可调参数</button>
@@ -18,12 +18,12 @@ function initParameterSearch(currentDraft, accept, searchProfile) {
         <label>输出误差上限（%）<input id="psError" type="number" min="0" value="5"></label>
         <label>纹波上限（%，选填）<input id="psRipple" type="number" min="0"></label>
         <label>过冲上限（%，选填）<input id="psOvershoot" type="number" min="0"></label></div>
-      <label>损耗与磁件数据文件（选填）<input id="psPowerFile" style="width:100%" placeholder="填写 power-data.json 路径"></label>
+      <label>损耗与磁件数据文件（选填）<input id="psPowerFile" style="width:100%" placeholder="power-data.json 路径，相对电路文件"></label>
       <button type="button" id="psRun">运行范围搜索</button></div>
     </fieldset><button type="button" id="psCancel" hidden>取消搜索</button>
     <p id="psStatus" class="hint" role="status" aria-live="polite"></p>
     <div id="psResults"></div><button type="button" id="psApply" hidden disabled>采用选中参数到窗口</button>
-    <p class="hint">采用后核对参数，再点击“保存参数”或导出。原仿真文件和图纸不会被搜索覆盖。</p>`;
+    <p class="hint">采用后点“保存参数”才写入文件，原图纸不会被改动。</p>`;
   const $ = id => host.querySelector('#' + id), alive = () => host.isConnected && dialog.open;
   let catalog = null, result = null, jobId = null, selected = null, cancelled = false, serial = 0;
   let drawingSnapshot = null, draftSnapshot = null, configSnapshot = null;

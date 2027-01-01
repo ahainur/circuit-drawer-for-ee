@@ -1,0 +1,714 @@
+{
+ "format": "powerdesignkit.device/1",
+ "kind": "mosfet",
+ "part": "CSD18540Q5B",
+ "manufacturer": "Texas Instruments",
+ "technology": "si",
+ "source": {
+  "file": "CSD18540Q5B.pdf",
+  "sha256": "2e43c4a2ac82af8a089be0a9e413282326f8d7857254ac07390b458deca854e0",
+  "pages": 13,
+  "url": "https://www.ti.com/lit/ds/symlink/csd18540q5b.pdf"
+ },
+ "params": {
+  "vds_max": [
+   {
+    "value": 60.0,
+    "stat": "max",
+    "page": 1,
+    "printed": "60 V",
+    "quote": "VDS | Drain-to-Source Voltage | 60 | V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0
+    }
+   },
+   {
+    "value": 60.0,
+    "stat": "min",
+    "page": 3,
+    "printed": "60 V",
+    "quote": "BVDSS Drain-to-source voltage | VGS = 0 V, ID = 250 µA | 60 | V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 0.0,
+     "id": 0.00025
+    }
+   }
+  ],
+  "vgs_max": [
+   {
+    "value": 20.0,
+    "stat": "max",
+    "page": 1,
+    "printed": "±20 V",
+    "quote": "VGS | Gate-to-Source Voltage | ±20 | V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0
+    }
+   }
+  ],
+  "id_package": [
+   {
+    "value": 100.0,
+    "stat": "max",
+    "page": 1,
+    "printed": "100 A",
+    "quote": "ID | Continuous Drain Current (Package Limited) | 100 | A",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0
+    }
+   }
+  ],
+  "id_cont": [
+   {
+    "value": 205.0,
+    "stat": "max",
+    "page": 1,
+    "printed": "205 A",
+    "quote": "ID | Continuous Drain Current (Silicon Limited),\nTC = 25°C | 205 | A",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "tc": 25.0
+    }
+   },
+   {
+    "value": 29.0,
+    "stat": "max",
+    "page": 1,
+    "printed": "29 A",
+    "quote": "ID | Continuous Drain Current(1) | 29 | A",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0
+    }
+   }
+  ],
+  "id_pulse": [
+   {
+    "value": 400.0,
+    "stat": "max",
+    "page": 1,
+    "printed": "400 A",
+    "quote": "IDM | Pulsed Drain Current, TA = 25°C(2) | 400 | A",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0
+    }
+   }
+  ],
+  "pd": [
+   {
+    "value": 3.8,
+    "stat": "max",
+    "page": 1,
+    "printed": "3.8 W",
+    "quote": "PD | Power Dissipation(1) | 3.8 | W",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0
+    }
+   },
+   {
+    "value": 188.0,
+    "stat": "max",
+    "page": 1,
+    "printed": "188 W",
+    "quote": "PD | Power Dissipation, TC = 25°C | 188 | W",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "tc": 25.0
+    }
+   }
+  ],
+  "tj_max": [
+   {
+    "value": 175.0,
+    "stat": "max",
+    "page": 1,
+    "printed": "175 °C",
+    "quote": "TJ,\nTstg | Operating Junction,\nStorage Temperature | –55 to 175 | °C",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0
+    }
+   }
+  ],
+  "vgs_th": [
+   {
+    "value": 1.5,
+    "stat": "min",
+    "page": 3,
+    "printed": "1.5 V",
+    "quote": "VGS(th) Gate-to-source threshold voltage | VDS = VGS, I = 250 µA | 1.5 1.9 2.3 | V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "id": 0.00025
+    }
+   },
+   {
+    "value": 1.9,
+    "stat": "typ",
+    "page": 3,
+    "printed": "1.9 V",
+    "quote": "VGS(th) Gate-to-source threshold voltage | VDS = VGS, I = 250 µA | 1.5 1.9 2.3 | V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "id": 0.00025
+    }
+   },
+   {
+    "value": 2.3,
+    "stat": "max",
+    "page": 3,
+    "printed": "2.3 V",
+    "quote": "VGS(th) Gate-to-source threshold voltage | VDS = VGS, I = 250 µA | 1.5 1.9 2.3 | V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "id": 0.00025
+    }
+   }
+  ],
+  "rds_on": [
+   {
+    "value": 0.0026000000000000003,
+    "stat": "typ",
+    "page": 3,
+    "printed": "2.6 mΩ",
+    "quote": "RDS(on) Drain-to-source on resistance | VGS = 4.5 V, ID = 28 A | 2.6 3.3 | mΩ",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 4.5,
+     "id": 28.0
+    }
+   },
+   {
+    "value": 0.0033,
+    "stat": "max",
+    "page": 3,
+    "printed": "3.3 mΩ",
+    "quote": "RDS(on) Drain-to-source on resistance | VGS = 4.5 V, ID = 28 A | 2.6 3.3 | mΩ",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 4.5,
+     "id": 28.0
+    }
+   },
+   {
+    "value": 0.0018000000000000002,
+    "stat": "typ",
+    "page": 3,
+    "printed": "1.8 mΩ",
+    "quote": "RDS(on) Drain-to-source on resistance | VGS = 10 V, ID = 28 A | 1.8 2.2 | mΩ",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 10.0,
+     "id": 28.0
+    }
+   },
+   {
+    "value": 0.0022,
+    "stat": "max",
+    "page": 3,
+    "printed": "2.2 mΩ",
+    "quote": "RDS(on) Drain-to-source on resistance | VGS = 10 V, ID = 28 A | 1.8 2.2 | mΩ",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 10.0,
+     "id": 28.0
+    }
+   }
+  ],
+  "gfs": [
+   {
+    "value": 116.0,
+    "stat": "typ",
+    "page": 3,
+    "printed": "116 S",
+    "quote": "gfs Transconductance | VDS = 6 V, ID = 28 A | 116 | S",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vds": 6.0,
+     "id": 28.0
+    }
+   }
+  ],
+  "ciss": [
+   {
+    "value": 3.2499999999999997e-09,
+    "stat": "typ",
+    "page": 3,
+    "printed": "3250 pF",
+    "quote": "Ciss Input capacitance | VGS = 0 V, VDS = 30 V, f = 1 MHz | 3250 4230 | pF",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 0.0,
+     "vds": 30.0,
+     "f": 1000000.0
+    }
+   },
+   {
+    "value": 4.23e-09,
+    "stat": "max",
+    "page": 3,
+    "printed": "4230 pF",
+    "quote": "Ciss Input capacitance | VGS = 0 V, VDS = 30 V, f = 1 MHz | 3250 4230 | pF",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 0.0,
+     "vds": 30.0,
+     "f": 1000000.0
+    }
+   }
+  ],
+  "coss": [
+   {
+    "value": 6.22e-10,
+    "stat": "typ",
+    "page": 3,
+    "printed": "622 pF",
+    "quote": "Coss Output capacitance | VGS = 0 V, VDS = 30 V, f = 1 MHz | 622 808 | pF",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 0.0,
+     "vds": 30.0,
+     "f": 1000000.0
+    }
+   },
+   {
+    "value": 8.08e-10,
+    "stat": "max",
+    "page": 3,
+    "printed": "808 pF",
+    "quote": "Coss Output capacitance | VGS = 0 V, VDS = 30 V, f = 1 MHz | 622 808 | pF",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 0.0,
+     "vds": 30.0,
+     "f": 1000000.0
+    }
+   }
+  ],
+  "crss": [
+   {
+    "value": 1.5e-11,
+    "stat": "typ",
+    "page": 3,
+    "printed": "15 pF",
+    "quote": "Crss Reverse transfer capacitance | VGS = 0 V, VDS = 30 V, f = 1 MHz | 15 20 | pF",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 0.0,
+     "vds": 30.0,
+     "f": 1000000.0
+    }
+   },
+   {
+    "value": 2e-11,
+    "stat": "max",
+    "page": 3,
+    "printed": "20 pF",
+    "quote": "Crss Reverse transfer capacitance | VGS = 0 V, VDS = 30 V, f = 1 MHz | 15 20 | pF",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 0.0,
+     "vds": 30.0,
+     "f": 1000000.0
+    }
+   }
+  ],
+  "rg": [
+   {
+    "value": 0.8,
+    "stat": "typ",
+    "page": 3,
+    "printed": "0.8 Ω",
+    "quote": "RG Series gate resistance |  | 0.8 1.6 | Ω",
+    "method": "rules",
+    "source_check": "found",
+    "note": "表头环境说明（未写入行条件 cond）：ta=25 °C。表头原文：TA=25°C(unlessotherwisestated) PARAMETER TEST CONDITIONS MIN TYP MAX UNIT"
+   },
+   {
+    "value": 1.6,
+    "stat": "max",
+    "page": 3,
+    "printed": "1.6 Ω",
+    "quote": "RG Series gate resistance |  | 0.8 1.6 | Ω",
+    "method": "rules",
+    "source_check": "found",
+    "note": "表头环境说明（未写入行条件 cond）：ta=25 °C。表头原文：TA=25°C(unlessotherwisestated) PARAMETER TEST CONDITIONS MIN TYP MAX UNIT"
+   }
+  ],
+  "qg": [
+   {
+    "value": 2e-08,
+    "stat": "typ",
+    "page": 3,
+    "printed": "20 nC",
+    "quote": "Qg Gate charge total (4.5 V) | VDS = 30 V, IDD = 28 A | 20 26 | nC",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vds": 30.0,
+     "id": 28.0,
+     "vgs": 4.5
+    }
+   },
+   {
+    "value": 2.6e-08,
+    "stat": "max",
+    "page": 3,
+    "printed": "26 nC",
+    "quote": "Qg Gate charge total (4.5 V) | VDS = 30 V, IDD = 28 A | 20 26 | nC",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vds": 30.0,
+     "id": 28.0,
+     "vgs": 4.5
+    }
+   },
+   {
+    "value": 4.1e-08,
+    "stat": "typ",
+    "page": 3,
+    "printed": "41 nC",
+    "quote": "Qg Gate charge total (10 V) | VDS = 30 V, IDD = 28 A | 41 53 | nC",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vds": 30.0,
+     "id": 28.0,
+     "vgs": 10.0
+    }
+   },
+   {
+    "value": 5.3000000000000005e-08,
+    "stat": "max",
+    "page": 3,
+    "printed": "53 nC",
+    "quote": "Qg Gate charge total (10 V) | VDS = 30 V, IDD = 28 A | 41 53 | nC",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vds": 30.0,
+     "id": 28.0,
+     "vgs": 10.0
+    }
+   }
+  ],
+  "qgd": [
+   {
+    "value": 6.7000000000000004e-09,
+    "stat": "typ",
+    "page": 3,
+    "printed": "6.7 nC",
+    "quote": "Qgd Gate charge gate-to-drain | VDS = 30 V, IDD = 28 A | 6.7 | nC",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vds": 30.0,
+     "id": 28.0
+    }
+   }
+  ],
+  "qgs": [
+   {
+    "value": 8.800000000000001e-09,
+    "stat": "typ",
+    "page": 3,
+    "printed": "8.8 nC",
+    "quote": "Qgs Gate charge gate-to-source | VDS = 30 V, IDD = 28 A | 8.8 | nC",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vds": 30.0,
+     "id": 28.0
+    }
+   }
+  ],
+  "qoss": [
+   {
+    "value": 8.3e-08,
+    "stat": "typ",
+    "page": 3,
+    "printed": "83 nC",
+    "quote": "Qoss Output charge | VDS = 30 V, VGS = 0 V | 83 | nC",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 0.0,
+     "vds": 30.0
+    }
+   }
+  ],
+  "td_on": [
+   {
+    "value": 6.000000000000001e-09,
+    "stat": "typ",
+    "page": 3,
+    "printed": "6 ns",
+    "quote": "td(on) Turnon delay time | VDS = 30 V, VGS = 10 V,\nIDS = 28 A, RG = 0 Ω | 6 | ns",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 10.0,
+     "vds": 30.0,
+     "id": 28.0,
+     "rg": 0.0
+    }
+   }
+  ],
+  "tr": [
+   {
+    "value": 9.000000000000001e-09,
+    "stat": "typ",
+    "page": 3,
+    "printed": "9 ns",
+    "quote": "tr Rise time | VDS = 30 V, VGS = 10 V,\nIDS = 28 A, RG = 0 Ω | 9 | ns",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 10.0,
+     "vds": 30.0,
+     "id": 28.0,
+     "rg": 0.0
+    }
+   }
+  ],
+  "td_off": [
+   {
+    "value": 2e-08,
+    "stat": "typ",
+    "page": 3,
+    "printed": "20 ns",
+    "quote": "td(off) Turnoff delay time | VDS = 30 V, VGS = 10 V,\nIDS = 28 A, RG = 0 Ω | 20 | ns",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 10.0,
+     "vds": 30.0,
+     "id": 28.0,
+     "rg": 0.0
+    }
+   }
+  ],
+  "tf": [
+   {
+    "value": 3.0000000000000004e-09,
+    "stat": "typ",
+    "page": 3,
+    "printed": "3 ns",
+    "quote": "tf Fall time | VDS = 30 V, VGS = 10 V,\nIDS = 28 A, RG = 0 Ω | 3 | ns",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 10.0,
+     "vds": 30.0,
+     "id": 28.0,
+     "rg": 0.0
+    }
+   }
+  ],
+  "vsd": [
+   {
+    "value": 0.8,
+    "stat": "typ",
+    "page": 3,
+    "printed": "0.8 V",
+    "quote": "VSD Diode forward voltage | ISD = 28 A, VGS = 0 V | 0.8 1 | V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 0.0,
+     "is": 28.0
+    }
+   },
+   {
+    "value": 1.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "1 V",
+    "quote": "VSD Diode forward voltage | ISD = 28 A, VGS = 0 V | 0.8 1 | V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vgs": 0.0,
+     "is": 28.0
+    }
+   }
+  ],
+  "qrr": [
+   {
+    "value": 1.4500000000000001e-07,
+    "stat": "typ",
+    "page": 3,
+    "printed": "145 nC",
+    "quote": "Qrr Reverse recovery charge | VDS= 30 V, IF = 28 A,\ndi/dt = 300 A/µs | 145 | nC",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vds": 30.0,
+     "if": 28.0,
+     "di_dt": 300000000.0
+    }
+   }
+  ],
+  "trr": [
+   {
+    "value": 8.2e-08,
+    "stat": "typ",
+    "page": 3,
+    "printed": "82 ns",
+    "quote": "trr Reverse recovery time | VDS= 30 V, IF = 28 A,\ndi/dt = 300 A/µs | 82 | ns",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0,
+     "vds": 30.0,
+     "if": 28.0,
+     "di_dt": 300000000.0
+    }
+   }
+  ],
+  "rth_jc": [
+   {
+    "value": 0.8,
+    "stat": "max",
+    "page": 3,
+    "printed": "0.8 °C/W",
+    "quote": "RθJC Junction-to-case thermal resistance(1) | 0.8 | °C/W",
+    "method": "rules",
+    "source_check": "found",
+    "note": "表头环境说明（未写入行条件 cond）：ta=25 °C。表头原文：TA=25°C(unlessotherwisestated) THERMAL METRIC MIN TYP MAX UNIT"
+   }
+  ],
+  "rth_ja": [
+   {
+    "value": 50.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "50 °C/W",
+    "quote": "RθJA Junction-to-ambient thermal resistance(1)(2) | 50 | °C/W",
+    "method": "rules",
+    "source_check": "found",
+    "note": "表头环境说明（未写入行条件 cond）：ta=25 °C。表头原文：TA=25°C(unlessotherwisestated) THERMAL METRIC MIN TYP MAX UNIT"
+   }
+  ]
+ },
+ "notes": [
+  "只用表格规则读取（没有调用 AI）：曲线没有读取，跨行的数值和脚注可能漏掉，请逐项核对。",
+  "2026-11-26 补 rds_on_norm_vs_tj 曲线（手册第 6 页 Figure 8），其余数值为规则读取，已与 powerdesignkit tests/datasheets/manifest.json 人工核对值一致（test_real_datasheets 通过）。"
+ ],
+ "curves": {
+  "rds_on_norm_vs_tj": [
+   {
+    "points": [
+     [
+      -55,
+      0.694
+     ],
+     [
+      -25,
+      0.78
+     ],
+     [
+      0,
+      0.893
+     ],
+     [
+      25,
+      1.0
+     ],
+     [
+      50,
+      1.14
+     ],
+     [
+      75,
+      1.276
+     ],
+     [
+      100,
+      1.449
+     ],
+     [
+      125,
+      1.616
+     ],
+     [
+      150,
+      1.82
+     ],
+     [
+      175,
+      2.015
+     ]
+    ],
+    "page": 6,
+    "method": "manual",
+    "cond": {
+     "vgs": 10.0
+    },
+    "note": "Figure 8 红线（VGS = 10 V, ID = 28 A），300 dpi 渲染后按坐标网格逐像素读取，读数误差约 ±0.01；横轴为壳温 TC，按结温使用（手册曲线常规用法）"
+   }
+  ]
+ }
+}

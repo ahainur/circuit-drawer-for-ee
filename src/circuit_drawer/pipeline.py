@@ -52,7 +52,7 @@ def render(layout: Layout, profile: str = "ieee-single",
     from .regions import transparency_notes
     from .validate import Issue
     report.issues.extend(Issue("transparency-export", note, "note") for note in transparency_notes(layout))
-    tex = emit(layout, prof, report, grid, mono=mono, base_dir=base_dir)
+    tex = emit(layout, prof, report, grid, mono=mono, base_dir=base_dir, for_export=True)
     res = Result(layout, report, tex)
     if out_dir is not None:
         res.files = build(tex, Path(out_dir), stem or layout.name, formats)
@@ -71,7 +71,7 @@ def render_modes(layout: Layout, profile: str = "ieee-single",
                  out_dir: str | Path | None = None, stem: str | None = None,
                  formats: tuple[str, ...] = FORMATS, style: Style | None = None,
                  modes: list[Mode] | None = None, only: list[int] | None = None,
-                 sheet: bool = True, node_labels: bool = False, *, base_dir=None) -> list[ModeResult]:
+                 sheet: bool = True, node_labels: bool = False, *, base_dir=None, for_export=True) -> list[ModeResult]:
     """One figure per operating mode, all from the same validated table.
     ``modes`` defaults to the table's own; ``only`` picks some (1-based).
     With ``sheet`` and files being made, ``<stem>_modes`` puts them all on
@@ -100,7 +100,7 @@ def render_modes(layout: Layout, profile: str = "ieee-single",
         lit = scene.draw(mode, style.arrows)
         tex = emit(scene.view, prof, scene.view_report,
                    paint=Paint(scene.view, lit, scene.view_graph, prof, style), node_labels=node_labels,
-                   base_dir=base_dir)
+                   base_dir=base_dir, for_export=for_export)
         from .regions import transparency_notes
         res = ModeResult(mode, tex, notes=lit.problems + transparency_notes(layout))
         if out_dir is not None:

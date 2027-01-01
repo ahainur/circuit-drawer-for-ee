@@ -54,9 +54,9 @@ async function openImpedanceRatio(dq=false) {
       const head = document.createElement('div');
       head.className = 'help-row';
       head.append(title);
-      head.insertAdjacentHTML('beforeend', helpTip('判据说明', [esc(dq
-        ? '绕数按 det(I+T) 绕原点计算，P 与 Z 包含全部内部状态。行列式图显示所选频带的正、负频率轨迹，四项 T 曲线显示正频率。'
-        : '绕数使用覆盖模型极点的完整右移轮廓。图中显示所选频带的正、负频率轨迹。')]));
+      head.insertAdjacentHTML('beforeend', helpTip('判据说明', dq
+        ? ['绕数按 det(I+T) 绕原点计算，P 与 Z 包含全部内部状态。', '行列式图显示正、负频率轨迹，四项 T 曲线只显示正频率。']
+        : ['绕数使用覆盖模型极点的完整右移轮廓。', '图中显示所选频带的正、负频率轨迹。']));
       box.append(head);
       const count = document.createElement('p');
       count.textContent = result.nyquist

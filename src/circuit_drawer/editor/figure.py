@@ -14,11 +14,12 @@ from ..layout import Layout, TWO_TERMINAL
 from ..profiles import PROFILES, get_profile
 from ..regions import PALETTE, _point, parse_callout, safe_regions
 from ..schema import OPTS
+from ..style_presets import catalogue, circuit as preset_circuit, sheet, summary
 from ..validate import check_with_assembly, extent
-from ..figure_style import box_style, paper_profile, settings
+from ..figure_style import PAPER_HEIGHT_CM, box_style, paper_profile, settings
 
 # Adjustable manuscript advice, separate from the drawing validator's errors.
-DEFAULT_ADVICE = {"height_cm": 12.0, "font_pt": 8.0, "line_pt": 0.5,
+DEFAULT_ADVICE = {"height_cm": PAPER_HEIGHT_CM, "font_pt": 8.0, "line_pt": 0.5,
                   "gray_difference": 0.08}
 NEAR_REGION_CM = 1.0
 PAPER_BORDER_CM = 2.54 / 72.27  # the emitter's standalone border is 1 TeX pt
@@ -109,12 +110,22 @@ def inspect(lay, profile, report, advice=None):
     pairs = []
     same_colors = []
     gray_checked = 0
+    shown = {}      # the colours a preset prints; black and white print the table's own greys
+    preset = None
+    if isinstance(lay.extra.get("figure"), dict) and lay.extra["figure"].get("style"):
+        try:
+            before, nets = sheet(lay.to_dict(), profile)
+            styled = preset_circuit(before, nets, lay.extra["figure"]["style"])
+            preset = summary(lay.to_dict(), profile, styled, before)
+            shown = {i: r.fill for i, r in enumerate(safe_regions(styled.layout, scale, prof)[0])}
+        except ValueError:
+            pass    # the check reports a bad preset
     from ..regions import rgb
     for index, first in enumerate(regions):
         if first.fill == "none":
             continue
         a = region_rect(first, scale)
-        for second in regions[index + 1:]:
+        for others, second in enumerate(regions[index + 1:], index + 1):
             if second.fill == "none":
                 continue
             b = region_rect(second, scale)
@@ -122,15 +133,16 @@ def inspect(lay, profile, report, advice=None):
             if gap >= NEAR_REGION_CM:
                 continue
             gray_checked += 1
-            if rgb(first.fill) == rgb(second.fill):
+            drawn = shown.get(index, first.fill), shown.get(others, second.fill)     # "none": frames after a reference picture
+            if "none" not in drawn and rgb(drawn[0]) == rgb(drawn[1]):
                 same_colors.append([first.id or str(index + 1), second.id or second.label])
             gray_gap = abs(rgb(first.fill, mono=True)[0] - rgb(second.fill, mono=True)[0]) / 255
             if gray_gap + 1e-9 < limits["gray_difference"]:
                 pairs.append({"first": first.id or str(index + 1), "second": second.id or second.label,
                               "difference": gray_gap})
     waveform = lay.extra.get("waveform", {})
-    signature = waveform.get("circuit_signature") if isinstance(waveform, dict) else None
-    from ..waveforms import circuit_signature
+    provenance = report.get("auto_mode_status", {})
+    comparable = waveform and provenance.get("waveform_status") in ("current", "stale")
     style_field = OPTS["symbol_style"]
     styles = {e.opts.get("symbol_style", style_field.default)
               for e in view.elements if e.kind in style_field.kinds}
@@ -138,12 +150,13 @@ def inspect(lay, profile, report, advice=None):
     return {"profile": prof.name, "bounds_cm": bounds, "size_cm": size, "font_pt": min(fonts) if fonts else None,
             "symbol_style": symbol_style,
             "line_pt": prof.line_pt, "advice": limits, "gray_pairs": pairs, "gray_checked": gray_checked,
-            "same_colors": same_colors,
+            "same_colors": same_colors, "presets": catalogue(), "preset": preset,
             "profiles": {name: {"width_cm": p.width_cm, "font_pt": p.font_pt, "line_pt": p.line_pt}
                          for name, p in PROFILES.items()},
             "palette": {name: {"color": color, "gray": gray} for name, (color, _, gray) in PALETTE.items()},
             "shapes": shapes, "images": images, "scale": [scale.x, scale.y],
-            "simulation_matches": circuit_signature(lay) == signature if signature else None}
+            "simulation_matches": not provenance["waveform_stale"] if comparable else None,
+            "simulation_note": provenance.get("waveform_note", "")}
 
 
 def preview(lay, profile, mono=False, base_dir=None):

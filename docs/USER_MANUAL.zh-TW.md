@@ -2,9 +2,9 @@
 
 [简体中文](USER_MANUAL.zh-CN.md) | 繁體中文 | [English](USER_MANUAL.en.md)
 
-本書對應 Circuit Drawer for EE 2.2.0。先讀第一、二章完成安裝，再按需要查閱後面的章節。命令、選單名和欄位名都按程式中的原樣書寫。
+本書對應 Circuit Drawer for EE 3.0.0。先讀第一、二章完成安裝，再按需要查閱後面的章節。命令、選單名和欄位名都按程式中的原樣書寫。部分截圖取自較早的版本，頂欄裡的版本號和個別按鈕位置可能與你安裝的不同，以程式為準。
 
-## 2.2 的 Agent 操作
+## Agent 操作
 
 1、在電路或控制編輯器點 **Agent**，選擇空白畫布或目前圖紙。開啟 **提示詞庫**，依 DC/DC、逆變與併網、整流與 PFC 或馬達控制分類，也可直接搜尋。**我的提示詞** 可單獨摺疊。選擇範本和任務方式，點 **填入需求（仍可編輯）**，核對文字後點 **開始**。產生候選會使用已設定的線上介面。
 
@@ -144,7 +144,7 @@ Circuit Drawer 是給電力電子論文和報告畫電路圖的工具。你在�
 
 #### 64 位 Windows 10 和 11 安裝包
 
-1、下載並雙擊 `CircuitDrawer-Setup-2.2.0.exe`，選擇安裝語言，按照精靈完成目前使用者安裝。[發佈下載頁](https://github.com/ahainur/circuit-drawer-for-ee/releases)
+1、下載並雙擊 `CircuitDrawer-Setup-3.0.0.exe`，選擇安裝語言，按照精靈完成目前使用者安裝。[發佈下載頁](https://github.com/ahainur/circuit-drawer-for-ee/releases)
 
 2、安裝目錄使用 ASCII 字元，允許空格。圖紙路徑、匯出路徑和 Windows 使用者名稱可包含中文。
 
@@ -153,17 +153,19 @@ Circuit Drawer 是給電力電子論文和報告畫電路圖的工具。你在�
 4、安裝包尚未簽署數位簽章，Windows 可能顯示「未知的發行者」或「Windows 已保護您的電腦」。核對來源和 SHA256 後，可在提供該選項的畫面選擇「其他資訊 → 仍要執行」。在 PowerShell 執行下列命令，與同一發佈頁 `SHA256SUMS.txt` 中的對應項目比較。
 
 ```powershell
-Get-FileHash .\CircuitDrawer-Setup-2.2.0.exe -Algorithm SHA256
+Get-FileHash .\CircuitDrawer-Setup-3.0.0.exe -Algorithm SHA256
 ```
 
 5、升級或解除安裝前先儲存圖紙，關閉啟動器和正在執行的 Circuit Drawer 命令列工作。升級時執行新版安裝程式。解除安裝入口位於 Windows「設定 → 應用程式 → Circuit Drawer」，使用者圖紙及設定會保留。圖紙請儲存到自己的文件目錄。
 
+6、程式每天最多檢查一次新版本。有新版時，編輯器工具列下方出現一行黃色提示，狀態列右側顯示新版本號，啟動器底部也會提示。點 **查看並更新…**、**幫助 → 檢查更新…** 或啟動器的 **檢查更新…**，可以看到本版更新內容。安裝包版點 **下載並安裝**，檔案指紋核對通過後點 **立即安裝**：程式關閉，安裝完成後自動重新開啟，圖紙和設定保留。pip 安裝的使用者複製對話框中的指令執行。檢查只讀取一個很小的版本檔，不傳送圖紙、API Key 或帳號資訊；沒有網路時不提示。對話框中可以關閉自動檢查、改為每次啟動或每週檢查，GitHub 下載慢時可填寫鏡像位址，任何來源的檔案都要與發布時公布的指紋一致才會安裝。
+
 #### 開發者、macOS 和 Linux 的 Python 安裝方式
 
-1、下載 wheel 檔案 `circuit_drawer_for_ee-2.2.0-py3-none-any.whl`，在檔案所在目錄執行下列命令。[發佈下載頁](https://github.com/ahainur/circuit-drawer-for-ee/releases)
+1、下載 wheel 檔案 `circuit_drawer_for_ee-3.0.0-py3-none-any.whl`，在檔案所在目錄執行下列命令。[發佈下載頁](https://github.com/ahainur/circuit-drawer-for-ee/releases)
 
 ```bash
-python -m pip install circuit_drawer_for_ee-2.2.0-py3-none-any.whl
+python -m pip install circuit_drawer_for_ee-3.0.0-py3-none-any.whl
 ```
 
 2、也可以執行下列命令，從倉庫安裝。
@@ -205,10 +207,17 @@ sudo apt-get install latex-cjk-chinese     # 图中需要中文时
 
 ```bash
 brew install --cask mactex-no-gui
-brew install poppler
+brew install poppler ngspice
 ```
 
-5、Windows 解壓 ngspice 後使用 `Spice64\bin\ngspice_con.exe`，Linux 用發行版的套件管理器安裝。程式依次查詢命令列 `--ngspice`、環境變數 `CIRCUIT_DRAWER_NGSPICE`、隨程式設定的執行環境、PATH 中的 `ngspice_con` 或 `ngspice`。Windows 啟動器的「API 與模擬設定」也可以指定程式路徑。已指定的路徑失效時會提示找不到模擬器，需修正或清空該設定後重試。[ngspice 下載](https://ngspice.sourceforge.io/download.html)
+5、Windows 解壓 ngspice 後使用 `Spice64\bin\ngspice_con.exe`，Linux 發行版內建的版本常常較舊，請先用 `ngspice --version` 確認是 47 或更新。程式依次查詢命令列 `--ngspice`、環境變數 `CIRCUIT_DRAWER_NGSPICE`、隨程式設定的執行環境、PATH 中的 `ngspice_con` 或 `ngspice`。Windows 啟動器的「API 與模擬設定」也可以指定程式路徑。已指定的路徑失效時會提示找不到模擬器，需修正或清空該設定後重試。[ngspice 下載](https://ngspice.sourceforge.io/download.html)Ubuntu 24.04（x86_64）可以這樣安裝 47 版：
+
+```bash
+base=http://archive.ubuntu.com/ubuntu/pool
+curl -LO $base/main/libx/libxaw/libxaw7_1.0.16-1build1_amd64.deb
+curl -LO $base/universe/n/ngspice/ngspice_47+ds-1_amd64.deb
+sudo apt-get install ./libxaw7_1.0.16-1build1_amd64.deb ./ngspice_47+ds-1_amd64.deb
+```
 
 6、**MATLAB 與 PLECS**：Simulink 匯出使用 Simscape Foundation Library，需要 MATLAB、Simulink 和 Simscape；含 PMSM 或閉環控制器用到 Clarke、Park 變換時還需要 Simscape Electrical。PLECS 匯出的是 PLECS Standalone 的原生檔案，不是 PLECS Blockset 檔案。匯出本身不需要安裝這兩個軟體。
 
@@ -280,6 +289,8 @@ python -c "import sysconfig; print(sysconfig.get_path('scripts'))"
 
 9、啟動器在 Linux 和 macOS 上同樣可以執行（需要帶 Tk 的 Python），但不提供加密記住金鑰。
 
+10、點 **连接 Codex / DeepSeek Harness…** 選擇圖紙資料夾。執行複製的 Codex 註冊命令，或儲存 Harness 附加設定並執行啟動命令。外部助手使用自己的模型，使用內建 Agent 時可在編輯器內設定。[接入說明](AGENT_MCP.md)
+
 ### 7、啟動控制框圖編輯器
 
 ```bash
@@ -316,6 +327,7 @@ circuit-drawer draw dab output=source currents -o figs --name dab_fig -f pdf,png
 | `flyback`（`反激`） | 單管、反向同名端耦合電感、副邊二極體 | `switch`、`currents`、`diode=top/bottom` | 單欄 | 3 個（第 3 個為 DCM 空閒段） |
 | `zsource_inverter`（`z源`、`阻抗源逆变器` 等） | 二極體、X 形阻抗網路、三相橋、星形負載 | `switch`、`diode=yes/no`、`load=r/rl`、`x=diagonal/orthogonal` | 雙欄 | 無 |
 | `vienna_rectifier`（`维也纳`、`vienna` 等） | 三相 Vienna PFC 教科書畫法 | `switch` | 單欄 | 無 |
+| `chb_three_phase`（`三相级联H桥`、`三相CHB` 等） | 三相星形串聯 H 橋，每相一列 H 橋方框，底部共同 N | `cells=2…5`（每相級數） | 雙欄 | 無 |
 | `buck`（`降压变换器` 等） | 二極體續流 Buck | `switch=drawn/mosfet/igbt` | 單欄 | 2 個 CCM |
 | `buck_emi`（`传导EMI`、`EMI Buck`） | Buck、雙 LISN、機殼寄生及濾波器 | 電氣參數在 SPICE 視窗修改 | 雙欄 | 無 |
 | `buck_impedance` | Buck 平均模型輸出阻抗 | AC 掃頻、時域注入對照、Bode／Nyquist | 雙欄 | 無 |
@@ -327,6 +339,9 @@ circuit-drawer draw dab output=source currents -o figs --name dab_fig -f pdf,png
 | `npc_3level`（`npc` 等） | 三相三電平二極體箝位 | `switch=drawn/mosfet/igbt` | 雙欄 | 無 |
 | `dab_multi`（`多模块dab` 等） | 兩個 DAB，輸出串聯，每個模組一塊色塊 | `switch=drawn/mosfet/igbt` | 雙欄 | 無 |
 | `llc_ipos`（`多模块llc` 等） | 兩個半橋 LLC，輸入並聯、輸出串聯，帶色塊 | `switch=drawn/mosfet/igbt` | 雙欄 | 無 |
+| `totem_pole_pfc`（`图腾柱pfc` 等） | 圖騰柱無橋 PFC：Boost 電感接高頻橋臂，工頻橋臂，Co ∥ RL | `switch=drawn/mosfet/igbt` | 單欄 | 無 |
+| `boost_pfc`（`boost pfc`、`升压型pfc` 等） | 二極體整流橋後接 Boost 級 | `switch=drawn/mosfet/igbt` | 單欄 | 無 |
+| `pfc_three_phase_inverter`（`pfc加三相逆变` 等） | 圖騰柱 PFC、共用直流母線的三相逆變橋、星接 LC 濾波、星接電阻負載 | `switch=drawn/mosfet/igbt` | 雙欄 | 無 |
 
 1、`switch=drawn` 保持模板原來的器件；換成 MOSFET 或 IGBT 只換符號，不證明換完後的工況成立。
 
@@ -334,7 +349,7 @@ circuit-drawer draw dab output=source currents -o figs --name dab_fig -f pdf,png
 
 3、沒有內建模態的模板可以在編輯器或 JSON 裡定義自己的模態，見[第十五章](#十五模態圖)。
 
-4、基礎拓撲共 31 個，另有七個分析／數位控制變體。新增同步 Buck／Boost、反相及兩／四開關升降壓、Ćuk／SEPIC／Zeta、兩相交錯 Buck／Boost、雙管正激、移相全橋、單相半／全橋逆變、單相／三相二極體整流與三相晶閘管整流。「檔案 → 開啟示例」、空白畫布入口、啟動器和 `circuit-drawer list` 使用同一份模板清單；載入可復原，預設採用該模板的欄寬。
+4、基礎拓撲共 34 個，另有七個分析／數位控制變體。最近新增圖騰柱 PFC、Boost PFC 和 PFC 加三相逆變三個僅拓撲模板（不含模態和模擬預設）。新增同步 Buck／Boost、反相及兩／四開關升降壓、Ćuk／SEPIC／Zeta、兩相交錯 Buck／Boost、雙管正激、移相全橋、單相半／全橋逆變、單相／三相二極體整流與三相晶閘管整流。「檔案 → 開啟示例」、空白畫布入口、啟動器和 `circuit-drawer list` 使用同一份模板清單；載入可復原，預設採用該模板的欄寬。
 
 5、新增 17 個模板都帶模態，預設雙欄。開啟 [配套範例目錄](../examples/power_topologies/README.md) 內的同名 JSON，還能查看與區間綁定的關鍵波形；複製時保留 `waveforms-data` 資料夾。波形標為 **Ideal analytical reference**，是所列工況的理想解析範例，參數、調變或接線改變後需重新計算。同步器件反向導通、正激復位、移相全橋零電壓段和整流換相假設均列於範例說明。
 
@@ -384,7 +399,7 @@ circuit-drawer draw 四开关升降压 switch=igbt
 
 ### 1、整體佈局
 
-1、**選單欄**（第一行）：檔案、編輯、檢視、插入、模擬、模態與波形、AI、幫助，順序就是“畫圖 → 模擬 → 模態與波形 → 匯出”的工作順序。選單項右側顯示快捷鍵；帶 › 的項點開是子選單。
+1、**選單欄**（第一行）：檔案、編輯、檢視、插入、模擬、分析、模態與波形、AI、實驗功能、幫助，順序就是“畫圖 → 模擬 → 模態與波形 → 匯出”的工作順序。選單項右側顯示快捷鍵；帶 › 的項點開是子選單。
 
 2、**常用工具欄**（第二行）：按檔案、編輯、繪圖、檢視、模擬、AI 分成六組，依次是儲存、匯出、撤銷、重做、刪除、導線、文字、適應、預覽、**模擬**、辨識模態、波形與模態、AI 修改。藍底的“模擬”開啟 SPICE 模擬視窗，“辨識模態”開啟“從模擬辨識模態”。不可用的按鈕變灰。編輯模組定義時，這裡會多出“設定埠並儲存…”和“取消編輯定義”。
 
@@ -420,6 +435,7 @@ circuit-drawer draw 四开关升降压 switch=igbt
 | 檢視 | 適應視窗、放大、縮小、模組顯示 › — 畫布上顯示：節點/支路標號、座標刻度、即時網表面板 — 預覽設定：帶座標網、色塊灰度，以及真實預覽 |
 | 插入 | 畫導線、導線交叉方式 — 元件 ›（按無源、半導體、電源、磁性元件與電機、連線分組）、新增模組… — 標註 ›（加入文字、畫區域、畫方框、畫箭頭、繪製訊號箭頭、繪製功能標誌、階躍 / 脈衝標記） |
 | 模擬 | SPICE 模擬…、全圖器件模型… — 匯出 ngspice 網表…、匯出到 Simulink…、匯出到 PLECS…、匯出到 PSIM… |
+| 分析 | 元件應力與選型表…，可匯出 CSV |
 | 模態與波形 | 從模擬辨識模態… — 上一個模態、下一個模態、在圖上改模態、複製為新模態、模態真實預覽 — 波形與模態…、匯出全部模態圖… |
 | AI | 描述新拓撲…、AI 修改當前圖… — AI 介面設定… |
 | 實驗功能 | 傳導 EMI 估算…、輸出阻抗分析…、dq 阻抗矩陣…、源負載穩定性…、dq 互聯穩定性… — 參數範圍搜尋… |
@@ -541,6 +557,19 @@ circuit-drawer draw 四开关升降压 switch=igbt
 5、引用控制表的方框仍依原控制表調整內部圖，內部字號不隨本次電路縮放改變。需要統一外觀時可先摺疊控制方框再縮放；展開空間不足時預覽會提示增大或摺疊。原控制表與控制參數不變。
 
 ![整體電路縮放](images/manual/zh-TW/circuit-uniform-scale.png)
+
+### 6.2c 按印刷尺寸整理間距
+
+1、AI 或手畫的圖在單欄裡顯得擠（標籤壓到旁邊的開關、橫放的電感太短），開啟「檢視 → 按印刷尺寸整理間距…」，點「開始整理」。
+
+2、程式按符號和標籤的實際印刷尺寸重新分配列距和行距：擠的地方加寬，空著的導線段收窄（每段至少留 0.4 cm），總寬盡量不超過目前欄寬。元件的左右上下順序、導線走向和電氣連接都不變，整理後橫豎比例為 1:1。
+
+3、視窗列出改了哪幾處並顯示預覽。點「採用」才寫入目前圖，可一步復原，儲存後才寫入檔案。計算在背景進行，最多約 5 秒，期間可以繼續操作；如果期間改了圖，候選作廢，需要重新整理。
+
+4、整理後仍比欄寬時會提示換雙欄。含模組、背景框、箭頭、圖片、固定圖紙比例或 45° 斜線的圖暫不支援，視窗會說明原因。拖動、連線、預覽和儲存時都不會自動整理。
+
+5、AI「描述新拓撲」畫出的新圖會自動做同樣的整理，結果仍是候選；「AI 修改目前圖」不會挪動你沒提到的元件。
+
 
 ### 3、標籤、字號和位置
 
@@ -1202,7 +1231,7 @@ circuit-drawer modes fig.json --modes my_modes.json   # 自己的表、自己的
 
 2、點擊「執行模擬並辨識」。程式檢查末尾八個完整週期中同相位的電感、繞組及內建勵磁電流、電容電壓、狀態順序和分界。出現漂移提示時，延長模擬或核對初始條件後重新執行。電流閾值取填寫的絕對下限與相對峰值閾值中的較大值。電感和各繞組可按正、負、近零區分狀態。繞組 p 為原邊 p1→p2，s 為整段副邊 s1→s2，中心抽頭的 s1、s2 分別為 s1→sct、sct→s2。
 
-3、每項顯示時間區間、週期占比、開關狀態、支路電流及已有模態對照。點擊「預覽導通路徑」查看實際出圖。短暫換流與閾值附近的區間完整列出，標為「短區間」的候選可自行勾選。DCM 的「全部關斷」候選仍可顯示電容向負載供電的迴路。換流時若提示閉合迴路未覆蓋仍有電流的支路，請結合實測電流核對模型中的數值電容、輸出電容或吸收支路。若電感或繞組電流與圖中迴路方向相反，候選會隱藏方向箭頭並提示衝突支路；可展開實測電流核對，再手動調整模態。
+3、每項顯示時間區間、週期占比、開關狀態、支路電流及已有模態對照。點擊「預覽導通路徑」查看實際出圖。短暫換流、死區與閾值附近的區間完整保留，摺疊在列表下方「另有 N 個短區間」裡，預設不採用，展開後可自行勾選；勾選後仍按週期內的先後順序寫入。DCM 的「全部關斷」候選仍可顯示電容向負載供電的迴路。換流時若提示閉合迴路未覆蓋仍有電流的支路，請結合實測電流核對模型中的數值電容、輸出電容或吸收支路。若電感或繞組電流與圖中迴路方向相反，候選會隱藏方向箭頭並提示衝突支路；可展開實測電流核對，再手動調整模態。
 
 4、勾選需要的候選，改名稱和標題，選擇「追加」或「取代現有模態」，再點「確認寫入選中模態」。名稱須唯一。勾選「同時寫入本次波形及區間綁定」後，會使用同一次模擬的 CSV、完整週期分界與選中模態的名稱；可先點「預覽波形與分界」。未選中的候選保留對應空區間，不自動併入相鄰模態。模態和波形一起寫入、一起復原，點「儲存」後才寫入檔案。已有波形時預設不取代；主動勾選會取代原波形設定和標註。不取代波形時，有既有綁定的模態只能追加。
 
@@ -1252,7 +1281,7 @@ circuit-drawer edit examples/waveforms/boost.json
 
 1、點“匯入 CSV…”，選擇本機檔案或填寫路徑，並指定時間列和單位。
 
-2、格式要求：第一行是列名，其後為數值；UTF-8（可帶 BOM），逗號、分號或製表符分隔；最多 64 MiB、100 萬行、32 列；時間嚴格遞增。缺列、非數值、NaN、無窮大和重複時間會報錯。
+2、格式要求：第一行是列名，其後為數值；UTF-8（可帶 BOM），逗號、分號或製表符分隔；最多 64 MiB、100 萬行、33 列（時間加 32 個通道，與模擬量測通道上限一致）；時間嚴格遞增。缺列、非數值、NaN、無窮大和重複時間會報錯。
 
 3、在“通道、標籤和單位”裡選擇 1–6 條要顯示的曲線，設定標籤和單位。標籤建議寫 `i_L`、`v_out` 這類英文數學記號，下標自動排版。
 
@@ -1389,7 +1418,7 @@ circuit-drawer waveforms examples/waveforms/boost_side.json -p double -o out/boo
 | scr | `simplified_thyristor` | Vf、Ron、Roff，觸發脈衝沿用 PWM 欄位（`delay` 為首次觸發時刻）；可選維持電流、擎住電流、關斷時間 |
 | transformer | `ideal_transformer` | 全副邊匝比 Ns/Np（中心抽頭每半邊為一半）、同名端極性、參考電阻（至少 1 GΩ）；可選折算到原邊的勵磁電感和漏感 |
 
-1、數值用 SI 單位，可寫 `500u`、`50k`、`20m`、`1Meg`。按 SPICE 約定，`m` 和 `M` 都是毫，兆要寫 `Meg`。
+1、數值用 SI 單位，可寫 `500u`、`50k`、`20m`、`1Meg`。毫寫 `m`，兆寫 `Meg`。大寫 `M` 在 SPICE 裡是毫、常被當成兆，大寫 `F` 在 SPICE 裡是飛、常被當成法拉，這兩種寫法都不接受，會提示該怎麼寫。
 
 2、PWM 佔空比按上升沿和下降沿 50% 閾值之間的時間計算。CSV 裡的 PWM 是歸一化 0/1 控制訊號，不是物理門極電壓。
 
@@ -1415,7 +1444,7 @@ circuit-drawer spice-init my_boost.json --preset boost -o my_boost_sim.json
 
 1、CSV 第一列是 `time_s`，其餘列名帶單位，如 `v_out_V`、`i_L_A`、`pwm_1`。時間軸轉換為指定的均勻取樣間隔。
 
-2、只有模擬成功才寫出這一組檔案；引擎失敗、超時（最長 120 秒）或波形不完整時保留已有結果並報告錯誤。
+2、模擬成功後會寫出本次檔案。一般執行的預設求解時限是 120 秒，含正弦激勵的電路為 300 秒；暫態設定裡的「整次模擬最長等待」可以放寬。超過 100 萬積分步或 2 萬拍數位控制時，可在暫態設定裡放大「積分步數上限」「數位控制拍數上限」，程式自動分段續跑。求解失敗、逾時或波形不完整時，介面會說明原因，先前的結果仍可查看。
 
 3、`spice-init` 按真實網表核對基礎結構（V、L、C、R、D、nmos 各一個），把 Buck 或 Boost 示例參數寫進一份新 JSON，輸入檔案保持不動；輸出檔案已存在時需加 `--force`。
 
@@ -1431,9 +1460,9 @@ circuit-drawer spice-init my_boost.json --preset boost -o my_boost_sim.json
 
 2、也可以填寫輸入、輸出電壓、功率、開關頻率和紋波，或用一段文字描述需求（文字需求要用到 AI 畫圖助手的介面配置）。其他已展開的開環電路由 AI 提議參數。
 
-3、點“生成推薦並檢查”：結果逐項列出原值、建議值、理由和假設，並在臨時資料夾做一次不超過 10 ms 的短 ngspice 檢查。
+3、點「生成推薦並檢查」可逐項查看原值、建議值、理由和假設。ngspice 按原步長做一次短檢查，預設最多 10 ms。有正弦源時，預檢會視需要延長，直到每個源啟動後都完成一個週期。例如 50 Hz 電源從 0 ms 啟動要檢查到 20 ms，從 5 ms 啟動則要到 25 ms。結果會顯示實際檢查時長，採用後參數表仍保留建議的完整模擬時長。
 
-4、核對後點“採用到參數列”，再點“儲存參數”或匯出才寫入檔案，可撤銷。推薦讀取本視窗當前參數；沒有 ngspice、校驗失敗、生成後圖紙或視窗參數變化、取消時不能採用。
+4、檢查交流源的完整週期有時需要幾分鐘。視窗會顯示 ngspice 正在求解，此時也可以點「取消推薦」。若求解逾時，視窗列出建議值供檢查，並停止模型重試。預檢通過後點「採用到參數列」，再點「儲存參數」或匯出才寫入檔案，可撤銷。推薦讀取本視窗當前參數；沒有 ngspice、校驗失敗、生成後圖紙或視窗參數變化、取消時不能採用。
 
 5、這是基於理想 CCM 公式的初稿，不自動補償壓降，也不選器件額定值；短模擬完成不等於指標達標。
 
@@ -1449,9 +1478,21 @@ circuit-drawer spice-init my_boost.json --preset boost -o my_boost_sim.json
 
 2、選擇輸出電壓通道和非零直流目標，填寫輸出誤差上限，可另填漣波、啟動過衝上限。每組跑完整暫態，末尾八個完整週期通過重複性檢查後才比較。漣波取最後完整週期，過衝取整個模擬過程，百分數均相對於目標電壓絕對值。
 
-3、未填寫損耗資料時比較漣波與過衝；填寫已驗證的 powerdesignkit 元件、磁件和輔助損耗資料後，比較估算效率與磁件整件包絡體積。藍色點是 Pareto 候選，表格保留失敗與超限原因。體積不代表整台變換器，效率是手冊模型後處理估算，不是實物結論。
+3、未填寫損耗資料時比較漣波與過衝；填寫已驗證的 powerdesignkit 元件、磁件和輔助損耗資料後，比較估算效率與磁件整件包絡體積（要用損耗庫 powerdesignkit，Windows 安裝包從 3.0.0 起附帶，用 Python 安裝的版本不含，目前也沒有公開下載）。藍色點是 Pareto 候選，表格保留失敗與超限原因。體積不代表整台變換器，效率是手冊模型後處理估算，不是實物結論。
 
 4、選點後點擊「採用選取參數到視窗」，核對後再儲存或匯出；採用本身不寫檔案。修改圖紙、視窗參數、搜尋設定或資料檔案後須重新搜尋。關閉視窗會請求取消。可從 `examples/parameter_search/buck.json` 開始，範例的元件、磁件及損耗資料均為合成示範資料。完整格式、命令列與模型限制見 [參數搜尋說明](PARAMETER_SEARCH.md)。
+
+### 6.2、元件應力與選型表
+
+1、儲存含模擬設定的電路，執行 `circuit-drawer stress 電路.json --window last:8 --out out/stress`。指令會列出 JSON、CSV 和 Markdown 表的路徑。閉迴路控制檔的位置以電路檔所在的資料夾為準。
+
+2、先看穩態視窗的起訖時間，再與全程峰值及其時刻比較。末段不足 8 個完整開關週期時，穩態欄會說明原因。電源階躍另列各電感在階躍後的峰值與相對於穩態峰值的差異。電容漣波電流已扣除直流分量，變壓器伏秒為各繞組磁鏈的峰對峰擺幅。
+
+3、建議下限取兩個視窗中較大的應力乘以係數。例如 `--factors '{"k_sat":1.4}'` 將電感飽和電流裕量設為 40%。報告列出實際係數與出處。平均橋臂模型省略了開關漣波，需使用逐開關模型才能估算額定下限。選型時仍須核對廠商額定值與熱設計。
+
+4、在編輯器選擇「分析 → 元件應力與選型表…」，按「執行分析」，檢視結果後按「匯出 CSV」。「元件資料設定」可選填相對於電路檔的 `power-data.json`。命令列可用 `--power-file power-data.json`。
+
+5、元件檔與手冊工況決定可估算損耗的項目。程式依每個元件的末週期波形計算導通與開關損耗。有外殼溫度 `tc` 與接面至外殼的熱阻時，也會迭代估算接面溫度。填寫 `tj` 表示給定溫度。IGBT 需要含 IGBT 模型的損耗庫版本，以及與工況相符的開關能量資料，目前使用的版本還不含這個模型。各元件的缺項會列在表內。Buck 範例與元件設定見[參數搜尋說明](PARAMETER_SEARCH.md)。
 
 ### 7、全圖器件模型
 
@@ -1850,6 +1891,16 @@ circuit-drawer-control code buck_vmode --fs 200k --q 20 --harness   # 另写 PC 
 
 3、生成的 `<名字>_step()` 每個控制週期呼叫一次；`cg_lib.h` 是隻有標頭檔案的執行庫，含 PI、二階節、Clarke、Park、反 Park 和 SVPWM。報告 `<名字>_report.json` 列出每個方塊的離散化結果和係數舍入影響。
 
+### 6a、產生 STM32G474RE 韌體
+
+1、在含 examples 的目錄執行以下指令。程式讀取控制表、硬體對映與指定的電路表，產生 NUCLEO-G474RE 專案。Buck 電壓模式可將兩處 supercap_ups 換成 buck_vmode，並指定另一個輸出目錄。
+
+```sh
+circuit-drawer-control firmware examples/closed_loop/supercap_ups.control.json --target stm32g474 --map examples/closed_loop/supercap_ups.firmware.json --out build/supercap
+```
+
+2、在專案目錄執行 `make`，或在 STM32CubeIDE 以 Existing Projects into Workspace 匯入。專案 README 列出取樣與閘極接線、ADC 增益、硬體保護門檻、PC6 致能及燒錄步驟。上電前先斷開功率管，量測 PWM、死區與故障關斷。
+
 ### 7、函式方塊
 
 Clarke、反 Clarke、Park、反 Park、SVPWM、角度取模在表的 `functions` 部分宣告，用於程式碼生成和閉環模擬（需要浮點算術）。函式方塊的輸出寫成 `方块.输出`，例如 `sv.da`。環路分析是線性的，到函式方塊會停下並說明原因。控制器內部有環（如鎖相環）時，在 `code.blocks.<积分器>.delay` 寫 1 斷開代數環。
@@ -1940,6 +1991,8 @@ $env:CIRCUIT_DRAWER_MODEL = "<模型名>"
 
 只設置了 `OPENAI_API_KEY`、沒有 Anthropic 金鑰時，自動使用 OpenAI 相容介面。
 
+用 Google Gemini 時選 OpenAI 相容介面：介面位址填 `https://generativelanguage.googleapis.com/v1beta/openai`，API Key 填 AI Studio 的金鑰，模型 ID 填 AI Studio 列出的 Gemini 型號。在「AI 介面設定」裡填寫效果相同。
+
 4、**思考強度**：“先看結構”和“生成 / 修改”兩檔分別可選服務商預設、`low`、`medium`、`high`、`xhigh`、`max`。“服務商預設”不傳送額外參數。沒有設定時，結構階段請求 `low`，Anthropic 相容介面的生成階段請求 `high`，OpenAI 相容介面不額外指定。支援哪些檔位由模型和服務商決定；介面拒絕所選檔位時會報錯，請換檔或選服務商預設。提高強度可能增加等待時間和用量。
 
 ### 4、描述新拓撲
@@ -1963,6 +2016,8 @@ $env:CIRCUIT_DRAWER_MODEL = "<模型名>"
 7、**輪數**：“最多 N 輪”可設 1–8。複雜拓撲（十幾個開關以上）建議寫明具體型別、先看結構、切到雙欄，輪數給到 6–8。描述裡有“三相”“多電平”等字樣時，視窗會提示先切到雙欄。
 
 8、結果另存為新檔案，不覆蓋當前檔案。沒通過但雙欄能通過時給出“切到雙欄”按鈕。
+
+8a、新圖在校驗前會按印刷尺寸自動整理列距和行距（見 6.2c），日誌裡會寫「按印刷尺寸整理間距」及改了哪幾處。元件順序和連接不變，不額外呼叫模型。
 
 ### 5、AI 修改當前圖
 
@@ -2036,7 +2091,7 @@ circuit-drawer tweak buck.json "把 D 挪到右边"                           # 
 
 2、“目標資料夾”可以瀏覽，也可以直接填寫；相對路徑以當前 JSON 所在資料夾為起點，新資料夾在匯出時建立。
 
-3、勾選 PDF、SVG、PNG、TeX（可多選）；“包含節點標號”決定圖中是否帶節點和支路標號。
+3、勾選 PDF、SVG、PNG、TeX（可多選）；要在 PowerPoint 或 Visio 裡改字，再勾「SVG（可編輯文字）」。“包含節點標號”決定圖中是否帶節點和支路標號。
 
 4、點“開始匯出”。只輸出勾選的格式，同名檔案會覆蓋，其他檔案保留。瀏覽器按每張表記住最近一次成功匯出的資料夾和格式。
 
@@ -2051,7 +2106,9 @@ circuit-drawer tweak buck.json "把 D 挪到右边"                           # 
 | PNG | 點陣圖預覽，單圖 600 dpi，模態總覽 300 dpi |
 | TeX | standalone 獨立 CircuiTikZ 原始碼，留檔或手工微呼叫 |
 
-命令列用 `-f` 選擇輸出格式；需要保留 TeX 原始碼時，把 `tex` 明確寫入格式列表，例如 `-f pdf,tex`。
+另可勾選 **SVG（可編輯文字）**，檔名以 `-text.svg` 結尾。圖形和一般 SVG 相同，文字保留為文字：英文和公式用 Times New Roman，中文用宋體，符號和下標是兩段文字、編成一組。PowerPoint 插入後先「轉換為圖形」再改字，Visio 和 Inkscape 開啟即可修改。電腦缺少這些字型時字形會略有出入，投稿仍用 PDF 或一般 SVG。
+
+命令列用 `-f` 選擇輸出格式；需要保留 TeX 原始碼時，把 `tex` 明確寫入格式列表，例如 `-f pdf,tex`；可編輯文字的 SVG 寫 `svg-text`。
 
 ### 3、尺寸與字型
 
@@ -2146,6 +2203,7 @@ circuit-drawer tweak buck.json "把 D 挪到右边"                           # 
 | `bode x.json` | Bode 圖（`-p`、`-o`、`-f`、`--name`、`--mono`） |
 | `design x.json -b 方块 --fc 频率` | 建議 Type I/II/III 補償器（`--pm`、`--type`、`--break`、`--r1`、`-w`） |
 | `code x.json` | 生成 C 程式碼（`-o`、`--arith`、`--fs`、`--method`、`--q`、`--harness`） |
+| `firmware x.control.json --map x.firmware.json --out fw` | 產生 STM32G474RE 專案 |
 
 ### 3、circuit-drawer-launcher
 
@@ -2220,7 +2278,7 @@ JSON 不記錄欄寬，預設按單欄開啟。用 `circuit-drawer edit x.json -
 設定 `CIRCUIT_DRAWER_NGSPICE` 或在啟動器裡選擇 `ngspice_con.exe`，然後重新啟動編輯器。沒有 ngspice 時仍可儲存參數和匯出 `.cir`。
 
 **12、模擬報積分步長過小（timestep too small）。**
-通常來自浮空節點或開關不連續。先核對初始條件、電源上升沿和 PWM 啟動延遲；也可以在瞬態設定中填寫數值穩定電容（如 100p–1n），並比較不同取值下關注的指標是否一致。
+通常來自浮空節點或開關不連續。先核對初始條件、電源上升沿和 PWM 啟動延遲；也可以在瞬態設定中填寫數值穩定電容（如 100p–1n），並比較不同取值下關注的指標是否一致。瞬態設定裡沒有填相對容差時，程式會先自動放寬重跑，跑通後在結果說明裡寫明放寬到多少；報出這條錯誤說明放寬後也停下了。
 
 **13、PLECS 匯出報電壓源與電容構成狀態約束。**
 輸入電容直接並在理想電壓源上。按[第十八章第 4 節](#4與-ngspice-的差異)給電容配置實際 ESR。

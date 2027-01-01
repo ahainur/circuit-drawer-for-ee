@@ -218,6 +218,8 @@ function wireContext(ev,index,at) {
     {label:'删除折点',id:'contextWireRemove',reason:point<=0||point>=w.length-1?'请右键内部折点；端点需保留':'',run:deleteWirePoint},
     {label:'在此处拆成两条',id:'contextWireSplit',reason:endpoint?'端点不能拆分':hop?'跨线处请先确定连接方式':'',run:()=>splitWire(at)},
     {label:'和首尾相接的导线合成一条',id:'contextWireMerge',reason:joins.length?'':'没有首尾相接的其它导线',...(joins.length===1?{run:joins[0].run}:{children:joins})},
+    {label:'在此处加测量符号',id:'contextWireMeter',reason:endpoint?'端点处请改在导线中间':point>=0?'折点处请改在直线段上':'',
+      children:Object.entries(report?.meter_options?.labels||{}).map(([kind,label])=>({label,id:'contextMeter-'+kind,run:()=>addMeter(kind,p)}))},
     contextCommand('mergeOverlaps'),
     null,...['cutSelection','copySelection','duplicateSelection'].map(id=>contextCommand(id)),
     {label:'删除这条线',id:'contextWireDelete',run:()=>{selected={type:'wire',index};delSelected();}},
@@ -339,6 +341,11 @@ function canvasContextMenu(ev) {
   if(wave && !layout.modules){
     const index=+wave.dataset.waveSymbol;select({type:'wave_symbols',index});syncSelectionControls();
     return openCanvasContext(ev,'波形标记',[contextCommand('del'),...issueEntries({type:'wave_symbols',index})]);
+  }
+  const meter=ev.target.closest('[data-meter]');
+  if(meter && !layout.modules){
+    const index=+meter.dataset.meter;select({type:'meters',index});syncSelectionControls();
+    return openCanvasContext(ev,'测量符号',[contextCommand('del'),...issueEntries({type:'meters',index})]);
   }
   const id=ev.target.closest('g.element[data-id]')?.dataset.id;
   const tolerance=WIRE_PICK_PX/Math.abs(svg.getScreenCTM().a);

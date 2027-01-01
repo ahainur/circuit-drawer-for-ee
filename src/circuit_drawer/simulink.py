@@ -43,6 +43,7 @@ CONTROL = {
     'sat': ('simulink/Discontinuities/Saturation', (50, 40)),
     'delay': ('simulink/Discrete/Unit Delay', (50, 40)),
     'pulse_delay': ('simulink/Continuous/Transport Delay', (70, 40)),
+    'transport_delay': ('simulink/Continuous/Transport Delay', (70, 40)),   # signals delay / average / rms
     'carrier': ('simulink/Sources/Repeating Sequence', (60, 40)),
     'compare': ('simulink/Logic and Bit Operations/Relational Operator', (40, 50)),
     'step': ('simulink/Sources/Step', (50, 40)),
@@ -52,6 +53,8 @@ CONTROL = {
     'dq2abc': ('eeTransforms/Inverse Park Transform', (80, 60)),
     'minmax': ('simulink/Math Operations/MinMax', (50, 60)),
     'fcn': ('simulink/User-Defined Functions/Fcn', (80, 40)),
+    'integrator': ('simulink/Continuous/Integrator', (40, 40)),
+    'clock': ('simulink/Sources/Clock', (40, 30)),       # a sine / triangle source reads the time
 }
 INTEGRATOR_METHOD = {'tustin': 'Trapezoidal', 'backward': 'Backward Euler', 'forward': 'Forward Euler',
                      'zoh': 'Forward Euler'}       # codegen's zoh PI is forward Euler (c0 = 0, c1 = ki Ts)
@@ -60,7 +63,9 @@ INTEGRATOR_METHOD = {'tustin': 'Trapezoidal', 'backward': 'Backward Euler', 'for
 def emit(circuit, name):
     circuit.notes.append('Simscape Foundation 二极管采用 1e-12 S 反向电导；IGBT 串联开关也保留 1e-12 S 数值电导，零压降截距用 1e-12 V。')
     if any(p.role == 'numerical_capacitance' for p in circuit.parts):
-        circuit.notes.append('Simscape 数值稳定电容的初值使用低优先级，服从理想电压源的电压约束；实际器件的 L/C 初值仍为高优先级。')
+        circuit.notes.append('Simscape 数值稳定电容的初值使用低优先级。')
+    if any(p.role == 'output_capacitance' for p in circuit.parts):
+        circuit.notes.append('Simscape 开关输出电容的默认零初压为低优先级；绘制的储能电容采用工程指定的初压和高优先级。')
     if circuit.subsystems:
         circuit.notes.append('Simulink：子系统的电气端子是 Simscape Connection Port（Side 按折叠框的左右，Port 全子系统连续编号，'
                              '左侧在前）；驱动信号经子系统 Inport 进入，内部传感器的读数经 Outport 引出。已在 MATLAB R2024b 上实机验收（llc_single 折叠与展开两版稳态一致）。')
@@ -141,9 +146,31 @@ def emit(circuit, name):
     def layout_of(level, drawing, pin_nodes):
         elements = {k: (kind, {pin: tuple(xy) for pin, xy in pins.items()})
                     for k, (kind, pins) in drawing.get('elements', {}).items()}
-        return plan([p for p in parts if p.level == level], elements, [[tuple(p) for p in w] for w in drawing.get('wires', [])],
-                    pin_nodes, terminal, signal_side, lane=LANE, drive_reach=SIDE + half, column=2 * (SIDE + BLOCK),
-                    boxes=[s.box for s in circuit.subsystems] if level is None else ())
+        local = [p for p in parts if p.level == level]
+        layout = plan(local, elements, [[tuple(p) for p in w] for w in drawing.get('wires', [])],
+                      pin_nodes, terminal, signal_side, lane=LANE, drive_reach=SIDE + half, column=2 * (SIDE + BLOCK),
+                      boxes=[s.box for s in circuit.subsystems] if level is None else ())
+        # At the sheet scale limit one bridge leg's parasitics may reach the
+        # next leg. Reserve the drawn devices and their converters before
+        # finding space for those generated blocks. Wire ordering uses net IDs.
+        switch_sources = {p.source for p in local if p.source and p.kind in ('S', 'Q', 'SCR')}
+        reserved, companions = set(), []
+        for p in local:
+            spot = layout.spots[p.name]
+            if p.source in switch_sources and p.kind in ('R', 'C', 'D'):
+                companions.append(spot)
+                continue
+            x, y = spot.pos
+            reserved.add((x, y))
+            side = signal_side(p, spot.direction)
+            if side:
+                reserved.add((x + side[0], y + side[1]))
+        for spot in companions:
+            x, y = spot.pos
+            if any(abs(x - a) < BLOCK and abs(y - b) < BLOCK for a, b in reserved):
+                spot.pos = nearby((x, y), (BLOCK, BLOCK), layout.occupied)
+            reserved.add(spot.pos)
+        return layout
 
     placed = defaultdict(list)     # system -> rectangles of the blocks added so far
     handles = {}                  # native handles -> positions for local signal tags
@@ -554,7 +581,8 @@ def emit(circuit, name):
                 if p.kind in ('L', 'C'):
                     state = 'i_L' if p.kind == 'L' else 'vc'
                     params.update({'r': 0, 'g': 0, state: v['initial'], state + '_specify': 'on', state + '_priority': 'High'})
-                    if p.role == 'numerical_capacitance':
+                    # A bridge's implicit Coss targets must yield to the authored DC-link precharge.
+                    if p.role in ('numerical_capacitance', 'output_capacitance'):
                         params[state + '_priority'] = 'Low'
                 path = electrical + 'Electrical Elements/' + block
             elif p.kind == 'D':
@@ -834,6 +862,14 @@ def _control_panel(circuit, panel, add, connect, outputs, lines, origin):
     inf = lambda v, sign: 'inf' if v is None and sign > 0 else '-inf' if v is None else v
     sent = {}
     for b in panel.blocks:
+        # say what cannot be built instead of failing on it (or writing a model MATLAB rejects):
+        # the operator's buttons (clock, lookup) and the protection latch's max() in a Fcn
+        if b.kind not in CONTROL:
+            raise SpiceError(f"Simulink 导出暂不支持控制方块 {b.kind}（{b.name}，来自保护复位按钮或选择按钮）；"
+                             "请导出 PLECS，或在 ngspice 里仿真")
+        if b.kind == 'fcn' and re.search(r"\b(min|max)\(", b.params['expr']):
+            raise SpiceError(f"Simulink 的 Fcn 方块不认 min/max（{b.name}，来自保护锁存或软重启）；"
+                             "带保护的控制器请导出 PLECS，或在 ngspice 里仿真")
         x, y = ox + b.pos[0], oy + b.pos[1]
         path, size = CONTROL[b.kind]
         p, params = b.params, {}
@@ -868,9 +904,11 @@ def _control_panel(circuit, panel, add, connect, outputs, lines, origin):
                                'IntegratorMethod': INTEGRATOR_METHOD[p['method']]})
         elif b.kind == 'sat':
             params = {'UpperLimit': inf(p['hi'], 1), 'LowerLimit': inf(p['lo'], -1)}
+        elif b.kind == 'integrator':
+            params = {'InitialCondition': p['initial']}
         elif b.kind == 'delay':
             params = {'SampleTime': p['ts']}
-        elif b.kind == 'pulse_delay':
+        elif b.kind in ('pulse_delay', 'transport_delay'):
             params = {'DelayTime': p['seconds'], 'InitialOutput': 0}
         elif b.kind == 'carrier':
             period = 1 / p['f']

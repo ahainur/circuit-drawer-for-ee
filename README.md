@@ -5,20 +5,20 @@
 Circuit Drawer is a circuit and control-diagram editor for power electronics. Draw by hand, edit a template, or ask the AI Agent to start from a blank canvas, configure parameters, run ngspice and inspect waveforms and operating modes. Editable JSON drawings produce paper-ready CircuiTikZ figures, and linked power circuits and control diagrams can be exported as complete closed-loop simulation models.
 
 <p align="center">
-  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v2.2.0/CircuitDrawer-Setup-2.2.0.exe"><img alt="Download Windows installer — Offline setup v2.2.0" src="https://img.shields.io/badge/Download%20Windows%20Installer-v2.2.0-7CB342?style=for-the-badge&amp;labelColor=151515"></a>
+  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/CircuitDrawer-Setup-3.0.0.exe"><img alt="Download Windows installer — Offline setup v3.0.0" src="https://img.shields.io/badge/Download%20Windows%20Installer-v3.0.0-7CB342?style=for-the-badge&amp;labelColor=151515"></a>
   <br>
-  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v2.2.0/circuit_drawer_for_ee-2.2.0-py3-none-any.whl"><img alt="Download for macOS Apple Silicon — Python wheel v2.2.0" src="https://img.shields.io/badge/Download%20for%20Mac%20%28Apple%20Silicon%29-v2.2.0-168BFF?style=for-the-badge&amp;labelColor=151515"></a>
-  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v2.2.0/circuit_drawer_for_ee-2.2.0-py3-none-any.whl"><img alt="Download for macOS Intel — Python wheel v2.2.0" src="https://img.shields.io/badge/Download%20for%20Mac%20%28Intel%29-v2.2.0-269C91?style=for-the-badge&amp;labelColor=151515"></a>
+  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/circuit_drawer_for_ee-3.0.0-py3-none-any.whl"><img alt="Download for macOS Apple Silicon — Python wheel v3.0.0" src="https://img.shields.io/badge/Download%20for%20Mac%20%28Apple%20Silicon%29-v3.0.0-168BFF?style=for-the-badge&amp;labelColor=151515"></a>
+  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/circuit_drawer_for_ee-3.0.0-py3-none-any.whl"><img alt="Download for macOS Intel — Python wheel v3.0.0" src="https://img.shields.io/badge/Download%20for%20Mac%20%28Intel%29-v3.0.0-269C91?style=for-the-badge&amp;labelColor=151515"></a>
   <br>
-  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v2.2.0/CircuitDrawer-Setup-2.2.0.exe"><img alt="Download for Windows — Offline installer v2.2.0" src="https://img.shields.io/badge/Download%20for%20Windows-v2.2.0-36ADEF?style=for-the-badge&amp;labelColor=151515"></a>
-  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v2.2.0/circuit_drawer_for_ee-2.2.0-py3-none-any.whl"><img alt="Download for Linux — Python wheel v2.2.0" src="https://img.shields.io/badge/Download%20for%20Linux-v2.2.0-E95420?style=for-the-badge&amp;labelColor=151515"></a>
+  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/CircuitDrawer-Setup-3.0.0.exe"><img alt="Download for Windows — Offline installer v3.0.0" src="https://img.shields.io/badge/Download%20for%20Windows-v3.0.0-36ADEF?style=for-the-badge&amp;labelColor=151515"></a>
+  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/circuit_drawer_for_ee-3.0.0-py3-none-any.whl"><img alt="Download for Linux — Python wheel v3.0.0" src="https://img.shields.io/badge/Download%20for%20Linux-v3.0.0-E95420?style=for-the-badge&amp;labelColor=151515"></a>
 </p>
 
 The Windows button downloads the offline installer. The macOS and Linux buttons download the universal Python package (`.whl`, Python 3.10+). macOS and Linux currently have preview support. See the installation steps below.
 
-[Release notes](https://github.com/ahainur/circuit-drawer-for-ee/releases/tag/v2.2.0) / [Trial bundle with examples](https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v2.2.0/circuit-drawer-trial-2.2.0.zip) / [Offline manuals — 简体 / 繁體 / English](https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v2.2.0/circuit-drawer-manuals-2.2.0.zip) / [Source code](https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v2.2.0/circuit-drawer-public-source-2.2.0.zip)
+[Release notes](https://github.com/ahainur/circuit-drawer-for-ee/releases/tag/v3.0.0) / [Trial bundle with examples](https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/circuit-drawer-trial-3.0.0.zip) / [Offline manuals — 简体 / 繁體 / English](https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/circuit-drawer-manuals-3.0.0.zip) / [Source code](https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/circuit-drawer-public-source-3.0.0.zip)
 
-[Start from a blank canvas](#quick-start) · [Link a controller and export a closed loop](#link-a-controller-and-export-a-complete-closed-loop-model) · [Agent and MCP guide](docs/AGENT_MCP.md)
+[Requirement to simulation, figures and paper draft (Chinese)](docs/WORKFLOW.zh-CN.md) · [Start from a blank canvas](#quick-start) · [Link a controller and export a closed loop](#link-a-controller-and-export-a-complete-closed-loop-model) · [Agent and MCP guide](docs/AGENT_MCP.md)
 
 ![Full-bridge LLC converter, IEEE single column](docs/images/manual/example-llc-fullbridge.png)
 
@@ -36,7 +36,7 @@ The Windows button downloads the offline installer. The macOS and Linux buttons 
 
 6、**Modules.** Define a converter cell once, drag it from the library into the canvas, and connect its ports with ordinary wires. Instances can be folded into boxes with IEC symbols. Simulation uses the full circuit, and native exports can represent folded modules as subsystems.
 
-7、**Operating modes and waveforms.** Highlight conducting paths and export mode sheets. Fixed-frequency internal PWM cases support mode identification from ngspice waveforms. Results show sampling windows, output means, ripple and cycle checks. Simulated or measured waveforms can also be arranged alongside t0, t1, ... and the matching mode figures.
+7、**Operating modes and waveforms.** Highlight conducting paths and export mode sheets. Switching converters, in open or closed loop, support mode identification from ngspice waveforms. Results show sampling windows, output means, ripple and cycle checks. Simulated or measured waveforms can also be arranged alongside t0, t1, ... and the matching mode figures.
 
 7a、**Figure studio and personal icons.** Drag symbols, text and callout arrows on the paper preview, or select an object and send it to the figure Agent. Edit a system symbol’s border and fill. Under **System symbols → Images and personal icons**, choose the drawing model for line icons or a dedicated image model for equipment illustrations. Compose algorithm flowcharts, circuits and annotated waveforms on one sheet.
 
@@ -54,7 +54,7 @@ The Windows button downloads the offline installer. The macOS and Linux buttons 
 | --- | --- |
 | ![Two DAB modules folded into boxes](docs/images/manual/example-modules-folded.png) | ![PMSM field-oriented control diagram](docs/images/manual/example-control-foc.png) |
 
-The 2.2 circuit editor shows a Boost converter with its task mode in the Agent prompt library.
+The circuit editor shows a Boost converter with its task mode in the Agent prompt library.
 
 ![Boost circuit and the example simulation option in the Agent prompt library](docs/images/manual/en/editor-agent-2.png)
 
@@ -62,7 +62,7 @@ The 2.2 circuit editor shows a Boost converter with its task mode in the Agent p
 
 ### 64-bit Windows 10 and 11
 
-1、Download `CircuitDrawer-Setup-2.2.0.exe` and run it. Select the installer language and follow the wizard. Installation is per user. [Release downloads](https://github.com/ahainur/circuit-drawer-for-ee/releases)
+1、Download `CircuitDrawer-Setup-3.0.0.exe` and run it. Select the installer language and follow the wizard. Installation is per user. [Release downloads](https://github.com/ahainur/circuit-drawer-for-ee/releases)
 
 2、Choose an installation path containing ASCII characters. Spaces are supported. Drawing files, export folders and Windows user names can contain Chinese characters.
 
@@ -71,7 +71,7 @@ The 2.2 circuit editor shows a Boost converter with its task mode in the Agent p
 4、The installer is unsigned, so Windows may show **Unknown publisher** or **Windows protected your PC**. After checking the download source and SHA256, select **More info → Run anyway** if that option is available. In PowerShell, compare the following result with the installer's entry in the release's `SHA256SUMS.txt`.
 
 ```powershell
-Get-FileHash .\CircuitDrawer-Setup-2.2.0.exe -Algorithm SHA256
+Get-FileHash .\CircuitDrawer-Setup-3.0.0.exe -Algorithm SHA256
 ```
 
 5、Save your drawings and close the launcher and running Circuit Drawer command-line tasks before upgrading or uninstalling. Run a newer installer to upgrade. To uninstall, open Windows **Settings → Apps → Circuit Drawer → Uninstall**. User drawings and settings are retained. Save drawings in your own document folders.
@@ -85,7 +85,7 @@ Download the wheel from the release page, then open a terminal in its download f
 On Windows:
 
 ```powershell
-python -m pip install circuit_drawer_for_ee-2.2.0-py3-none-any.whl
+python -m pip install circuit_drawer_for_ee-3.0.0-py3-none-any.whl
 ```
 
 On macOS or Linux, install it in a virtual environment:
@@ -93,7 +93,7 @@ On macOS or Linux, install it in a virtual environment:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install circuit_drawer_for_ee-2.2.0-py3-none-any.whl
+python -m pip install circuit_drawer_for_ee-3.0.0-py3-none-any.whl
 ```
 
 Keep this environment active when running the commands below. On Debian or Ubuntu, install `python3-venv` if the `venv` module is missing.
@@ -115,7 +115,7 @@ The Python installation can use the following optional components. The Windows i
 | LaTeX (MiKTeX or TeX Live) with `circuitikz` | PDF output and the editor's true preview |
 | Poppler `pdftocairo` | SVG and PNG output |
 | `CJKutf8` LaTeX package | Chinese text in figures |
-| ngspice | Running simulations and getting CSV results |
+| ngspice 47 or newer | Running simulations and getting CSV results. Older builds such as the ngspice 42 in Ubuntu repositories fail on digital control |
 | MATLAB, Simulink and Simscape | Running the builder and generated `.slx`. C Function controllers require a compatible C compiler. PMSM and Clarke/Park blocks also require Simscape Electrical |
 | PLECS Standalone | Opening the exported `.plecs` model |
 | PSIM 2026 and its official Python API | Building and running the exported open-loop PSIM model; [supported models and steps](docs/PSIM_EXPORT.md) |
@@ -127,11 +127,11 @@ Drawing, editing, checking, exporting TeX and exporting simulation models need n
 
 ### Start from a blank canvas
 
-1、Open **Circuit Drawer** and configure the provider, model and API key in the launcher's **API 与仿真设置…** dialog. Choose **新建电路… → 空白电路** and save the drawing in your project folder.
+1、Open **Circuit Drawer**, choose **新建电路… → 空白电路** and save the drawing in your project folder. Manual drawing and local simulation work immediately. To use your existing assistant, choose **连接 Codex / DeepSeek Harness…** in the launcher. The built-in Agent offers model and API key setup inside the editor when needed. [External assistant setup](docs/AGENT_MCP.md)
 
 2、Open **Agent → Prompt library**, choose **Blank canvas** and search for **Boost**. Choose **Drawing only** to keep unspecified component values symbolic, or **Example simulation** to match the circuit connections to an example operating point. Click **Fill requirement (editable)**, edit the task, then click **Start**.
 
-3、For a simulation, adopt the circuit drawing first (If topology cannot be adopted, first troubleshoot the errors in the initial topology and the current candidate graph). The next review shows current values, proposed values and assumptions. Confirm the operating point to run ngspice. **View results** shows output voltage, inductor current and PWM. Save the drawing to keep its parameters. Run files are in `agent-output` beside the drawing. [Agent instructions](docs/AGENT_MCP.md#四内置-agent-的使用)
+3、For a simulation, adopt the circuit drawing first (if it cannot be adopted, first resolve the errors reported for the initial topology and the current candidate). The next review shows current values, proposed values and assumptions. Confirm the operating point to run ngspice. **View results** shows output voltage, inductor current and PWM. Save the drawing to keep its parameters. Run files are in `agent-output` beside the drawing. [Agent instructions](docs/AGENT_MCP.md#四内置-agent-的使用)
 
 4、To try a second load, open **Simulation → SPICE simulation…**. Search for `RL` on the left and change its resistance from 30 Ω to `12`. Search for `S1` and change the switching frequency from 50 kHz to `40k`. Check the operating point and channels at the top, select a new output folder, then run or rerun to compare the waveforms. You can also start directly with the [editable Boost circuit](examples/spice/boost.json).
 
@@ -203,7 +203,7 @@ In the editor, drag parts and wires, watch the status bar for problems, then use
 | Background regions, stacked panels, block arrows, curved and wavy arrows, control blocks | Web editor, **Insert** menu |
 | Step and pulse marks next to sources | Web editor, part properties |
 | Reusable modules, folding, module library | Web editor, **Modules (subsystems)** group of the parts library |
-| Operating-mode figures and fixed-PWM mode identification | Toolbar **Identify modes**, **Modes** tab or Agent, also `circuit-drawer modes` |
+| Operating-mode figures and mode identification from simulation (open loop, or closed loop on a switching model) | Toolbar **Identify modes**, **Modes** tab or Agent, also `circuit-drawer modes` |
 | Place a legend, schematic, equipment symbol or personal image on a waveform (development version) | **Figure studio → Waveform publication → Insert**. Drag to position it, set the plot tint and grids, or turn off **Show border** under **Appearance**. Hover over **?** for help with a setting. [Three-load Boost example](examples/waveforms/boost_paper_insets.json) |
 | Waveforms bound to modes | **Modes and waveforms → Waveforms and modes…**, or `circuit-drawer waveforms` |
 | ngspice simulation | **Simulation → SPICE simulation…**, or `circuit-drawer spice` |
@@ -219,7 +219,7 @@ In the editor, drag parts and wires, watch the status bar for problems, then use
 
 Drawing validation checks connections, geometry and text placement. Simulation and result tools check numerical configuration, solver results and sampling windows. Device ratings, losses, efficiency and ZVS require suitable device models and engineering verification.
 
-Automatic mode identification applies to fixed-frequency internal PWM. The internal mode check and the results page's cycle check can differ because of sampling. Dynamic PWM dead time uses a carrier-threshold approximation, and SPS uses one two-bridge group. See the release notes and manual for the supported conditions. [Supported conditions](RELEASE_NOTES.md#当前适用范围)
+Automatic mode identification applies to open-loop circuits with internal PWM and to closed loops on a switching model. The internal mode check and the results page's cycle check can differ because of sampling. Dynamic PWM dead time uses a carrier-threshold approximation, and SPS uses one two-bridge group. See the release notes and manual for the supported conditions. [Supported conditions](RELEASE_NOTES.md#当前适用范围)
 
 ## Documentation
 

@@ -1,0 +1,3420 @@
+{
+  "modules": {
+    "definitions": {
+      "cllc": {
+        "defaults": {
+          "Cf": {
+            "initial": "48",
+            "value": "1000u"
+          },
+          "Co": {
+            "initial": "46",
+            "value": "470u"
+          },
+          "Crp": {
+            "initial": "0",
+            "value": "200n"
+          },
+          "Crs": {
+            "initial": "0",
+            "value": "200n"
+          },
+          "Lm": {
+            "initial": "0",
+            "series_resistance": ".12",
+            "value": "200u"
+          },
+          "Lrp": {
+            "initial": "0",
+            "series_resistance": ".08",
+            "value": "20u"
+          },
+          "Lrs": {
+            "initial": "0",
+            "series_resistance": ".08",
+            "value": "20u"
+          },
+          "Q1": {
+            "delay": "0.00001",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "100000",
+            "model": "simplified_igbt",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance": 5e-10,
+            "output_capacitance_esr": 2
+          },
+          "Q2": {
+            "delay": "0.000015",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "100000",
+            "model": "simplified_igbt",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance": 5e-10,
+            "output_capacitance_esr": 2
+          },
+          "Q3": {
+            "delay": "0.000015",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "100000",
+            "model": "simplified_igbt",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance": 5e-10,
+            "output_capacitance_esr": 2
+          },
+          "Q4": {
+            "delay": "0.00001",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "100000",
+            "model": "simplified_igbt",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance": 5e-10,
+            "output_capacitance_esr": 2
+          },
+          "Q5": {
+            "delay": "0.000010555555555555555",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "100000",
+            "model": "simplified_igbt",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance": 5e-10,
+            "output_capacitance_esr": 2
+          },
+          "Q6": {
+            "delay": "0.000015555555555555555",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "100000",
+            "model": "simplified_igbt",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance": 5e-10,
+            "output_capacitance_esr": 2
+          },
+          "Q7": {
+            "delay": "0.000015555555555555555",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "100000",
+            "model": "simplified_igbt",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance": 5e-10,
+            "output_capacitance_esr": 2
+          },
+          "Q8": {
+            "delay": "0.000010555555555555555",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "100000",
+            "model": "simplified_igbt",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance": 5e-10,
+            "output_capacitance_esr": 2
+          },
+          "RL": {
+            "value": "48"
+          },
+          "T": {
+            "model": "ideal_transformer",
+            "polarity": "same",
+            "ratio": "1",
+            "reference_resistance": "1T"
+          }
+        },
+        "layout": {
+          "annotations": [],
+          "elements": [
+            {
+              "id": "P",
+              "kind": "port",
+              "pins": {
+                "p": [
+                  0,
+                  3.9
+                ]
+              }
+            },
+            {
+              "id": "N",
+              "kind": "port",
+              "pins": {
+                "p": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "Q1",
+              "kind": "igbt",
+              "label": "$Q_{1}$",
+              "label_pos": "right",
+              "opts": {
+                "diode": true,
+                "label_size": 7,
+                "scale": 0.75
+              },
+              "pins": {
+                "c": [
+                  1,
+                  3.9
+                ],
+                "e": [
+                  1,
+                  2.9
+                ]
+              }
+            },
+            {
+              "id": "Q2",
+              "kind": "igbt",
+              "label": "$Q_{2}$",
+              "label_pos": "right",
+              "opts": {
+                "diode": true,
+                "label_size": 7,
+                "scale": 0.75
+              },
+              "pins": {
+                "c": [
+                  1,
+                  1
+                ],
+                "e": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "Q3",
+              "kind": "igbt",
+              "label": "$Q_{3}$",
+              "label_pos": "right",
+              "opts": {
+                "diode": true,
+                "label_size": 7,
+                "scale": 0.75
+              },
+              "pins": {
+                "c": [
+                  2.35,
+                  3.9
+                ],
+                "e": [
+                  2.35,
+                  2.9
+                ]
+              }
+            },
+            {
+              "id": "Q4",
+              "kind": "igbt",
+              "label": "$Q_{4}$",
+              "label_pos": "right",
+              "opts": {
+                "diode": true,
+                "label_size": 7,
+                "scale": 0.75
+              },
+              "pins": {
+                "c": [
+                  2.35,
+                  1
+                ],
+                "e": [
+                  2.35,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "Crp",
+              "kind": "C",
+              "label": "$C_{rp}$",
+              "opts": {
+                "label_offset": [
+                  0.1,
+                  0
+                ]
+              },
+              "pins": {
+                "a": [
+                  2.75,
+                  2.5
+                ],
+                "b": [
+                  3.7,
+                  2.5
+                ]
+              }
+            },
+            {
+              "id": "Lrp",
+              "kind": "L",
+              "label": "$L_{rp}$",
+              "pins": {
+                "a": [
+                  3.7,
+                  2.5
+                ],
+                "b": [
+                  4.85,
+                  2.5
+                ]
+              }
+            },
+            {
+              "id": "Lm",
+              "kind": "L",
+              "label": "$L_m$",
+              "label_pos": "left",
+              "pins": {
+                "a": [
+                  5.2,
+                  2.5
+                ],
+                "b": [
+                  5.2,
+                  1.2
+                ]
+              }
+            },
+            {
+              "id": "T",
+              "kind": "transformer",
+              "opts": {
+                "ratio": "$n_2:1$"
+              },
+              "pins": {
+                "p1": [
+                  5.95,
+                  2.5
+                ],
+                "p2": [
+                  5.95,
+                  1.2
+                ],
+                "s1": [
+                  6.75,
+                  2.5
+                ],
+                "s2": [
+                  6.75,
+                  1.2
+                ]
+              }
+            },
+            {
+              "id": "Lrs",
+              "kind": "L",
+              "label": "$L_{rs}$",
+              "pins": {
+                "a": [
+                  6.75,
+                  2.5
+                ],
+                "b": [
+                  7.9,
+                  2.5
+                ]
+              }
+            },
+            {
+              "id": "Crs",
+              "kind": "C",
+              "label": "$C_{rs}$",
+              "pins": {
+                "a": [
+                  7.9,
+                  2.5
+                ],
+                "b": [
+                  8.85,
+                  2.5
+                ]
+              }
+            },
+            {
+              "id": "Q5",
+              "kind": "igbt",
+              "label": "$Q_{5}$",
+              "label_pos": "right",
+              "opts": {
+                "diode": true,
+                "label_size": 7,
+                "scale": 0.75
+              },
+              "pins": {
+                "c": [
+                  9.2,
+                  3.9
+                ],
+                "e": [
+                  9.2,
+                  2.9
+                ]
+              }
+            },
+            {
+              "id": "Q6",
+              "kind": "igbt",
+              "label": "$Q_{6}$",
+              "label_pos": "right",
+              "opts": {
+                "diode": true,
+                "label_size": 7,
+                "scale": 0.75
+              },
+              "pins": {
+                "c": [
+                  9.2,
+                  1
+                ],
+                "e": [
+                  9.2,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "Q7",
+              "kind": "igbt",
+              "label": "$Q_{7}$",
+              "label_pos": "right",
+              "opts": {
+                "diode": true,
+                "label_size": 7,
+                "scale": 0.75
+              },
+              "pins": {
+                "c": [
+                  10.55,
+                  3.9
+                ],
+                "e": [
+                  10.55,
+                  2.9
+                ]
+              }
+            },
+            {
+              "id": "Q8",
+              "kind": "igbt",
+              "label": "$Q_{8}$",
+              "label_pos": "right",
+              "opts": {
+                "diode": true,
+                "label_size": 7,
+                "scale": 0.75
+              },
+              "pins": {
+                "c": [
+                  10.55,
+                  1
+                ],
+                "e": [
+                  10.55,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "OP",
+              "kind": "port",
+              "pins": {
+                "p": [
+                  12.1,
+                  3.9
+                ]
+              }
+            },
+            {
+              "id": "ON",
+              "kind": "port",
+              "pins": {
+                "p": [
+                  12.1,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "Cf",
+              "kind": "C",
+              "label": "$C_f$",
+              "label_pos": "left",
+              "pins": {
+                "a": [
+                  0.38,
+                  3.9
+                ],
+                "b": [
+                  0.38,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "Co",
+              "kind": "C",
+              "label": "$C_o$",
+              "label_pos": "left",
+              "pins": {
+                "a": [
+                  11.65,
+                  3.9
+                ],
+                "b": [
+                  11.65,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "RL",
+              "kind": "R",
+              "label": "$R_L$",
+              "label_pos": "right",
+              "pins": {
+                "a": [
+                  13.6,
+                  3.9
+                ],
+                "b": [
+                  13.6,
+                  0
+                ]
+              }
+            }
+          ],
+          "hops": [
+            [
+              2.35,
+              2.5
+            ],
+            [
+              9.2,
+              1.2
+            ]
+          ],
+          "name": "CLLC",
+          "netlist": {
+            "Cf.a": "DCP",
+            "Cf.b": "DCN",
+            "Co.a": "OP",
+            "Co.b": "ON",
+            "Crp.a": "NA",
+            "Crp.b": "PX",
+            "Crs.a": "SY",
+            "Crs.b": "ND",
+            "Lm.a": "NP",
+            "Lm.b": "NB",
+            "Lrp.a": "PX",
+            "Lrp.b": "NP",
+            "Lrs.a": "SX",
+            "Lrs.b": "SY",
+            "N.p": "DCN",
+            "ON.p": "ON",
+            "OP.p": "OP",
+            "P.p": "DCP",
+            "Q1.c": "DCP",
+            "Q1.e": "NA",
+            "Q2.c": "NA",
+            "Q2.e": "DCN",
+            "Q3.c": "DCP",
+            "Q3.e": "NB",
+            "Q4.c": "NB",
+            "Q4.e": "DCN",
+            "Q5.c": "OP",
+            "Q5.e": "ND",
+            "Q6.c": "ND",
+            "Q6.e": "ON",
+            "Q7.c": "OP",
+            "Q7.e": "NC",
+            "Q8.c": "NC",
+            "Q8.e": "ON",
+            "RL.a": "OP",
+            "RL.b": "ON",
+            "T.p1": "NP",
+            "T.p2": "NB",
+            "T.s1": "SX",
+            "T.s2": "NC"
+          },
+          "wires": [
+            [
+              [
+                0,
+                3.9
+              ],
+              [
+                2.35,
+                3.9
+              ]
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              [
+                2.35,
+                0
+              ]
+            ],
+            [
+              [
+                1,
+                2.9
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            [
+              [
+                2.35,
+                2.9
+              ],
+              [
+                2.35,
+                1
+              ]
+            ],
+            [
+              [
+                1,
+                2.5
+              ],
+              [
+                2.75,
+                2.5
+              ]
+            ],
+            [
+              [
+                4.85,
+                2.5
+              ],
+              [
+                5.95,
+                2.5
+              ]
+            ],
+            [
+              [
+                5.95,
+                1.2
+              ],
+              [
+                2.35,
+                1.2
+              ]
+            ],
+            [
+              [
+                8.85,
+                2.5
+              ],
+              [
+                9.2,
+                2.5
+              ]
+            ],
+            [
+              [
+                6.75,
+                1.2
+              ],
+              [
+                10.55,
+                1.2
+              ]
+            ],
+            [
+              [
+                9.2,
+                2.9
+              ],
+              [
+                9.2,
+                1
+              ]
+            ],
+            [
+              [
+                10.55,
+                2.9
+              ],
+              [
+                10.55,
+                1
+              ]
+            ],
+            [
+              [
+                9.2,
+                3.9
+              ],
+              [
+                12.1,
+                3.9
+              ]
+            ],
+            [
+              [
+                9.2,
+                0
+              ],
+              [
+                12.1,
+                0
+              ]
+            ],
+            [
+              [
+                12.1,
+                3.9
+              ],
+              [
+                13.6,
+                3.9
+              ]
+            ],
+            [
+              [
+                12.1,
+                0
+              ],
+              [
+                13.6,
+                0
+              ]
+            ]
+          ]
+        },
+        "port_layout": {
+          "N": {
+            "order": 1,
+            "side": "left"
+          },
+          "ON": {
+            "order": 3,
+            "side": "right"
+          },
+          "OP": {
+            "order": 2,
+            "side": "right"
+          },
+          "P": {
+            "order": 0,
+            "side": "left"
+          }
+        },
+        "ports": {
+          "N": "N.p",
+          "ON": "ON.p",
+          "OP": "OP.p",
+          "P": "P.p"
+        },
+        "symbol": "dcdc",
+        "title": "CLLC"
+      },
+      "dc_test_supply": {
+        "defaults": {
+          "Vdc": {
+            "dc": "48",
+            "series_resistance": "0.3"
+          }
+        },
+        "layout": {
+          "elements": [
+            {
+              "id": "Vdc",
+              "kind": "V",
+              "pins": {
+                "a": [
+                  0,
+                  0
+                ],
+                "b": [
+                  0,
+                  2
+                ]
+              }
+            },
+            {
+              "id": "Pdc",
+              "kind": "port",
+              "pins": {
+                "p": [
+                  2,
+                  2
+                ]
+              }
+            },
+            {
+              "id": "Ndc",
+              "kind": "port",
+              "pins": {
+                "p": [
+                  2,
+                  0
+                ]
+              }
+            }
+          ],
+          "netlist": {
+            "Ndc.p": "neg",
+            "Pdc.p": "pos",
+            "Vdc.a": "neg",
+            "Vdc.b": "pos"
+          },
+          "wires": [
+            [
+              [
+                0,
+                2
+              ],
+              [
+                2,
+                2
+              ]
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              [
+                2,
+                0
+              ]
+            ]
+          ]
+        },
+        "ports": {
+          "N": "Ndc.p",
+          "P": "Pdc.p"
+        },
+        "title": "LV dc test source"
+      },
+      "phase": {
+        "defaults": {
+          "Cr1": {
+            "initial": "0",
+            "value": "680n"
+          },
+          "Cx": {
+            "initial": "46",
+            "value": "220u"
+          },
+          "Lg": {
+            "initial": "0",
+            "series_resistance": "0.15",
+            "value": "1.5m"
+          },
+          "Lr1": {
+            "initial": "0",
+            "series_resistance": ".12",
+            "value": "60u"
+          },
+          "Qx1": {
+            "delay": "0.00004177777777777778",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "25000",
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Qx2": {
+            "delay": "0.00006177777777777779",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "25000",
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Qx3": {
+            "delay": "0.00006177777777777779",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "25000",
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Qx4": {
+            "delay": "0.00004177777777777778",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "25000",
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Sf1": {
+            "delay": "0.00004",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "25000",
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Sf2": {
+            "delay": "0.00006",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "25000",
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "T1": {
+            "magnetizing_inductance": "1m",
+            "model": "ideal_transformer",
+            "polarity": "same",
+            "ratio": "1",
+            "reference_resistance": "1G"
+          },
+          "Vx": {
+            "dc": "0",
+            "series_resistance": "0.3",
+            "wave": {
+              "amplitude": "30",
+              "delay": "0",
+              "frequency": "50",
+              "kind": "sine",
+              "offset": "0",
+              "phase": "0"
+            }
+          }
+        },
+        "layout": {
+          "annotations": [],
+          "elements": [
+            {
+              "id": "Vx",
+              "kind": "vac",
+              "label": "$v_x$",
+              "pins": {
+                "a": [
+                  -0.6,
+                  7.2
+                ],
+                "b": [
+                  -0.6,
+                  8.4
+                ]
+              }
+            },
+            {
+              "id": "O",
+              "kind": "port",
+              "label": "$O$",
+              "opts": {
+                "color": "red"
+              },
+              "pins": {
+                "p": [
+                  -0.6,
+                  6.5
+                ]
+              }
+            },
+            {
+              "id": "Lg",
+              "kind": "L",
+              "label": "$L_g$",
+              "pins": {
+                "a": [
+                  -0.2,
+                  15
+                ],
+                "b": [
+                  1.2,
+                  15
+                ]
+              }
+            },
+            {
+              "id": "X",
+              "kind": "port",
+              "opts": {
+                "bare": true
+              },
+              "pins": {
+                "p": [
+                  1.5,
+                  12.4
+                ]
+              }
+            },
+            {
+              "id": "Lr1",
+              "kind": "L",
+              "label": "$L_{r1}$",
+              "opts": {
+                "current": "$i_{px1}$"
+              },
+              "pins": {
+                "a": [
+                  6.4,
+                  15
+                ],
+                "b": [
+                  7.8,
+                  15
+                ]
+              }
+            },
+            {
+              "id": "T1",
+              "kind": "transformer",
+              "opts": {
+                "ratio": "$n_1:1$",
+                "scale": 0.8
+              },
+              "pins": {
+                "p1": [
+                  8.5,
+                  15
+                ],
+                "p2": [
+                  8.5,
+                  13.8
+                ],
+                "s1": [
+                  9.3,
+                  15
+                ],
+                "s2": [
+                  9.3,
+                  13.8
+                ]
+              }
+            },
+            {
+              "id": "Cr1",
+              "kind": "C",
+              "label": "$C_{r1}$",
+              "pins": {
+                "a": [
+                  8.5,
+                  13
+                ],
+                "b": [
+                  8.5,
+                  12
+                ]
+              }
+            },
+            {
+              "id": "Qx1",
+              "kind": "igbt",
+              "label": "$Q_{x1}$",
+              "opts": {
+                "label_size": 7,
+                "scale": 0.8
+              },
+              "pins": {
+                "c": [
+                  12,
+                  16
+                ],
+                "e": [
+                  12,
+                  15
+                ]
+              }
+            },
+            {
+              "id": "Qx2",
+              "kind": "igbt",
+              "label": "$Q_{x2}$",
+              "opts": {
+                "label_size": 7,
+                "scale": 0.8
+              },
+              "pins": {
+                "c": [
+                  12,
+                  13.4
+                ],
+                "e": [
+                  12,
+                  12.4
+                ]
+              }
+            },
+            {
+              "id": "Qx3",
+              "kind": "igbt",
+              "label": "$Q_{x3}$",
+              "opts": {
+                "label_size": 7,
+                "scale": 0.8
+              },
+              "pins": {
+                "c": [
+                  14,
+                  16
+                ],
+                "e": [
+                  14,
+                  15
+                ]
+              }
+            },
+            {
+              "id": "Qx4",
+              "kind": "igbt",
+              "label": "$Q_{x4}$",
+              "opts": {
+                "label_size": 7,
+                "scale": 0.8
+              },
+              "pins": {
+                "c": [
+                  14,
+                  13.4
+                ],
+                "e": [
+                  14,
+                  12.4
+                ]
+              }
+            },
+            {
+              "id": "Cx",
+              "kind": "C",
+              "label": "$C_x$",
+              "pins": {
+                "a": [
+                  15.5,
+                  16
+                ],
+                "b": [
+                  15.5,
+                  12.4
+                ]
+              }
+            },
+            {
+              "id": "LVp",
+              "kind": "port",
+              "opts": {
+                "bare": true
+              },
+              "pins": {
+                "p": [
+                  19.8,
+                  9
+                ]
+              }
+            },
+            {
+              "id": "LVn",
+              "kind": "port",
+              "opts": {
+                "bare": true
+              },
+              "pins": {
+                "p": [
+                  21.1,
+                  8
+                ]
+              }
+            },
+            {
+              "id": "Sf1",
+              "kind": "igbt",
+              "label": "$S_{f1}$",
+              "opts": {
+                "scale": 0.8
+              },
+              "pins": {
+                "c": [
+                  3.4,
+                  0
+                ],
+                "e": [
+                  3.4,
+                  -1
+                ]
+              }
+            },
+            {
+              "id": "Sf2",
+              "kind": "igbt",
+              "label": "$S_{f2}$",
+              "opts": {
+                "scale": 0.8
+              },
+              "pins": {
+                "c": [
+                  3.4,
+                  -2
+                ],
+                "e": [
+                  3.4,
+                  -3
+                ]
+              }
+            },
+            {
+              "id": "Fx",
+              "kind": "port",
+              "opts": {
+                "bare": true
+              },
+              "pins": {
+                "p": [
+                  2.2,
+                  -1.5
+                ]
+              }
+            },
+            {
+              "id": "CFp",
+              "kind": "port",
+              "opts": {
+                "bare": true
+              },
+              "pins": {
+                "p": [
+                  6.5,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "CFn",
+              "kind": "port",
+              "opts": {
+                "bare": true
+              },
+              "pins": {
+                "p": [
+                  6.5,
+                  -3
+                ]
+              }
+            }
+          ],
+          "hops": [
+            [
+              12,
+              13.8
+            ],
+            [
+              19.8,
+              12.4
+            ]
+          ],
+          "name": "Phase cell",
+          "netlist": {
+            "CFn.p": "CFN",
+            "CFp.p": "CFP",
+            "Cr1.a": "R2",
+            "Cr1.b": "CFN",
+            "Cx.a": "LP",
+            "Cx.b": "LN",
+            "Fx.p": "FX",
+            "LVn.p": "LN",
+            "LVp.p": "LP",
+            "Lg.a": "G1",
+            "Lg.b": "X",
+            "Lr1.a": "X",
+            "Lr1.b": "R1",
+            "O.p": "O",
+            "Qx1.c": "LP",
+            "Qx1.e": "HA",
+            "Qx2.c": "HA",
+            "Qx2.e": "LN",
+            "Qx3.c": "LP",
+            "Qx3.e": "HB",
+            "Qx4.c": "HB",
+            "Qx4.e": "LN",
+            "Sf1.c": "CFP",
+            "Sf1.e": "FX",
+            "Sf2.c": "FX",
+            "Sf2.e": "CFN",
+            "T1.p1": "R1",
+            "T1.p2": "R2",
+            "T1.s1": "HA",
+            "T1.s2": "HB",
+            "Vx.a": "O",
+            "Vx.b": "G1",
+            "X.p": "X"
+          },
+          "wires": [
+            [
+              [
+                -0.6,
+                6.5
+              ],
+              [
+                -0.6,
+                7.2
+              ]
+            ],
+            [
+              [
+                -0.6,
+                8.4
+              ],
+              [
+                -0.6,
+                15
+              ],
+              [
+                -0.2,
+                15
+              ]
+            ],
+            [
+              [
+                1.2,
+                15
+              ],
+              [
+                6.4,
+                15
+              ]
+            ],
+            [
+              [
+                1.5,
+                15
+              ],
+              [
+                1.5,
+                12.4
+              ]
+            ],
+            [
+              [
+                7.8,
+                15
+              ],
+              [
+                8.5,
+                15
+              ]
+            ],
+            [
+              [
+                8.5,
+                13.8
+              ],
+              [
+                8.5,
+                13
+              ]
+            ],
+            [
+              [
+                8.5,
+                12
+              ],
+              [
+                8.5,
+                0.8
+              ],
+              [
+                7.3,
+                0.8
+              ],
+              [
+                7.3,
+                -3
+              ],
+              [
+                6.5,
+                -3
+              ]
+            ],
+            [
+              [
+                9.3,
+                15
+              ],
+              [
+                12,
+                15
+              ]
+            ],
+            [
+              [
+                9.3,
+                13.8
+              ],
+              [
+                14,
+                13.8
+              ]
+            ],
+            [
+              [
+                12,
+                15
+              ],
+              [
+                12,
+                13.4
+              ]
+            ],
+            [
+              [
+                14,
+                15
+              ],
+              [
+                14,
+                13.4
+              ]
+            ],
+            [
+              [
+                12,
+                16
+              ],
+              [
+                19.8,
+                16
+              ],
+              [
+                19.8,
+                9
+              ]
+            ],
+            [
+              [
+                12,
+                12.4
+              ],
+              [
+                21.1,
+                12.4
+              ],
+              [
+                21.1,
+                8
+              ]
+            ],
+            [
+              [
+                3.4,
+                -1
+              ],
+              [
+                3.4,
+                -2
+              ]
+            ],
+            [
+              [
+                2.2,
+                -1.5
+              ],
+              [
+                3.4,
+                -1.5
+              ]
+            ],
+            [
+              [
+                3.4,
+                0
+              ],
+              [
+                6.5,
+                0
+              ]
+            ],
+            [
+              [
+                3.4,
+                -3
+              ],
+              [
+                6.5,
+                -3
+              ]
+            ]
+          ]
+        },
+        "ports": {
+          "F": "Fx.p",
+          "N": "CFn.p",
+          "O": "O.p",
+          "ON": "LVn.p",
+          "OP": "LVp.p",
+          "P": "CFp.p",
+          "X": "X.p"
+        },
+        "title": "Phase"
+      },
+      "sm": {
+        "defaults": {
+          "Csm": {
+            "initial": "16",
+            "value": "470u"
+          },
+          "Si1": {
+            "delay": "0.00004",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "25000",
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si2": {
+            "delay": "0.00006",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "25000",
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si3": {
+            "delay": "0.00006",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "25000",
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si4": {
+            "delay": "0.00004",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": "25000",
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          }
+        },
+        "layout": {
+          "annotations": [],
+          "elements": [
+            {
+              "id": "Si1",
+              "kind": "igbt",
+              "label": "$S_{i1}$",
+              "label_pos": "right",
+              "opts": {
+                "label_size": 7,
+                "scale": 0.8
+              },
+              "pins": {
+                "c": [
+                  1.2,
+                  3.8
+                ],
+                "e": [
+                  1.2,
+                  2.8
+                ]
+              }
+            },
+            {
+              "id": "Si2",
+              "kind": "igbt",
+              "label": "$S_{i2}$",
+              "label_pos": "right",
+              "opts": {
+                "label_size": 7,
+                "scale": 0.8
+              },
+              "pins": {
+                "c": [
+                  1.2,
+                  1
+                ],
+                "e": [
+                  1.2,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "Si3",
+              "kind": "igbt",
+              "label": "$S_{i3}$",
+              "label_pos": "right",
+              "opts": {
+                "label_size": 7,
+                "scale": 0.8
+              },
+              "pins": {
+                "c": [
+                  2.8,
+                  3.8
+                ],
+                "e": [
+                  2.8,
+                  2.8
+                ]
+              }
+            },
+            {
+              "id": "Si4",
+              "kind": "igbt",
+              "label": "$S_{i4}$",
+              "label_pos": "right",
+              "opts": {
+                "label_size": 7,
+                "scale": 0.8
+              },
+              "pins": {
+                "c": [
+                  2.8,
+                  1
+                ],
+                "e": [
+                  2.8,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "Csm",
+              "kind": "C",
+              "label": "$C_\\mathrm{SM}$",
+              "label_pos": "right",
+              "opts": {
+                "label_size": 7,
+                "scale": 0.8
+              },
+              "pins": {
+                "a": [
+                  3.8,
+                  2.4
+                ],
+                "b": [
+                  3.8,
+                  1.4
+                ]
+              }
+            },
+            {
+              "id": "SMa",
+              "kind": "port",
+              "label": "$A$",
+              "label_pos": "above",
+              "opts": {
+                "label_offset": [
+                  0.35,
+                  0.12
+                ],
+                "label_size": 7,
+                "scale": 0.8
+              },
+              "pins": {
+                "p": [
+                  0.3,
+                  2.2
+                ]
+              }
+            },
+            {
+              "id": "SMb",
+              "kind": "port",
+              "label": "$B$",
+              "label_pos": "below",
+              "opts": {
+                "label_offset": [
+                  0.35,
+                  -0.12
+                ],
+                "label_size": 7,
+                "scale": 0.8
+              },
+              "pins": {
+                "p": [
+                  0.3,
+                  1.4
+                ]
+              }
+            }
+          ],
+          "hops": [
+            [
+              1.2,
+              1.8
+            ]
+          ],
+          "name": "sm_full_bridge",
+          "netlist": {
+            "Csm.a": "smP",
+            "Csm.b": "smN",
+            "SMa.p": "smA",
+            "SMb.p": "smB",
+            "Si1.c": "smP",
+            "Si1.e": "smA",
+            "Si2.c": "smA",
+            "Si2.e": "smN",
+            "Si3.c": "smP",
+            "Si3.e": "smB",
+            "Si4.c": "smB",
+            "Si4.e": "smN"
+          },
+          "regions": [
+            {
+              "border": "none",
+              "fill": "green",
+              "from": [
+                0,
+                -0.25
+              ],
+              "id": "cell",
+              "to": [
+                4.7,
+                4.05
+              ]
+            }
+          ],
+          "wires": [
+            [
+              [
+                1.2,
+                3.8
+              ],
+              [
+                3.8,
+                3.8
+              ]
+            ],
+            [
+              [
+                1.2,
+                0
+              ],
+              [
+                3.8,
+                0
+              ]
+            ],
+            [
+              [
+                1.2,
+                2.8
+              ],
+              [
+                1.2,
+                1
+              ]
+            ],
+            [
+              [
+                2.8,
+                2.8
+              ],
+              [
+                2.8,
+                1
+              ]
+            ],
+            [
+              [
+                3.8,
+                3.8
+              ],
+              [
+                3.8,
+                2.4
+              ]
+            ],
+            [
+              [
+                3.8,
+                1.4
+              ],
+              [
+                3.8,
+                0
+              ]
+            ],
+            [
+              [
+                0.3,
+                2.2
+              ],
+              [
+                1.2,
+                2.2
+              ]
+            ],
+            [
+              [
+                0.3,
+                1.4
+              ],
+              [
+                0.7,
+                1.4
+              ],
+              [
+                0.7,
+                1.8
+              ],
+              [
+                2.8,
+                1.8
+              ]
+            ]
+          ]
+        },
+        "port_layout": {
+          "A": {
+            "order": 0,
+            "side": "left"
+          },
+          "B": {
+            "order": 1,
+            "side": "left"
+          }
+        },
+        "ports": {
+          "A": "SMa.p",
+          "B": "SMb.p"
+        },
+        "symbol": "acdc",
+        "title": "SM"
+      }
+    },
+    "instances": [
+      {
+        "bindings": {
+          "F": "AF",
+          "N": "CFN",
+          "O": "O",
+          "ON": "LN",
+          "OP": "LP",
+          "P": "CFP",
+          "X": "AX"
+        },
+        "definition": "phase",
+        "display": "expanded",
+        "id": "A",
+        "overrides": {
+          "Vx": {
+            "dc": "0",
+            "series_resistance": "0.3",
+            "wave": {
+              "amplitude": "30",
+              "delay": "0",
+              "frequency": "50",
+              "kind": "sine",
+              "offset": "0",
+              "phase": "0"
+            }
+          },
+          "Sf1": {
+            "delay": 2.5200000000000003e-05,
+            "frequency": 40000.0
+          },
+          "Qx1": {
+            "delay": 2.8116666666666668e-05,
+            "frequency": 40000.0
+          },
+          "Qx3": {
+            "delay": 3.2283333333333337e-05,
+            "frequency": 40000.0
+          },
+          "Sf2": {
+            "frequency": 40000.0
+          },
+          "Qx2": {
+            "frequency": 40000.0
+          },
+          "Qx4": {
+            "frequency": 40000.0
+          }
+        }
+      },
+      {
+        "bindings": {
+          "A": "AX",
+          "B": "AS1"
+        },
+        "definition": "sm",
+        "display": "expanded",
+        "id": "ASM1",
+        "overrides": {
+          "Si1": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si2": {
+            "delay": "0.00006",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si3": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si4": {
+            "delay": "0.00006177777777777779",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Csm": {
+            "initial": 14.4
+          }
+        }
+      },
+      {
+        "bindings": {
+          "A": "AS1",
+          "B": "AS2"
+        },
+        "definition": "sm",
+        "display": "expanded",
+        "id": "ASM2",
+        "overrides": {
+          "Si1": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si2": {
+            "delay": "0.0000638888888888889",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si3": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si4": {
+            "delay": "0.00006566666666666666",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Csm": {
+            "initial": 16.0
+          }
+        }
+      },
+      {
+        "bindings": {
+          "A": "AS2",
+          "B": "AF"
+        },
+        "definition": "sm",
+        "display": "expanded",
+        "id": "ASM3",
+        "overrides": {
+          "Si1": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si2": {
+            "delay": "0.00006777777777777778",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si3": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si4": {
+            "delay": "0.00006955555555555556",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Csm": {
+            "initial": 17.6
+          }
+        }
+      },
+      {
+        "bindings": {
+          "F": "BF",
+          "N": "CFN",
+          "O": "O",
+          "ON": "LN",
+          "OP": "LP",
+          "P": "CFP",
+          "X": "BX"
+        },
+        "definition": "phase",
+        "display": "expanded",
+        "id": "B",
+        "overrides": {
+          "Vx": {
+            "dc": "0",
+            "series_resistance": "0.3",
+            "wave": {
+              "amplitude": "30",
+              "delay": "0",
+              "frequency": "50",
+              "kind": "sine",
+              "offset": "0",
+              "phase": "-120"
+            }
+          },
+          "Sf1": {
+            "delay": 2.5200000000000003e-05,
+            "frequency": 40000.0
+          },
+          "Qx1": {
+            "delay": 2.8116666666666668e-05,
+            "frequency": 40000.0
+          },
+          "Qx3": {
+            "delay": 3.2283333333333337e-05,
+            "frequency": 40000.0
+          },
+          "Sf2": {
+            "frequency": 40000.0
+          },
+          "Qx2": {
+            "frequency": 40000.0
+          },
+          "Qx4": {
+            "frequency": 40000.0
+          }
+        }
+      },
+      {
+        "bindings": {
+          "A": "BX",
+          "B": "BS1"
+        },
+        "definition": "sm",
+        "display": "expanded",
+        "id": "BSM1",
+        "overrides": {
+          "Si1": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si2": {
+            "delay": "0.00006",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si3": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si4": {
+            "delay": "0.00006177777777777779",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Csm": {
+            "initial": 16.4
+          }
+        }
+      },
+      {
+        "bindings": {
+          "A": "BS1",
+          "B": "BS2"
+        },
+        "definition": "sm",
+        "display": "expanded",
+        "id": "BSM2",
+        "overrides": {
+          "Si1": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si2": {
+            "delay": "0.0000638888888888889",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si3": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si4": {
+            "delay": "0.00006566666666666666",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Csm": {
+            "initial": 17.6
+          }
+        }
+      },
+      {
+        "bindings": {
+          "A": "BS2",
+          "B": "BF"
+        },
+        "definition": "sm",
+        "display": "expanded",
+        "id": "BSM3",
+        "overrides": {
+          "Si1": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si2": {
+            "delay": "0.00006777777777777778",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si3": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si4": {
+            "delay": "0.00006955555555555556",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Csm": {
+            "initial": 14.8
+          }
+        }
+      },
+      {
+        "bindings": {
+          "F": "CF",
+          "N": "CFN",
+          "O": "O",
+          "ON": "LN",
+          "OP": "LP",
+          "P": "CFP",
+          "X": "CX"
+        },
+        "definition": "phase",
+        "display": "expanded",
+        "id": "C",
+        "overrides": {
+          "Vx": {
+            "dc": "0",
+            "series_resistance": "0.3",
+            "wave": {
+              "amplitude": "30",
+              "delay": "0",
+              "frequency": "50",
+              "kind": "sine",
+              "offset": "0",
+              "phase": "120"
+            }
+          },
+          "Sf1": {
+            "delay": 2.5200000000000003e-05,
+            "frequency": 40000.0
+          },
+          "Qx1": {
+            "delay": 2.8116666666666668e-05,
+            "frequency": 40000.0
+          },
+          "Qx3": {
+            "delay": 3.2283333333333337e-05,
+            "frequency": 40000.0
+          },
+          "Sf2": {
+            "frequency": 40000.0
+          },
+          "Qx2": {
+            "frequency": 40000.0
+          },
+          "Qx4": {
+            "frequency": 40000.0
+          }
+        }
+      },
+      {
+        "bindings": {
+          "A": "CX",
+          "B": "CS1"
+        },
+        "definition": "sm",
+        "display": "expanded",
+        "id": "CSM1",
+        "overrides": {
+          "Si1": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si2": {
+            "delay": "0.00006",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si3": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si4": {
+            "delay": "0.00006177777777777779",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Csm": {
+            "initial": 17.2
+          }
+        }
+      },
+      {
+        "bindings": {
+          "A": "CS1",
+          "B": "CS2"
+        },
+        "definition": "sm",
+        "display": "expanded",
+        "id": "CSM2",
+        "overrides": {
+          "Si1": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si2": {
+            "delay": "0.0000638888888888889",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si3": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si4": {
+            "delay": "0.00006566666666666666",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Csm": {
+            "initial": 14.4
+          }
+        }
+      },
+      {
+        "bindings": {
+          "A": "CS2",
+          "B": "CF"
+        },
+        "definition": "sm",
+        "display": "expanded",
+        "id": "CSM3",
+        "overrides": {
+          "Si1": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si2": {
+            "delay": "0.00006777777777777778",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si3": {
+            "delay": 2.5200000000000003e-05,
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Si4": {
+            "delay": "0.00006955555555555556",
+            "diode_rs": "0.025",
+            "duty": "0.485",
+            "fall": 8e-08,
+            "frequency": 40000.0,
+            "model": "simplified_igbt",
+            "output_capacitance": "500p",
+            "rise": 8e-08,
+            "roff": "1G",
+            "ron": "0.025",
+            "snubber_capacitance": "220p",
+            "snubber_resistance": "33",
+            "vce0": "0.45",
+            "output_capacitance_esr": 2
+          },
+          "Csm": {
+            "initial": 16.0
+          }
+        }
+      },
+      {
+        "bindings": {
+          "N": "CFN",
+          "ON": "LN",
+          "OP": "LP",
+          "P": "CFP"
+        },
+        "definition": "cllc",
+        "display": "expanded",
+        "id": "IDC",
+        "overrides": {
+          "Q1": {
+            "delay": 2.097e-05
+          },
+          "Q2": {
+            "delay": 2.097e-05
+          },
+          "Q3": {
+            "delay": 2.597e-05
+          },
+          "Q4": {
+            "delay": 2.597e-05
+          },
+          "Q5": {
+            "delay": 2.1914444444444444e-05
+          },
+          "Q6": {
+            "delay": 2.1914444444444444e-05
+          },
+          "Q7": {
+            "delay": 2.6914444444444443e-05
+          },
+          "Q8": {
+            "delay": 2.6914444444444443e-05
+          }
+        }
+      },
+      {
+        "bindings": {
+          "N": "LN",
+          "P": "LP"
+        },
+        "definition": "dc_test_supply",
+        "display": "expanded",
+        "id": "Bench"
+      }
+    ],
+    "version": 1
+  },
+  "name": "SST_forward",
+  "simulation": {
+    "components": {},
+    "ground": "IDC/Cf.b",
+    "probes": [
+      {
+        "kind": "voltage",
+        "name": "vcf",
+        "positive": "IDC/Cf.a",
+        "negative": "IDC/Cf.b"
+      },
+      {
+        "kind": "voltage",
+        "name": "vbus",
+        "positive": "IDC/Co.a",
+        "negative": "IDC/Co.b"
+      },
+      {
+        "kind": "current",
+        "name": "idc",
+        "element": "Bench/Vdc"
+      },
+      {
+        "kind": "current",
+        "name": "icllc",
+        "element": "IDC/Lrp"
+      },
+      {
+        "kind": "voltage",
+        "name": "vgA",
+        "positive": "A/Vx.b",
+        "negative": "A/Vx.a"
+      },
+      {
+        "kind": "current",
+        "name": "igA",
+        "element": "A/Lg"
+      },
+      {
+        "kind": "current",
+        "name": "irA",
+        "element": "A/Lr1"
+      },
+      {
+        "kind": "current",
+        "name": "isA",
+        "element": "A/Vx"
+      },
+      {
+        "kind": "voltage",
+        "name": "vA1",
+        "positive": "ASM1/Csm.a",
+        "negative": "ASM1/Csm.b"
+      },
+      {
+        "kind": "voltage",
+        "name": "vA2",
+        "positive": "ASM2/Csm.a",
+        "negative": "ASM2/Csm.b"
+      },
+      {
+        "kind": "voltage",
+        "name": "vA3",
+        "positive": "ASM3/Csm.a",
+        "negative": "ASM3/Csm.b"
+      },
+      {
+        "kind": "voltage",
+        "name": "vgB",
+        "positive": "B/Vx.b",
+        "negative": "B/Vx.a"
+      },
+      {
+        "kind": "current",
+        "name": "igB",
+        "element": "B/Lg"
+      },
+      {
+        "kind": "current",
+        "name": "irB",
+        "element": "B/Lr1"
+      },
+      {
+        "kind": "current",
+        "name": "isB",
+        "element": "B/Vx"
+      },
+      {
+        "kind": "voltage",
+        "name": "vB1",
+        "positive": "BSM1/Csm.a",
+        "negative": "BSM1/Csm.b"
+      },
+      {
+        "kind": "voltage",
+        "name": "vB2",
+        "positive": "BSM2/Csm.a",
+        "negative": "BSM2/Csm.b"
+      },
+      {
+        "kind": "voltage",
+        "name": "vB3",
+        "positive": "BSM3/Csm.a",
+        "negative": "BSM3/Csm.b"
+      },
+      {
+        "kind": "voltage",
+        "name": "vgC",
+        "positive": "C/Vx.b",
+        "negative": "C/Vx.a"
+      },
+      {
+        "kind": "current",
+        "name": "igC",
+        "element": "C/Lg"
+      },
+      {
+        "kind": "current",
+        "name": "irC",
+        "element": "C/Lr1"
+      },
+      {
+        "kind": "current",
+        "name": "isC",
+        "element": "C/Vx"
+      },
+      {
+        "kind": "voltage",
+        "name": "vC1",
+        "positive": "CSM1/Csm.a",
+        "negative": "CSM1/Csm.b"
+      },
+      {
+        "kind": "voltage",
+        "name": "vC2",
+        "positive": "CSM2/Csm.a",
+        "negative": "CSM2/Csm.b"
+      },
+      {
+        "kind": "voltage",
+        "name": "vC3",
+        "positive": "CSM3/Csm.a",
+        "negative": "CSM3/Csm.b"
+      },
+      {
+        "kind": "current",
+        "name": "ip1",
+        "element": "IDC/Q1"
+      },
+      {
+        "kind": "current",
+        "name": "ip3",
+        "element": "IDC/Q3"
+      },
+      {
+        "kind": "current",
+        "name": "itA",
+        "element": "A/T1",
+        "winding": "secondary"
+      },
+      {
+        "kind": "current",
+        "name": "itB",
+        "element": "B/T1",
+        "winding": "secondary"
+      },
+      {
+        "kind": "current",
+        "name": "itC",
+        "element": "C/T1",
+        "winding": "secondary"
+      },
+      {
+        "kind": "voltage",
+        "name": "vtA",
+        "positive": "A/T1.p1",
+        "negative": "A/T1.p2"
+      }
+    ],
+    "transient": {
+      "max_step": "200n",
+      "node_capacitance": "200p",
+      "step": "200n",
+      "stop": "80m",
+      "gear_reltol": 0.003,
+      "current_tolerance": 1e-06,
+      "voltage_tolerance": 0.0001
+    },
+    "version": 1
+  },
+  "closed_loop": {
+    "control": "grid-energy.control.json",
+    "inputs": {
+      "in_pref": {
+        "value": 80.0,
+        "ramp": 0.002
+      },
+      "in_dcf": {
+        "probe": "vcf",
+        "filter": 6e-06
+      },
+      "in_va": {
+        "probe": "vgA",
+        "filter": 6e-06
+      },
+      "in_ia": {
+        "probe": "igA",
+        "filter": 0.00012
+      },
+      "in_ra": {
+        "probe": "irA",
+        "filter": 0.00012
+      },
+      "in_ca1": {
+        "probe": "vA1",
+        "filter": 6e-06
+      },
+      "in_ca2": {
+        "probe": "vA2",
+        "filter": 6e-06
+      },
+      "in_ca3": {
+        "probe": "vA3",
+        "filter": 6e-06
+      },
+      "in_vb": {
+        "probe": "vgB",
+        "filter": 6e-06
+      },
+      "in_ib": {
+        "probe": "igB",
+        "filter": 0.00012
+      },
+      "in_rb": {
+        "probe": "irB",
+        "filter": 0.00012
+      },
+      "in_cb1": {
+        "probe": "vB1",
+        "filter": 6e-06
+      },
+      "in_cb2": {
+        "probe": "vB2",
+        "filter": 6e-06
+      },
+      "in_cb3": {
+        "probe": "vB3",
+        "filter": 6e-06
+      },
+      "in_vc": {
+        "probe": "vgC",
+        "filter": 6e-06
+      },
+      "in_ic": {
+        "probe": "igC",
+        "filter": 0.00012
+      },
+      "in_rc": {
+        "probe": "irC",
+        "filter": 0.00012
+      },
+      "in_cc1": {
+        "probe": "vC1",
+        "filter": 6e-06
+      },
+      "in_cc2": {
+        "probe": "vC2",
+        "filter": 6e-06
+      },
+      "in_cc3": {
+        "probe": "vC3",
+        "filter": 6e-06
+      }
+    },
+    "outputs": {
+      "ctrl.fa": {
+        "switches": [
+          "A/Sf1"
+        ],
+        "complement": [
+          "A/Sf2"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching"
+      },
+      "ctrl.ha": {
+        "switches": [
+          "A/Qx1"
+        ],
+        "complement": [
+          "A/Qx2"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching"
+      },
+      "ctrl.la": {
+        "switches": [
+          "A/Qx3"
+        ],
+        "complement": [
+          "A/Qx4"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching"
+      },
+      "ctrl.ua1": {
+        "switches": [
+          "ASM1/Si1"
+        ],
+        "complement": [
+          "ASM1/Si2"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.wa1": {
+        "switches": [
+          "ASM1/Si3"
+        ],
+        "complement": [
+          "ASM1/Si4"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.ua2": {
+        "switches": [
+          "ASM2/Si1"
+        ],
+        "complement": [
+          "ASM2/Si2"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.wa2": {
+        "switches": [
+          "ASM2/Si3"
+        ],
+        "complement": [
+          "ASM2/Si4"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.ua3": {
+        "switches": [
+          "ASM3/Si1"
+        ],
+        "complement": [
+          "ASM3/Si2"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.wa3": {
+        "switches": [
+          "ASM3/Si3"
+        ],
+        "complement": [
+          "ASM3/Si4"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.fb": {
+        "switches": [
+          "B/Sf1"
+        ],
+        "complement": [
+          "B/Sf2"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching"
+      },
+      "ctrl.hb": {
+        "switches": [
+          "B/Qx1"
+        ],
+        "complement": [
+          "B/Qx2"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching"
+      },
+      "ctrl.lb": {
+        "switches": [
+          "B/Qx3"
+        ],
+        "complement": [
+          "B/Qx4"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching"
+      },
+      "ctrl.ub1": {
+        "switches": [
+          "BSM1/Si1"
+        ],
+        "complement": [
+          "BSM1/Si2"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.wb1": {
+        "switches": [
+          "BSM1/Si3"
+        ],
+        "complement": [
+          "BSM1/Si4"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.ub2": {
+        "switches": [
+          "BSM2/Si1"
+        ],
+        "complement": [
+          "BSM2/Si2"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.wb2": {
+        "switches": [
+          "BSM2/Si3"
+        ],
+        "complement": [
+          "BSM2/Si4"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.ub3": {
+        "switches": [
+          "BSM3/Si1"
+        ],
+        "complement": [
+          "BSM3/Si2"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.wb3": {
+        "switches": [
+          "BSM3/Si3"
+        ],
+        "complement": [
+          "BSM3/Si4"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.fc": {
+        "switches": [
+          "C/Sf1"
+        ],
+        "complement": [
+          "C/Sf2"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching"
+      },
+      "ctrl.hc": {
+        "switches": [
+          "C/Qx1"
+        ],
+        "complement": [
+          "C/Qx2"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching"
+      },
+      "ctrl.lc": {
+        "switches": [
+          "C/Qx3"
+        ],
+        "complement": [
+          "C/Qx4"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching"
+      },
+      "ctrl.uc1": {
+        "switches": [
+          "CSM1/Si1"
+        ],
+        "complement": [
+          "CSM1/Si2"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.wc1": {
+        "switches": [
+          "CSM1/Si3"
+        ],
+        "complement": [
+          "CSM1/Si4"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.uc2": {
+        "switches": [
+          "CSM2/Si1"
+        ],
+        "complement": [
+          "CSM2/Si2"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.wc2": {
+        "switches": [
+          "CSM2/Si3"
+        ],
+        "complement": [
+          "CSM2/Si4"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.uc3": {
+        "switches": [
+          "CSM3/Si1"
+        ],
+        "complement": [
+          "CSM3/Si2"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.wc3": {
+        "switches": [
+          "CSM3/Si3"
+        ],
+        "complement": [
+          "CSM3/Si4"
+        ],
+        "dead_time": 6e-07,
+        "model": "switching",
+        "modulation": "gate"
+      },
+      "ctrl.cl1": {
+        "switches": [
+          "IDC/Q1"
+        ],
+        "complement": [
+          "IDC/Q2"
+        ],
+        "dead_time": 4e-07,
+        "model": "switching"
+      },
+      "ctrl.cl3": {
+        "switches": [
+          "IDC/Q3"
+        ],
+        "complement": [
+          "IDC/Q4"
+        ],
+        "dead_time": 4e-07,
+        "model": "switching"
+      },
+      "ctrl.cl5": {
+        "switches": [
+          "IDC/Q5"
+        ],
+        "complement": [
+          "IDC/Q6"
+        ],
+        "dead_time": 4e-07,
+        "model": "switching"
+      },
+      "ctrl.cl7": {
+        "switches": [
+          "IDC/Q7"
+        ],
+        "complement": [
+          "IDC/Q8"
+        ],
+        "dead_time": 4e-07,
+        "model": "switching"
+      }
+    }
+  }
+}

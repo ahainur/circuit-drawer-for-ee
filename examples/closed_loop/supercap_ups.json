@@ -1,0 +1,631 @@
+{
+ "name": "supercap_ups",
+ "elements": [
+  {
+   "id": "Vin",
+   "kind": "V",
+   "label": "$V_\\mathrm{in}$",
+   "label_pos": "left",
+   "pins": {
+    "a": [
+     0.0,
+     0.0
+    ],
+    "b": [
+     0.0,
+     3.0
+    ]
+   },
+   "opts": {
+    "current": "$i_V$"
+   }
+  },
+  {
+   "id": "Q0",
+   "kind": "nmos",
+   "label": "$Q_0$",
+   "label_pos": "below",
+   "pins": {
+    "d": [
+     2.0,
+     3.0
+    ],
+    "s": [
+     0.8,
+     3.0
+    ]
+   }
+  },
+  {
+   "id": "Cbus",
+   "kind": "C",
+   "label": "$C_\\mathrm{bus}$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     2.811,
+     3.0
+    ],
+    "b": [
+     2.811,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "Iload",
+   "kind": "I",
+   "label": "$I_\\mathrm{o}$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     4.011,
+     3.0
+    ],
+    "b": [
+     4.011,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": "S1",
+   "kind": "nmos",
+   "label": "$S_1$",
+   "label_pos": "below",
+   "opts": {
+    "mirror": true
+   },
+   "pins": {
+    "d": [
+     4.811,
+     3.0
+    ],
+    "s": [
+     6.011,
+     3.0
+    ]
+   }
+  },
+  {
+   "id": "S2",
+   "kind": "nmos",
+   "label": "$S_2$",
+   "label_pos": "left",
+   "pins": {
+    "d": [
+     6.411,
+     2.5
+    ],
+    "s": [
+     6.411,
+     0.5
+    ]
+   }
+  },
+  {
+   "id": "L1",
+   "kind": "L",
+   "label": "$L$",
+   "pins": {
+    "a": [
+     6.811,
+     3.0
+    ],
+    "b": [
+     8.211,
+     3.0
+    ]
+   },
+   "opts": {
+    "current": "$i_{L}$"
+   }
+  },
+  {
+   "id": "S4",
+   "kind": "nmos",
+   "label": "$S_4$",
+   "label_pos": "left",
+   "pins": {
+    "d": [
+     8.611,
+     2.5
+    ],
+    "s": [
+     8.611,
+     0.5
+    ]
+   }
+  },
+  {
+   "id": "S3",
+   "kind": "nmos",
+   "label": "$S_3$",
+   "label_pos": "below",
+   "pins": {
+    "d": [
+     10.211,
+     3.0
+    ],
+    "s": [
+     9.011,
+     3.0
+    ]
+   }
+  },
+  {
+   "id": "Csc",
+   "kind": "C",
+   "label": "$C_\\mathrm{sc}$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     10.811,
+     3.0
+    ],
+    "b": [
+     10.811,
+     0.0
+    ]
+   }
+  }
+ ],
+ "wires": [
+  [
+   [
+    0.0,
+    3.0
+   ],
+   [
+    0.8,
+    3.0
+   ]
+  ],
+  [
+   [
+    2.0,
+    3.0
+   ],
+   [
+    2.811,
+    3.0
+   ]
+  ],
+  [
+   [
+    2.811,
+    3.0
+   ],
+   [
+    4.011,
+    3.0
+   ]
+  ],
+  [
+   [
+    4.011,
+    3.0
+   ],
+   [
+    4.811,
+    3.0
+   ]
+  ],
+  [
+   [
+    6.011,
+    3.0
+   ],
+   [
+    6.811,
+    3.0
+   ]
+  ],
+  [
+   [
+    6.411,
+    3.0
+   ],
+   [
+    6.411,
+    2.5
+   ]
+  ],
+  [
+   [
+    6.411,
+    0.5
+   ],
+   [
+    6.411,
+    0.0
+   ]
+  ],
+  [
+   [
+    8.211,
+    3.0
+   ],
+   [
+    9.011,
+    3.0
+   ]
+  ],
+  [
+   [
+    8.611,
+    3.0
+   ],
+   [
+    8.611,
+    2.5
+   ]
+  ],
+  [
+   [
+    8.611,
+    0.5
+   ],
+   [
+    8.611,
+    0.0
+   ]
+  ],
+  [
+   [
+    10.211,
+    3.0
+   ],
+   [
+    10.811,
+    3.0
+   ]
+  ],
+  [
+   [
+    0.0,
+    0.0
+   ],
+   [
+    10.811,
+    0.0
+   ]
+  ]
+ ],
+ "netlist": {
+  "Cbus.a": "BUS",
+  "Cbus.b": "GND",
+  "Csc.a": "SC",
+  "Csc.b": "GND",
+  "Iload.a": "BUS",
+  "Iload.b": "GND",
+  "L1.a": "A",
+  "L1.b": "B",
+  "Q0.d": "BUS",
+  "Q0.s": "IN",
+  "S1.d": "BUS",
+  "S1.s": "A",
+  "S2.d": "A",
+  "S2.s": "GND",
+  "S3.d": "SC",
+  "S3.s": "B",
+  "S4.d": "B",
+  "S4.s": "GND",
+  "Vin.a": "GND",
+  "Vin.b": "IN"
+ },
+ "simulation": {
+  "version": 1,
+  "ground": "Vin.a",
+  "components": {
+   "Vin": {
+    "dc": "12"
+   },
+   "Q0": {
+    "ron": "10m",
+    "roff": "1G",
+    "model": "ideal_switch",
+    "state": "0 on; 3m off; 6m on"
+   },
+   "Cbus": {
+    "value": "15m",
+    "initial": "12"
+   },
+   "Iload": {
+    "dc": "3"
+   },
+   "S1": {
+    "ron": "10m",
+    "roff": "1G",
+    "frequency": "100k",
+    "rise": "10n",
+    "fall": "10n",
+    "model": "ideal_switch",
+    "duty": "0.49",
+    "delay": "0"
+   },
+   "S2": {
+    "ron": "10m",
+    "roff": "1G",
+    "frequency": "100k",
+    "rise": "10n",
+    "fall": "10n",
+    "model": "ideal_switch",
+    "duty": "0.49",
+    "delay": "0"
+   },
+   "S3": {
+    "ron": "10m",
+    "roff": "1G",
+    "frequency": "100k",
+    "rise": "10n",
+    "fall": "10n",
+    "model": "ideal_switch",
+    "duty": "0.49",
+    "delay": "0"
+   },
+   "S4": {
+    "ron": "10m",
+    "roff": "1G",
+    "frequency": "100k",
+    "rise": "10n",
+    "fall": "10n",
+    "model": "ideal_switch",
+    "duty": "0.49",
+    "delay": "0"
+   },
+   "L1": {
+    "value": "68u",
+    "initial": "0",
+    "series_resistance": "20m"
+   },
+   "Csc": {
+    "value": "2.5",
+    "initial": "13"
+   }
+  },
+  "transient": {
+   "step": "125n",
+   "stop": "9m",
+   "max_step": "125n"
+  },
+  "probes": [
+   {
+    "name": "v_bus",
+    "kind": "voltage",
+    "positive": "Cbus.a",
+    "negative": "Cbus.b"
+   },
+   {
+    "name": "v_sc",
+    "kind": "voltage",
+    "positive": "Csc.a",
+    "negative": "Csc.b"
+   },
+   {
+    "name": "i_L",
+    "kind": "current",
+    "element": "L1"
+   },
+   {
+    "name": "i_in",
+    "kind": "current",
+    "element": "Vin"
+   },
+   {
+    "name": "pwm_S3",
+    "kind": "drive",
+    "element": "S3"
+   },
+   {
+    "name": "pwm_S1",
+    "kind": "drive",
+    "element": "S1"
+   },
+   {
+    "name": "q_in",
+    "kind": "drive",
+    "element": "Q0"
+   },
+   {
+    "name": "i_load",
+    "kind": "current",
+    "element": "Iload"
+   },
+   {
+    "name": "i_storage",
+    "kind": "current",
+    "element": "Csc"
+   }
+  ]
+ },
+ "closed_loop": {
+  "control": "supercap_ups.control.json",
+  "inputs": {
+   "ref": {
+    "value": 11.96
+   },
+   "vbus": {
+    "probe": "v_bus"
+   },
+   "iL": {
+    "probe": "i_L",
+    "filter": "3u"
+   },
+   "bias": {
+    "value": 0.66
+   },
+   "iin": {
+    "probe": "i_in",
+    "filter": "20u"
+   },
+   "iinmax": {
+    "value": 2.66
+   },
+   "vsc": {
+    "probe": "v_sc"
+   },
+   "vmax": {
+    "value": 14.9
+   },
+   "biasL": {
+    "value": 0.88
+   }
+  },
+  "outputs": {
+   "pwm": {
+    "switches": [
+     "S3"
+    ],
+    "complement": [
+     "S4"
+    ],
+    "dead_time": "100n",
+    "model": "switching"
+   },
+   "pwm_bus": {
+    "switches": [
+     "S1"
+    ],
+    "complement": [
+     "S2"
+    ],
+    "dead_time": "100n",
+    "model": "switching"
+   }
+  }
+ },
+ "bench": {
+  "input": "Vin",
+  "input_switch": "Q0",
+  "load": "Iload",
+  "storage": "Csc",
+  "probes": {
+   "output_voltage": "v_bus",
+   "input_current": "-i_in",
+   "storage_voltage": "v_sc",
+   "input_state": "q_in",
+   "output_current": "i_load",
+   "storage_current": "i_storage"
+  }
+ },
+ "annotations": [
+  {
+   "at": [
+    3.211,
+    2.1
+   ],
+   "text": "$v_{\\mathrm{bus}}$"
+  },
+  {
+   "at": [
+    11.211,
+    2.1
+   ],
+   "text": "$v_{\\mathrm{sc}}$"
+  }
+ ],
+ "figure": {
+  "compositions": [
+   {
+    "align": "content",
+    "font_pt": 8,
+    "gap_mm": 2,
+    "id": "closed-loop-control",
+    "preset": "paper",
+    "subfigures": [
+     {
+      "caption": "主电路",
+      "kind": "circuit",
+      "squeeze": 0.7
+     },
+     {
+      "caption": "闭环控制器",
+      "kind": "control"
+     }
+    ]
+   }
+  ]
+ },
+ "profile": "ieee-double",
+ "regions": [
+  {
+   "border": "dashed",
+   "fill": "blue",
+   "from": [
+    -1.065,
+    -0.2
+   ],
+   "id": "paper-stage-1",
+   "label": "输入与断电开关",
+   "label_pos": "above",
+   "members": [
+    "Vin",
+    "Q0"
+   ],
+   "to": [
+    2.2,
+    3.743
+   ]
+  },
+  {
+   "border": "dashed",
+   "fill": "yellow",
+   "from": [
+    2.32,
+    -0.2
+   ],
+   "id": "paper-stage-2",
+   "label": "母线与负载",
+   "label_pos": "above",
+   "members": [
+    "Cbus",
+    "Iload"
+   ],
+   "to": [
+    4.79,
+    3.743
+   ]
+  },
+  {
+   "border": "dashed",
+   "fill": "purple",
+   "from": [
+    4.91,
+    -0.2
+   ],
+   "id": "paper-stage-3",
+   "label": "双向变换器",
+   "label_pos": "above",
+   "members": [
+    "S1",
+    "S2",
+    "L1",
+    "S3",
+    "S4"
+   ],
+   "to": [
+    10.216,
+    3.743
+   ]
+  },
+  {
+   "border": "dashed",
+   "fill": "green",
+   "from": [
+    10.336,
+    -0.2
+   ],
+   "id": "paper-stage-4",
+   "label": "超级电容",
+   "label_pos": "above",
+   "members": [
+    "Csc"
+   ],
+   "to": [
+    11.85,
+    3.743
+   ]
+  }
+ ]
+}

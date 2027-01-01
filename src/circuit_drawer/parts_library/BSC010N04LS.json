@@ -1,0 +1,788 @@
+{
+ "format": "powerdesignkit.device/1",
+ "kind": "mosfet",
+ "part": "BSC010N04LS",
+ "manufacturer": "Infineon",
+ "technology": "si",
+ "source": {
+  "file": "infineon-bsc010n04ls-datasheet-en.pdf",
+  "sha256": "35dd1de78f490a5a4ef476395d08723d865f552f5b64b906421e17b1397589ad",
+  "pages": 14,
+  "url": "https://www.infineon.com/assets/row/public/documents/24/49/infineon-bsc010n04ls-datasheet-en.pdf"
+ },
+ "params": {
+  "id_cont": [
+   {
+    "value": 292.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "292 A",
+    "quote": "1)\nContinuous drain current | ID | - | - | 292\n206\n256\n181\n39 | A | VGS=10 V, TC=25 °C\nVGS=10 V, TC=100 °C\nVGS=4.5 V, TC=25 °C\nVGS=4.5 V, TC=100 °C\n2)\nVGS=10 V, TA=25 °C, RthJA=50 K/W",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 10.0,
+     "tc": 25.0
+    }
+   },
+   {
+    "value": 206.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "206 A",
+    "quote": "1)\nContinuous drain current | ID | - | - | 292\n206\n256\n181\n39 | A | VGS=10 V, TC=25 °C\nVGS=10 V, TC=100 °C\nVGS=4.5 V, TC=25 °C\nVGS=4.5 V, TC=100 °C\n2)\nVGS=10 V, TA=25 °C, RthJA=50 K/W",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 10.0,
+     "tc": 100.0
+    }
+   },
+   {
+    "value": 256.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "256 A",
+    "quote": "1)\nContinuous drain current | ID | - | - | 292\n206\n256\n181\n39 | A | VGS=10 V, TC=25 °C\nVGS=10 V, TC=100 °C\nVGS=4.5 V, TC=25 °C\nVGS=4.5 V, TC=100 °C\n2)\nVGS=10 V, TA=25 °C, RthJA=50 K/W",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 4.5,
+     "tc": 25.0
+    }
+   },
+   {
+    "value": 181.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "181 A",
+    "quote": "1)\nContinuous drain current | ID | - | - | 292\n206\n256\n181\n39 | A | VGS=10 V, TC=25 °C\nVGS=10 V, TC=100 °C\nVGS=4.5 V, TC=25 °C\nVGS=4.5 V, TC=100 °C\n2)\nVGS=10 V, TA=25 °C, RthJA=50 K/W",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 4.5,
+     "tc": 100.0
+    }
+   },
+   {
+    "value": 39.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "39 A",
+    "quote": "1)\nContinuous drain current | ID | - | - | 292\n206\n256\n181\n39 | A | VGS=10 V, TC=25 °C\nVGS=10 V, TC=100 °C\nVGS=4.5 V, TC=25 °C\nVGS=4.5 V, TC=100 °C\n2)\nVGS=10 V, TA=25 °C, RthJA=50 K/W",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 10.0,
+     "ta": 25.0
+    }
+   }
+  ],
+  "id_pulse": [
+   {
+    "value": 1168.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "1168 A",
+    "quote": "3)\nPulsed drain current | ID,pulse | - | - | 1168 | A | TC=25 °C",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "tc": 25.0
+    }
+   }
+  ],
+  "vgs_max": [
+   {
+    "value": 20.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "20 V",
+    "quote": "5)\nGate source voltage | VGS | -20 | - | 20 | V | -",
+    "method": "rules",
+    "source_check": "found"
+   }
+  ],
+  "pd": [
+   {
+    "value": 167.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "167 W",
+    "quote": "Power dissipation | Ptot | - | - | 167\n3.0 | W | TC=25 °C\n2)\nTA=25 °C, RthJA=50 K/W",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "tc": 25.0
+    }
+   },
+   {
+    "value": 3.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "3.0 W",
+    "quote": "Power dissipation | Ptot | - | - | 167\n3.0 | W | TC=25 °C\n2)\nTA=25 °C, RthJA=50 K/W",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0
+    }
+   }
+  ],
+  "tj_max": [
+   {
+    "value": 175.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "175 °C",
+    "quote": "Operating and storage temperature | Tj, Tstg | -55 | - | 175 | °C | -",
+    "method": "rules",
+    "source_check": "found"
+   }
+  ],
+  "rth_jc": [
+   {
+    "value": 0.5,
+    "stat": "typ",
+    "page": 4,
+    "printed": "0.5 K/W",
+    "quote": "Thermal resistance, junction - case | RthJC | - | 0.5 | 0.9 | K/W | -",
+    "method": "rules",
+    "source_check": "found"
+   },
+   {
+    "value": 0.9,
+    "stat": "max",
+    "page": 4,
+    "printed": "0.9 K/W",
+    "quote": "Thermal resistance, junction - case | RthJC | - | 0.5 | 0.9 | K/W | -",
+    "method": "rules",
+    "source_check": "found"
+   }
+  ],
+  "rth_jc_top": [
+   {
+    "value": 20.0,
+    "stat": "max",
+    "page": 4,
+    "printed": "20 K/W",
+    "quote": "Thermal resistance, junction - case,\ntop | RthJC | - | - | 20 | K/W | -",
+    "method": "rules",
+    "source_check": "found"
+   }
+  ],
+  "rth_ja": [
+   {
+    "value": 50.0,
+    "stat": "max",
+    "page": 4,
+    "printed": "50 K/W",
+    "quote": "Device on PCB,\n2 6)\n6 cm cooling area | RthJA | - | - | 50 | K/W | -",
+    "method": "rules",
+    "source_check": "found"
+   }
+  ],
+  "vds_max": [
+   {
+    "value": 40.0,
+    "stat": "min",
+    "page": 5,
+    "printed": "40 V",
+    "quote": "Drain-source breakdown voltage | V(BR)DSS | 40 | - | - | V | VGS=0 V, ID=1 mA",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 0.0,
+     "id": 0.001
+    }
+   }
+  ],
+  "vgs_th": [
+   {
+    "value": 1.2,
+    "stat": "min",
+    "page": 5,
+    "printed": "1.2 V",
+    "quote": "Gate threshold voltage | VGS(th) | 1.2 | - | 2 | V | VDS=VGS, ID=250 µA",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "id": 0.00025
+    }
+   },
+   {
+    "value": 2.0,
+    "stat": "max",
+    "page": 5,
+    "printed": "2 V",
+    "quote": "Gate threshold voltage | VGS(th) | 1.2 | - | 2 | V | VDS=VGS, ID=250 µA",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "id": 0.00025
+    }
+   }
+  ],
+  "rds_on": [
+   {
+    "value": 0.001,
+    "stat": "typ",
+    "page": 5,
+    "printed": "1.0 mΩ",
+    "quote": "Drain-source on-state resistance | RDS(on) | - | 1.0\n0.85 | 1.3\n1.0 | mΩ | VGS=4.5 V, ID=50 A\nVGS=10 V, ID=50 A",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 4.5,
+     "id": 50.0
+    }
+   },
+   {
+    "value": 0.0013000000000000002,
+    "stat": "max",
+    "page": 5,
+    "printed": "1.3 mΩ",
+    "quote": "Drain-source on-state resistance | RDS(on) | - | 1.0\n0.85 | 1.3\n1.0 | mΩ | VGS=4.5 V, ID=50 A\nVGS=10 V, ID=50 A",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 4.5,
+     "id": 50.0
+    }
+   },
+   {
+    "value": 0.00085,
+    "stat": "typ",
+    "page": 5,
+    "printed": "0.85 mΩ",
+    "quote": "Drain-source on-state resistance | RDS(on) | - | 1.0\n0.85 | 1.3\n1.0 | mΩ | VGS=4.5 V, ID=50 A\nVGS=10 V, ID=50 A",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 10.0,
+     "id": 50.0
+    }
+   },
+   {
+    "value": 0.001,
+    "stat": "max",
+    "page": 5,
+    "printed": "1.0 mΩ",
+    "quote": "Drain-source on-state resistance | RDS(on) | - | 1.0\n0.85 | 1.3\n1.0 | mΩ | VGS=4.5 V, ID=50 A\nVGS=10 V, ID=50 A",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 10.0,
+     "id": 50.0
+    }
+   }
+  ],
+  "rg": [
+   {
+    "value": 0.8,
+    "stat": "typ",
+    "page": 5,
+    "printed": "0.8 Ω",
+    "quote": "7)\nGate resistance | RG | - | 0.8 | 1.6 | Ω | -",
+    "method": "rules",
+    "source_check": "found"
+   },
+   {
+    "value": 1.6,
+    "stat": "max",
+    "page": 5,
+    "printed": "1.6 Ω",
+    "quote": "7)\nGate resistance | RG | - | 0.8 | 1.6 | Ω | -",
+    "method": "rules",
+    "source_check": "found"
+   }
+  ],
+  "gfs": [
+   {
+    "value": 140.0,
+    "stat": "min",
+    "page": 5,
+    "printed": "140 S",
+    "quote": "Transconductance | gfs | 140 | 270 | - | S | |VDS|>2|ID|RDS(on)max, ID=50 A",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "id": 50.0
+    }
+   },
+   {
+    "value": 270.0,
+    "stat": "typ",
+    "page": 5,
+    "printed": "270 S",
+    "quote": "Transconductance | gfs | 140 | 270 | - | S | |VDS|>2|ID|RDS(on)max, ID=50 A",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "id": 50.0
+    }
+   }
+  ],
+  "ciss": [
+   {
+    "value": 6.8e-09,
+    "stat": "typ",
+    "page": 5,
+    "printed": "6800 pF",
+    "quote": "Input capacitance | Ciss | - | 6800 | 9520 | pF | VGS=0 V, VDS=20 V, f=1 MHz",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 0.0,
+     "vds": 20.0,
+     "f": 1000000.0
+    }
+   },
+   {
+    "value": 9.52e-09,
+    "stat": "max",
+    "page": 5,
+    "printed": "9520 pF",
+    "quote": "Input capacitance | Ciss | - | 6800 | 9520 | pF | VGS=0 V, VDS=20 V, f=1 MHz",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 0.0,
+     "vds": 20.0,
+     "f": 1000000.0
+    }
+   }
+  ],
+  "coss": [
+   {
+    "value": 1.9e-09,
+    "stat": "typ",
+    "page": 5,
+    "printed": "1900 pF",
+    "quote": "Output capacitance | Coss | - | 1900 | 2660 | pF | VGS=0 V, VDS=20 V, f=1 MHz",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 0.0,
+     "vds": 20.0,
+     "f": 1000000.0
+    }
+   },
+   {
+    "value": 2.66e-09,
+    "stat": "max",
+    "page": 5,
+    "printed": "2660 pF",
+    "quote": "Output capacitance | Coss | - | 1900 | 2660 | pF | VGS=0 V, VDS=20 V, f=1 MHz",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 0.0,
+     "vds": 20.0,
+     "f": 1000000.0
+    }
+   }
+  ],
+  "crss": [
+   {
+    "value": 1.6e-10,
+    "stat": "typ",
+    "page": 5,
+    "printed": "160 pF",
+    "quote": "Reverse transfer capacitance | Crss | - | 160 | 320 | pF | VGS=0 V, VDS=20 V, f=1 MHz",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 0.0,
+     "vds": 20.0,
+     "f": 1000000.0
+    }
+   },
+   {
+    "value": 3.2e-10,
+    "stat": "max",
+    "page": 5,
+    "printed": "320 pF",
+    "quote": "Reverse transfer capacitance | Crss | - | 160 | 320 | pF | VGS=0 V, VDS=20 V, f=1 MHz",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 0.0,
+     "vds": 20.0,
+     "f": 1000000.0
+    }
+   }
+  ],
+  "td_on": [
+   {
+    "value": 1e-08,
+    "stat": "typ",
+    "page": 5,
+    "printed": "10 ns",
+    "quote": "Turn-on delay time | td(on) | - | 10 | - | ns | VDD=20 V, VGS=10 V, ID=30 A,\nRG,ext=1.6 Ω",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 10.0,
+     "vds": 20.0,
+     "id": 30.0,
+     "rg": 1.6
+    }
+   }
+  ],
+  "tr": [
+   {
+    "value": 1.2000000000000002e-08,
+    "stat": "typ",
+    "page": 5,
+    "printed": "12 ns",
+    "quote": "Rise time | tr | - | 12 | - | ns | VDD=20 V, VGS=10 V, ID=30 A,\nRG,ext=1.6 Ω",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 10.0,
+     "vds": 20.0,
+     "id": 30.0,
+     "rg": 1.6
+    }
+   }
+  ],
+  "td_off": [
+   {
+    "value": 4.6e-08,
+    "stat": "typ",
+    "page": 5,
+    "printed": "46 ns",
+    "quote": "Turn-off delay time | td(off) | - | 46 | - | ns | VDD=20 V, VGS=10 V, ID=30 A,\nRG,ext=1.6 Ω",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 10.0,
+     "vds": 20.0,
+     "id": 30.0,
+     "rg": 1.6
+    }
+   }
+  ],
+  "tf": [
+   {
+    "value": 9.000000000000001e-09,
+    "stat": "typ",
+    "page": 5,
+    "printed": "9 ns",
+    "quote": "Fall time | tf | - | 9 | - | ns | VDD=20 V, VGS=10 V, ID=30 A,\nRG,ext=1.6 Ω",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 10.0,
+     "vds": 20.0,
+     "id": 30.0,
+     "rg": 1.6
+    }
+   }
+  ],
+  "qgs": [
+   {
+    "value": 1.6e-08,
+    "stat": "typ",
+    "page": 5,
+    "printed": "16 nC",
+    "quote": "Gate to source charge | Qgs | - | 16 | - | nC | VDD=20 V, ID=50 A, VGS=0 to 10 V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs_start": 0.0,
+     "vgs": 10.0,
+     "vds": 20.0,
+     "id": 50.0
+    }
+   }
+  ],
+  "qgd": [
+   {
+    "value": 1.5000000000000002e-08,
+    "stat": "typ",
+    "page": 5,
+    "printed": "15 nC",
+    "quote": "Gate to drain charge | Qgd | - | 15 | 21 | nC | VDD=20 V, ID=50 A, VGS=0 to 10 V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs_start": 0.0,
+     "vgs": 10.0,
+     "vds": 20.0,
+     "id": 50.0
+    }
+   },
+   {
+    "value": 2.1000000000000003e-08,
+    "stat": "max",
+    "page": 5,
+    "printed": "21 nC",
+    "quote": "Gate to drain charge | Qgd | - | 15 | 21 | nC | VDD=20 V, ID=50 A, VGS=0 to 10 V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs_start": 0.0,
+     "vgs": 10.0,
+     "vds": 20.0,
+     "id": 50.0
+    }
+   }
+  ],
+  "qg": [
+   {
+    "value": 9.5e-08,
+    "stat": "typ",
+    "page": 6,
+    "printed": "95 nC",
+    "quote": "Gate charge total | Qg | - | 95 | 133 | nC | VDD=20 V, ID=50 A, VGS=0 to 10 V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs_start": 0.0,
+     "vgs": 10.0,
+     "vds": 20.0,
+     "id": 50.0
+    }
+   },
+   {
+    "value": 1.33e-07,
+    "stat": "max",
+    "page": 6,
+    "printed": "133 nC",
+    "quote": "Gate charge total | Qg | - | 95 | 133 | nC | VDD=20 V, ID=50 A, VGS=0 to 10 V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs_start": 0.0,
+     "vgs": 10.0,
+     "vds": 20.0,
+     "id": 50.0
+    }
+   },
+   {
+    "value": 4.9e-08,
+    "stat": "typ",
+    "page": 6,
+    "printed": "49 nC",
+    "quote": "Gate charge total | Qg | - | 49 | 69 | nC | VDD=20 V, ID=50 A, VGS=0 to 4.5 V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs_start": 0.0,
+     "vgs": 4.5,
+     "vds": 20.0,
+     "id": 50.0
+    }
+   },
+   {
+    "value": 6.900000000000001e-08,
+    "stat": "max",
+    "page": 6,
+    "printed": "69 nC",
+    "quote": "Gate charge total | Qg | - | 49 | 69 | nC | VDD=20 V, ID=50 A, VGS=0 to 4.5 V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs_start": 0.0,
+     "vgs": 4.5,
+     "vds": 20.0,
+     "id": 50.0
+    }
+   }
+  ],
+  "vplateau": [
+   {
+    "value": 2.4,
+    "stat": "typ",
+    "page": 6,
+    "printed": "2.4 V",
+    "quote": "Gate plateau voltage | Vplateau | - | 2.4 | - | V | VDD=20 V, ID=50 A, VGS=0 to 10 V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs_start": 0.0,
+     "vgs": 10.0,
+     "vds": 20.0,
+     "id": 50.0
+    }
+   }
+  ],
+  "qoss": [
+   {
+    "value": 8.400000000000001e-08,
+    "stat": "typ",
+    "page": 6,
+    "printed": "84 nC",
+    "quote": "Output charge | Qoss | - | 84 | 118 | nC | VDD=20 V, VGS=0 V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 0.0,
+     "vds": 20.0
+    }
+   },
+   {
+    "value": 1.1800000000000001e-07,
+    "stat": "max",
+    "page": 6,
+    "printed": "118 nC",
+    "quote": "Output charge | Qoss | - | 84 | 118 | nC | VDD=20 V, VGS=0 V",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 0.0,
+     "vds": 20.0
+    }
+   }
+  ],
+  "is_cont": [
+   {
+    "value": 167.0,
+    "stat": "max",
+    "page": 6,
+    "printed": "167 A",
+    "quote": "Diode continuous forward current | IS | - | - | 167 | A | TC=25 °C",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "tc": 25.0
+    }
+   }
+  ],
+  "vsd": [
+   {
+    "value": 0.81,
+    "stat": "typ",
+    "page": 6,
+    "printed": "0.81 V",
+    "quote": "Diode forward voltage | VSD | - | 0.81 | 1 | V | VGS=0 V, IF=50 A, Tj=25 °C",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 0.0,
+     "if": 50.0,
+     "tj": 25.0
+    }
+   },
+   {
+    "value": 1.0,
+    "stat": "max",
+    "page": 6,
+    "printed": "1 V",
+    "quote": "Diode forward voltage | VSD | - | 0.81 | 1 | V | VGS=0 V, IF=50 A, Tj=25 °C",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vgs": 0.0,
+     "if": 50.0,
+     "tj": 25.0
+    }
+   }
+  ],
+  "trr": [
+   {
+    "value": 3.6000000000000005e-08,
+    "stat": "typ",
+    "page": 6,
+    "printed": "36 ns",
+    "quote": "10)\nReverse recovery time | trr | - | 36 | 72 | ns | VR=20 V, IF=50A, diF/dt=400 A/µs",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vr": 20.0,
+     "if": 50.0,
+     "di_dt": 400000000.0
+    }
+   },
+   {
+    "value": 7.200000000000001e-08,
+    "stat": "max",
+    "page": 6,
+    "printed": "72 ns",
+    "quote": "10)\nReverse recovery time | trr | - | 36 | 72 | ns | VR=20 V, IF=50A, diF/dt=400 A/µs",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vr": 20.0,
+     "if": 50.0,
+     "di_dt": 400000000.0
+    }
+   }
+  ],
+  "qrr": [
+   {
+    "value": 5.0000000000000004e-08,
+    "stat": "typ",
+    "page": 6,
+    "printed": "50 nC",
+    "quote": "10)\nReverse recovery charge | Qrr | - | 50 | - | nC | VR=15 V, IF=IS, diF/dt=400 A/µs",
+    "method": "rules",
+    "source_check": "found",
+    "cond": {
+     "vr": 15.0,
+     "di_dt": 400000000.0
+    }
+   }
+  ]
+ },
+ "notes": [
+  "只用表格规则读取（没有调用 AI）：曲线没有读取，跨行的数值和脚注可能漏掉，请逐项核对。",
+  "2026-11-28 手工补 rds_on_norm_vs_tj 曲线（Diagram 9 RDS(on)=f(Tj)，ID = 50 A、VGS = 10 V，typ 曲线按 25 °C 值 0.81 mΩ 归一，按 25 °C 间隔目视读点）；其余数值为表格规则读取。"
+ ],
+ "curves": {
+  "rds_on_norm_vs_tj": [
+   {
+    "page": 9,
+    "cond": {
+     "vgs": 10.0
+    },
+    "method": "manual",
+    "points": [
+     [
+      -55,
+      0.74
+     ],
+     [
+      -25,
+      0.81
+     ],
+     [
+      0,
+      0.9
+     ],
+     [
+      25,
+      1.0
+     ],
+     [
+      50,
+      1.11
+     ],
+     [
+      75,
+      1.25
+     ],
+     [
+      100,
+      1.4
+     ],
+     [
+      125,
+      1.58
+     ],
+     [
+      150,
+      1.8
+     ],
+     [
+      175,
+      2.07
+     ]
+    ],
+    "note": "Diagram 9 RDS(on)=f(Tj)，ID = 50 A、VGS = 10 V，typ 曲线按 25 °C 值 0.81 mΩ 归一，按 25 °C 间隔目视读点"
+   }
+  ]
+ }
+}

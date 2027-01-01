@@ -80,7 +80,7 @@ def _pt(value: Any) -> Point:
 
 # Top-level sections that only decorate the drawing (never connectivity) and
 # hold layout coordinates: modules move, rename and carry them as a group.
-DECORATION_SECTIONS = ("regions", "callouts", "wave_symbols", "glyphs", "blocks")
+DECORATION_SECTIONS = ("regions", "callouts", "wave_symbols", "glyphs", "blocks", "meters")
 
 
 @dataclass

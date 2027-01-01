@@ -11,7 +11,8 @@
   "default_profile": "ieee-single",
   "references": [
    "https://www.ti.com/lit/an/slva372d/slva372d.pdf"
-  ]
+  ],
+  "simulation_note": "Same values as simulation_preset=\"boost\": Vin 24 V, fs 50 kHz, D 0.5."
  },
  "layout": {
   "name": "boost",
@@ -246,6 +247,69 @@
      ]
     ]
    }
-  ]
+  ],
+  "simulation": {
+   "version": 1,
+   "ground": "Vin.a",
+   "components": {
+    "Vin": {
+     "dc": "24"
+    },
+    "L1": {
+     "value": "500u",
+     "initial": "0"
+    },
+    "D1": {
+     "is": "1n",
+     "n": "1",
+     "rs": "0.01",
+     "model": "generic_diode"
+    },
+    "S1": {
+     "ron": "0.01",
+     "roff": "1G",
+     "frequency": "50k",
+     "duty": "0.5",
+     "delay": "0",
+     "rise": "10n",
+     "fall": "10n",
+     "model": "ideal_switch"
+    },
+    "Co": {
+     "value": "220u",
+     "initial": "0"
+    },
+    "RL": {
+     "value": "30"
+    }
+   },
+   "transient": {
+    "step": "200n",
+    "stop": "80m",
+    "max_step": "200n",
+    "node_capacitance": "0",
+    "gear_reltol": "0",
+    "current_tolerance": "0",
+    "voltage_tolerance": "0"
+   },
+   "probes": [
+    {
+     "name": "v_out",
+     "kind": "voltage",
+     "positive": "RL.a",
+     "negative": "Vin.a"
+    },
+    {
+     "name": "i_L",
+     "kind": "current",
+     "element": "L1"
+    },
+    {
+     "name": "pwm",
+     "kind": "drive",
+     "element": "S1"
+    }
+   ]
+  }
  }
 }

@@ -913,6 +913,110 @@
    ],
    "icon": "gear",
    "icon_color": true
+  },
+  {
+   "id": "hysteresis_line",
+   "from": [
+    0.0,
+    -17.6
+   ],
+   "to": [
+    1.1,
+    -16.5
+   ],
+   "icon": "hysteresis",
+   "text": "hysteresis"
+  },
+  {
+   "id": "carrier_line",
+   "from": [
+    3.2,
+    -17.6
+   ],
+   "to": [
+    4.3,
+    -16.5
+   ],
+   "icon": "carrier",
+   "text": "carrier"
+  },
+  {
+   "id": "deadzone_line",
+   "from": [
+    6.4,
+    -17.6
+   ],
+   "to": [
+    7.5,
+    -16.5
+   ],
+   "icon": "deadzone",
+   "text": "deadzone"
+  },
+  {
+   "id": "ratelimit_line",
+   "from": [
+    9.6,
+    -17.6
+   ],
+   "to": [
+    10.7,
+    -16.5
+   ],
+   "icon": "ratelimit",
+   "text": "ratelimit"
+  },
+  {
+   "id": "sinewave_line",
+   "from": [
+    12.8,
+    -17.6
+   ],
+   "to": [
+    13.9,
+    -16.5
+   ],
+   "icon": "sinewave",
+   "text": "sinewave"
+  },
+  {
+   "id": "trianglewave_line",
+   "from": [
+    16.0,
+    -17.6
+   ],
+   "to": [
+    17.1,
+    -16.5
+   ],
+   "icon": "trianglewave",
+   "text": "trianglewave"
+  },
+  {
+   "id": "hysteresis_low_line",
+   "from": [
+    0.0,
+    -19.8
+   ],
+   "to": [
+    1.1,
+    -18.7
+   ],
+   "icon": "hysteresis_low",
+   "text": "hysteresis_low"
+  },
+  {
+   "id": "mppt_line",
+   "from": [
+    3.2,
+    -19.8
+   ],
+   "to": [
+    4.3,
+    -18.7
+   ],
+   "icon": "mppt",
+   "text": "mppt"
   }
  ]
 }

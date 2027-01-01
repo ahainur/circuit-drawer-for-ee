@@ -20,10 +20,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .layout import Layout, Point
+from .paper_panels import REGION_COLORS
 from .figure_style import BOX_FIELDS, box_style, font_weight
 
-# Print-friendly tints: light enough that black lines and 8 pt text on top
-# stay crisp on paper, distinct enough to tell neighbouring modules apart.
 # name -> (fill, edge, grey level of the fill in black-and-white figures).
 # The grey levels are spread out by hand so that neighbours stay distinct in
 # print even where the colours have nearly the same lightness.
@@ -36,6 +35,7 @@ PALETTE: dict[str, tuple[str, str, float]] = {
     "yellow": ("#fbf3c9", "#a88a12", 0.96),
     "teal":   ("#d6efed", "#23807b", 0.80),
     "gray":   ("#ececec", "#6e6e6e", 0.88),
+    **REGION_COLORS,
 }
 FILLS = tuple(PALETTE) + ("none",)
 # Other names models and people write for the same tints; read as the
@@ -56,6 +56,9 @@ COLOR_ALIASES: dict[str, str] = {
 }
 BORDERS = ("none", "solid", "dashed", "dotted")
 REGION_LABEL_POS = ("below", "above", "left", "right", "inside")
+# Shapes of a fitted frame (fit="members"): a rectangle, or one large empty corner cut
+# away (frame_fit decides which, never the table).
+REGION_SHAPES = ("rect", "contour")
 CALLOUT_STYLES = ("block", "line", "wave")
 CALLOUT_LABEL_POS = ("above", "below", "left", "right", "inline")
 # Signal lines of a block diagram are line callouts: dashed for a feedback or
@@ -167,11 +170,75 @@ class Region:
     inner_shadow: bool = False
     border_width: float | None = None
     font_weight: str = "normal"
+    cutout: Point | None = None  # Inner corner of a lower-right notch, as fractions of the rectangle.
+    # Corners of a fitted frame's outline (fit="members"), as fractions of the rectangle.
+    points: list[Point] | None = None
+    # True for a frame the program fits around parts (fit="members", frame_fit.py)
+    fitted: bool = False
 
     def rect(self, k: int = 0) -> tuple[float, float, float, float]:
         """The front rectangle (k = 0) or the k-th panel behind it."""
         dx, dy = (0.0, 0.0) if k == 0 else self.layers[k - 1][:2]
         return (self.x0 + dx, self.y0 + dy, self.x1 + dx, self.y1 + dy)
+
+    def outline(self, rect):
+        x0, y0, x1, y1 = rect
+        if self.points:
+            return [(x0 + u*(x1-x0), y0 + v*(y1-y0)) for u, v in self.points]
+        if self.cutout is None:
+            return None
+        u, v = self.cutout
+        x, y = x0 + u*(x1-x0), y0 + v*(y1-y0)
+        return [(x0,y0), (x,y0), (x,y), (x1,y), (x1,y1), (x0,y1)]
+
+
+def point_in_outline(p: Point, outline: list[Point]) -> bool:
+    """Whether p lies inside a closed polygon or on its edge."""
+    x, y = p
+    n = len(outline)
+    for k in range(n):
+        (ax, ay), (bx, by) = outline[k], outline[(k + 1) % n]
+        if (min(ax, bx) - 1e-9 <= x <= max(ax, bx) + 1e-9 and min(ay, by) - 1e-9 <= y <= max(ay, by) + 1e-9
+                and abs((bx - ax) * (y - ay) - (by - ay) * (x - ax)) < 1e-9):
+            return True
+    inside = False
+    for k in range(n):
+        (ax, ay), (bx, by) = outline[k], outline[(k + 1) % n]
+        if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+            inside = not inside
+    return inside
+
+
+def _cells(outline: list[Point]):
+    xs = sorted({x for x, _ in outline})
+    ys = sorted({y for _, y in outline})
+    inside = {(i, j) for i in range(len(xs) - 1) for j in range(len(ys) - 1)
+              if point_in_outline(((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2), outline)}
+    return xs, ys, inside
+
+
+def outline_rects(outline: list[Point]) -> list[tuple[float, float, float, float]]:
+    """The largest rectangles inside a frame whose edges run along x and y: two for an
+    L, three for a U. A box that fits in the frame fits wholly in one of them."""
+    xs, ys, inside = _cells(outline)
+    nx, ny = len(xs) - 1, len(ys) - 1
+    full = [(a, b, c, d) for a in range(nx) for b in range(a + 1, nx + 1)
+            for c in range(ny) for d in range(c + 1, ny + 1)
+            if all((i, j) in inside for i in range(a, b) for j in range(c, d))]
+    largest = [r for r in full if not any(o != r and o[0] <= r[0] and r[1] <= o[1] and o[2] <= r[2] and r[3] <= o[3]
+                                          for o in full)]
+    return [(xs[a], ys[c], xs[b], ys[d]) for a, b, c, d in largest]
+
+
+def outline_holes(outline: list[Point]) -> list[tuple[float, float, float, float]]:
+    """Pieces of the bounding rectangle that the frame leaves out (its cut corners)."""
+    xs, ys, inside = _cells(outline)
+    return [(xs[i], ys[j], xs[i + 1], ys[j + 1]) for i in range(len(xs) - 1) for j in range(len(ys) - 1)
+            if (i, j) not in inside]
+
+
+def outline_area(outline: list[Point]) -> float:
+    return abs(sum(ax * by - bx * ay for (ax, ay), (bx, by) in zip(outline, outline[1:] + outline[:1]))) / 2
 
 
 @dataclass
@@ -213,6 +280,11 @@ def parse_region(d: Any, i: int, layout=None, s=None, prof=None, *, schema_only=
         decoration = box_style(d)
     except ValueError as exc:
         raise RegionError(f"{name}: {exc}") from None
+    points, title_pos, fitted = None, None, False
+    if "shape" in d and d["shape"] not in REGION_SHAPES:
+        raise RegionError(f"{name}: shape must be one of {list(REGION_SHAPES)}")
+    if "shape" in d and "fit" not in d:
+        raise RegionError(f'{name}: shape only applies to a fitted frame; add "fit": "members" or drop shape')
     try:
         if "fit" in d:
             if d["fit"] != "members":
@@ -226,10 +298,18 @@ def parse_region(d: Any, i: int, layout=None, s=None, prof=None, *, schema_only=
                 # Schema-only parsing, before module IDs have been expanded.
                 ax, ay, bx, by = 0, 0, 1, 1
             else:
-                from .geometry import Scale, region_fit_box
+                from .frame_fit import fitted_region
+                from .geometry import Scale
                 from .profiles import get_profile
-                box = region_fit_box(layout, members, s or Scale(1, 1), prof or get_profile("ieee-double"))
+                fit = fitted_region(layout, d, s or Scale(1, 1), prof or get_profile("ieee-double"))
+                box = fit.box
                 ax, ay, bx, by = box.x0, box.y0, box.x1, box.y1
+                if fit.outline:
+                    w, h = bx - ax, by - ay
+                    points = [((x - ax)/w, (y - ay)/h) for x, y in fit.outline]
+                # A title the table leaves to the program moves off a neighbouring frame.
+                title_pos = fit.title_pos
+                fitted = all(m in {e.id for e in layout.elements} for m in members)
         else:
             (ax, ay), (bx, by) = _point(d.get("from"), "from"), _point(d.get("to"), "to")
     except RegionError as exc:
@@ -248,7 +328,7 @@ def parse_region(d: Any, i: int, layout=None, s=None, prof=None, *, schema_only=
     bc = canon(d.get("border_color"))
     if bc is not None and not (valid_color(bc, allow_none=False) or valid_ink(bc)):
         raise RegionError(f"{name}: border_color must be one of {list(REGION_BORDER_COLORS)} or #rrggbb")
-    pos = d.get("label_pos", "below")
+    pos = title_pos or d.get("label_pos", "below")
     if pos not in REGION_LABEL_POS:
         raise RegionError(f"{name}: label_pos must be one of {list(REGION_LABEL_POS)}")
     label = d.get("label") or None
@@ -283,8 +363,13 @@ def parse_region(d: Any, i: int, layout=None, s=None, prof=None, *, schema_only=
         for k in range(1, n + 1):
             f = fills[k - 1] if k - 1 < len(fills) else base
             layers.append((dx * k, dy * k, f if k - 1 < len(fills) or fill == "none" else f"{base}@{k}"))
+    cutout = None
+    if "cutout" in d:
+        cutout = _point(d["cutout"], name+".cutout")
+        if not all(0 < value < 1 for value in cutout):
+            raise RegionError(f"{name}: cutout fractions must lie strictly between zero and one")
     return Region(x0, y0, x1, y1, fill, border, bc, label, pos, size, layers, name,
-                  list(members), d.get("id"), *decoration)
+                  list(members), d.get("id"), *decoration, cutout, points, fitted)
 
 
 def callout_endpoint(raw, key, layout):

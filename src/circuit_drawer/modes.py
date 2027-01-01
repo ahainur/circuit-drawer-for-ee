@@ -39,6 +39,7 @@ from __future__ import annotations
 import heapq
 import math
 import re
+from collections import defaultdict
 from copy import deepcopy
 from dataclasses import dataclass, field
 
@@ -46,6 +47,7 @@ from .geometry import EPS as CM_EPS
 from .geometry import Box, centred, scaled
 from .layout import EXTRA_WINDINGS, SWITCHES, Layout, Point, branch_pins, windings
 from .profiles import Profile
+from .regions import ink_rgb, valid_ink
 from .validate import Report, footprints
 
 TOL = 1e-6
@@ -53,6 +55,17 @@ TOL = 1e-6
 
 class ModeError(ValueError):
     pass
+
+
+def validate_loop_colors(colors, loops):
+    if not isinstance(loops, list):
+        raise ModeError("loop_colors 需要显式的 loops 回路列表")
+    count = 1 if loops and isinstance(loops[0], str) else len(loops)
+    if not isinstance(colors, list) or not count or len(colors) != count:
+        raise ModeError("loop_colors 必须与显式 loops 一一对应，每条回路一个颜色，默认色写 null")
+    for i, color in enumerate(colors, 1):
+        if color is not None and not valid_ink(color):
+            raise ModeError(f"loop_colors 回路 {i} 的颜色无效，请用项目墨色、#rrggbb 或 null")
 
 
 SOURCE_FIELDS = {"kind": "simulation", "signature": "SHA-256 of the simulated physical circuit",
@@ -92,6 +105,7 @@ class Mode:
     arrows: list[dict] | None = None
     condition: str = ""        # operating point the mode belongs to, e.g. "$f_s < f_r$"
     source: dict | None = None
+    loop_colors: list[str | None] | None = None
 
     @classmethod
     def from_dict(cls, d: dict) -> "Mode":
@@ -100,10 +114,13 @@ class Mode:
         loops = d.get("loops") or []
         if isinstance(loops, list) and loops and isinstance(loops[0], str):
             loops = [loops]
+        if "loop_colors" in d:
+            validate_loop_colors(d["loop_colors"], loops)
         return cls(name=str(d.get("name", "mode")), caption=str(d.get("caption", "")),
                    on=list(d["on"]) if d.get("on") is not None else None,
                    loops=[list(l) for l in loops], arrows=d.get("arrows"),
-                   condition=str(d.get("condition", "")), source=deepcopy(d.get("source")))
+                   condition=str(d.get("condition", "")), source=deepcopy(d.get("source")),
+                   loop_colors=deepcopy(d.get("loop_colors")))
 
     def to_dict(self) -> dict:
         d: dict = {"name": self.name}
@@ -113,6 +130,9 @@ class Mode:
             d["on"] = list(self.on)
         if self.loops:
             d["loops"] = [list(l) for l in self.loops]
+        if self.loop_colors is not None:
+            validate_loop_colors(self.loop_colors, self.loops)
+            d["loop_colors"] = list(self.loop_colors)
         if self.arrows is not None:
             d["arrows"] = self.arrows
         if self.condition:
@@ -144,6 +164,10 @@ class Lit:
     traces: list[Trace] = field(default_factory=list)         # physical paths for module projection
     regions: dict[str, bool] = field(default_factory=dict)   # module boxes / partial blocks
     glyphs: dict[int, bool] = field(default_factory=dict)
+    loop_colors: list[str | None] = field(default_factory=list)
+    part_loops: dict[tuple[str, str], set[int]] = field(default_factory=dict)
+    region_loops: dict[str, set[int]] = field(default_factory=dict)
+    glyph_regions: dict[int, str] = field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------
@@ -364,7 +388,9 @@ def solve(layout: Layout, mode: Mode, report: Report, graph: WireGraph | None = 
     graph = graph or WireGraph(layout)
     nets = report.nets
     pin_pt = {f"{el.id}.{n}": p for el in layout.elements for n, p in el.pins.items()}
-    lit = Lit()
+    if mode.loop_colors is not None:
+        validate_loop_colors(mode.loop_colors, mode.loops)
+    lit = Lit(loop_colors=mode.loop_colors or [])
 
     def net(m: Member, i: int) -> int:
         return nets[f"{m.el}.{m.pins[i]}"]
@@ -407,6 +433,8 @@ def solve(layout: Layout, mode: Mode, report: Report, graph: WireGraph | None = 
             for i, group in enumerate(branches):
                 for m in group:
                     light(m)
+                    if lit.loop_colors:
+                        lit.part_loops.setdefault((m.el, m.part), set()).add(li)
                     if layout.element(m.el).kind in DEVICES:
                         used[m.el] = _state_of(m)
                 nxt = branches[(i + 1) % len(branches)]
@@ -469,9 +497,9 @@ def solve(layout: Layout, mode: Mode, report: Report, graph: WireGraph | None = 
     return lit
 
 
-def _net_sequence(branches, net) -> list[int] | None:
-    """Nets n0..nk (nk = n0) such that branch i runs from n_i to n_{i+1}.
-    The first branch is tried forwards first."""
+def _net_sequences(branches, net):
+    """Every net sequence n0..nk (nk = n0) such that branch i runs from n_i to n_{i+1}:
+    the first branch taken forwards, then backwards."""
     m0 = branches[0][0]
     for start, nxt in ((net(m0, 0), net(m0, 1)), (net(m0, 1), net(m0, 0))):
         seq = [start, nxt]
@@ -486,8 +514,41 @@ def _net_sequence(branches, net) -> list[int] | None:
                 ok = False
                 break
         if ok and seq[-1] == seq[0]:
-            return seq
-    return None
+            yield seq
+
+
+def _net_sequence(branches, net) -> list[int] | None:
+    """Nets n0..nk (nk = n0) such that branch i runs from n_i to n_{i+1}.
+    The first branch is tried forwards first."""
+    return next(_net_sequences(branches, net), None)
+
+
+def loop_sense_giver(layout: Layout, loop, net) -> str | None:
+    """The element whose pin order alone gives ``loop`` its sense, when there is one.
+
+    ``net(element id, pin name)`` identifies the net of a pin.  A loop closes either way round
+    when all its branches lie between the same two nets (two parallel parts, or four); the
+    solver then takes the first branch from its first pin to its second, so turning that part
+    round turns the loop.  A loop whose written order fixes its sense has no such part, nor has
+    one that does not fit the circuit (the solver refuses that one)."""
+    try:
+        branches = [[_member(layout, r) for r in str(ref).split("|")] for ref in loop]
+    except ModeError:
+        return None
+    if len(branches) < 2:
+        return None
+
+    def at(m: Member, i: int):
+        return net(m.el, m.pins[i])
+
+    try:
+        for group in branches:
+            pairs = {frozenset((at(m, 0), at(m, 1))) for m in group}
+            if len(pairs) != 1 or len(next(iter(pairs))) != 2:
+                return None
+        return branches[0][0].el if len(list(_net_sequences(branches, at))) == 2 else None
+    except KeyError:
+        return None
 
 
 def _conducting(layout: Layout, on: dict[str, str], net) -> list[Member]:
@@ -660,7 +721,7 @@ def tikz_color(text: str) -> str:
 
 
 @dataclass
-class Style:
+class _StyleFields:
     color: str = "#c8102e"     # lit parts; "black" for print-only figures
     off_color: str = "black!35"
     width: float = 2.0         # lit wire width as a multiple of the profile's
@@ -669,10 +730,86 @@ class Style:
     arrows: int = 3            # automatic arrows per loop (0 = none)
     mono: bool = False         # black-and-white figure: regions in greys too
 
+
+# Keep Style.mono() as the factory and Style().mono as a boolean instance field.
+class Style(_StyleFields):
     @classmethod
     def mono(cls) -> "Style":
         return cls(color="black", off_color="black!30", width=2.2, symbol_width=1.5,
                    off="dashed", mono=True)
+
+
+SHARED_INK = "#000000"
+
+
+class ModeInks:
+    """Resolve the same conducting path colours for the live canvas and print."""
+
+    def __init__(self, layout, lit, graph, default, *, mono=False):
+        palette = [default if mono or c is None else "#%02x%02x%02x" % ink_rgb(c)
+                   for c in lit.loop_colors]
+        if not mono:
+            from .style_presets import mode_inks
+            default, palette = mode_inks(layout.extra, default, palette)
+        self.palette = palette
+
+        def shared(colors):
+            colors = set(colors)
+            return next(iter(colors)) if len(colors) == 1 else SHARED_INK if colors else default
+
+        def ink(owners):
+            return shared(palette[i] for i in owners)
+
+        self.parts = {}
+        contacts = defaultdict(list)
+        for element in layout.elements:
+            active = lit.parts.get(element.id)
+            if not active:
+                continue
+            parts = self.parts[element.id] = {}
+            for part in active:
+                color = parts[part] = ink(lit.part_loops.get((element.id, part), ()))
+                for pin in (WINDINGS[part] if part else element.pins):
+                    contacts[_k(element.pins[pin])].append(color)
+            if element.kind == "transformer":
+                if "s" in active:
+                    for half in ("s1", "s2"):
+                        parts[half] = shared(parts[p] for p in ("s", half) if p in active)
+                parts["core"] = SHARED_INK if any(lit.loop_colors) and not mono else default
+
+        edge_owners = defaultdict(set)
+        for trace in lit.traces:
+            if palette and trace.loop is not None:
+                for edge in trace.edges:
+                    edge_owners[edge].add(trace.loop)
+        self.edges = {e: ink(edge_owners.get(e, ())) for e in lit.edges}
+        for e, color in self.edges.items():
+            contacts[graph.edges[e].a].append(color)
+            contacts[graph.edges[e].b].append(color)
+        self.dots = {point: shared(colors) for point, colors in contacts.items() if len(colors) >= 2}
+        self.regions = {ref: ink(lit.region_loops.get(ref, ())) for ref, active in lit.regions.items() if active}
+        self.glyphs = {i: self.regions[ref] for i, ref in lit.glyph_regions.items() if ref in self.regions}
+        self.arrows = []
+        for i, (at, angle) in enumerate(lit.arrows):
+            color = default
+            if palette:
+                # A hand-placed arrow has no loop index. At a crossing use the
+                # wire parallel to its direction, and keep genuinely shared copper neutral.
+                dx, dy = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+                along = []
+                for e, edge_color in self.edges.items():
+                    edge = graph.edges[e]
+                    if edge.wire < 0 or not (_interior(at, edge.a, edge.b) or _k(at) in (edge.a, edge.b)):
+                        continue
+                    if abs((edge.b[0]-edge.a[0])*dy - (edge.b[1]-edge.a[1])*dx) < TOL:
+                        along.append(edge_color)
+                if along:
+                    color = shared(along)
+                elif i < len(lit.arrow_loops):
+                    color = palette[lit.arrow_loops[i]]
+                elif not mono:
+                    color = SHARED_INK
+            self.arrows.append(color)
 
 
 class Paint:
@@ -681,44 +818,35 @@ class Paint:
     def __init__(self, layout: Layout, lit: Lit, graph: WireGraph, prof: Profile,
                  style: Style):
         self.lit, self.graph, self.style = lit, graph, style
-        col = tikz_color(style.color)
-        self.on = (f"color={col}, line width={style.width * prof.line_pt:.3g}pt, "
-                   f"line cap=round, line join=round")
-        self.on_symbol = f"color={col}, line width={style.symbol_width * prof.line_pt:.3g}pt"
+        tikz_color(style.color)
+        self.colors = ModeInks(layout, lit, graph, style.color, mono=style.mono)
+        self.wire_style = f", line width={style.width * prof.line_pt:.3g}pt, line cap=round, line join=round"
+        self.symbol_style = f", line width={style.symbol_width * prof.line_pt:.3g}pt"
         self.off = f"color={tikz_color(style.off_color)}"
         self.off_wire = self.off + (", dash pattern=on 1.6pt off 1.2pt"
                                     if style.off == "dashed" else "")
         self.ink = "black"
-        # pins where a lit element's current enters or leaves
-        self.lit_pins: dict[tuple, int] = {}
-        for el in layout.elements:
-            parts = lit.parts.get(el.id, set())
-            names = set(el.pins) if "" in parts else \
-                {n for p in parts if p in WINDINGS for n in WINDINGS[p]}
-            for n in names:
-                k = _k(el.pins[n])
-                self.lit_pins[k] = self.lit_pins.get(k, 0) + 1
+
+    def stroke(self, color, style=""):
+        return "color=" + tikz_color(color) + style if color is not None else self.off
+
+    def label_ink(self, el_id: str) -> str:
+        """Colour of a part's name; a style that fades idle parts may fade it too (mode_sheet)."""
+        return self.ink
 
     def element(self, el_id: str, part: str = "") -> str:
-        parts = self.lit.parts.get(el_id, set())
-        return self.on_symbol if ("" in parts or part in parts) else self.off
+        return self.stroke(self.colors.parts.get(el_id, {}).get(part), self.symbol_style)
 
     def transformer(self, el_id: str) -> dict[str, str]:
-        parts = self.lit.parts.get(el_id, set())
-        sec = {"s1": "s1" in parts or "s" in parts, "s2": "s2" in parts or "s" in parts}
-        on = self.on_symbol
-        return {"p": on if "p" in parts else self.off,
-                "s1": on if sec["s1"] else self.off,
-                "s2": on if sec["s2"] else self.off,
-                **{w: on if w in parts else self.off for w in EXTRA_WINDINGS},
-                "core": f"color={tikz_color(self.style.color)}" if parts else self.off}
+        return {**{part: self.element(el_id, part) for part in ("p", "s1", "s2", *EXTRA_WINDINGS)},
+                "core": self.stroke(self.colors.parts.get(el_id, {}).get("core"))}
 
     def wire_runs(self, i: int, w: list[Point]) -> list[tuple[list[Point], str]]:
         """Wire i cut into runs of one style each."""
         runs: list[tuple[list[Point], str]] = []
         for e in self.graph.runs[i]:
             E = self.graph.edges[e]
-            st = self.on if e in self.lit.edges else self.off_wire
+            st = self.stroke(self.colors.edges[e], self.wire_style) if e in self.lit.edges else self.off_wire
             if runs and runs[-1][1] == st and runs[-1][0][-1] == E.a:
                 runs[-1][0].append(E.b)
             else:
@@ -726,13 +854,7 @@ class Paint:
         return runs
 
     def dot(self, p: Point) -> str:
-        k = _k(p)
-        n = sum(1 for e in self.lit.edges
-                if self.graph.edges[e].a == k or self.graph.edges[e].b == k)
-        return self.on if n + self.lit_pins.get(k, 0) >= 2 else self.off
-
-    def arrows(self) -> list[tuple[Point, float]]:
-        return self.lit.arrows
+        return self.stroke(self.colors.dots.get(_k(p)), self.wire_style)
 
     def switch(self, el_id: str) -> str:
         """off, on (channel), diode, or both."""
@@ -742,12 +864,12 @@ class Paint:
     def region(self, ref: str) -> str:
         if not isinstance(ref, str) or ref not in self.lit.regions:
             return ""
-        return (self.on if self.lit.regions[ref] else self.off).replace("color=", "draw=", 1)
+        return self.stroke(self.colors.regions.get(ref), self.wire_style).replace("color=", "draw=", 1)
 
     def glyph(self, index: int) -> str:
         if index not in self.lit.glyphs:
             return "black"
-        return self.on_symbol if self.lit.glyphs[index] else self.off
+        return self.stroke(self.colors.glyphs.get(index), self.symbol_style)
 
 
 def modes_of(layout: Layout) -> list[Mode]:
@@ -785,10 +907,14 @@ def overlay(layout: Layout, index: int, report: Report, prof: Profile,
     scene = ModeScene(layout, prof, report)
     lit = scene.draw(mode, max_arrows)
     graph = scene.view_graph
+    visible_edges = [e for e in sorted(lit.edges) if graph.edges[e].wire >= 0]
+    colors = ModeInks(scene.view, lit, graph, Style().color)
     return {"name": mode.name, "caption": mode.caption,
+            "inks": {"loops": colors.palette, "parts": colors.parts, "segments": [colors.edges[e] for e in visible_edges],
+                     "arrows": colors.arrows, "regions": colors.regions, "glyphs": colors.glyphs,
+                     "dots": [colors.dots.get(_k(p)) for p in scene.view_report.junctions]},
             "parts": {k: sorted(v) for k, v in lit.parts.items()},
-            "segments": [[list(graph.edges[e].a), list(graph.edges[e].b)]
-                         for e in sorted(lit.edges) if graph.edges[e].wire >= 0],
+            "segments": [[list(graph.edges[e].a), list(graph.edges[e].b)] for e in visible_edges],
             "arrows": [[at[0], at[1], ang, li] for (at, ang), li
                        in zip(lit.arrows, lit.arrow_loops or [None] * len(lit.arrows))],
             "channel": sorted(lit.channel), "diode": sorted(lit.diode),
@@ -806,12 +932,13 @@ def check_modes(layout: Layout, report: Report, prof=None, assembly=None) -> lis
         scene = ModeScene(layout, prof or get_profile("double"), report, assembly)
     except (ValueError, KeyError, TypeError) as exc:
         return [{"name": m.name, "ok": False, "error": str(exc)} for m in modes_of(layout)]
-    for m in modes_of(layout):
+    for raw in layout.modes:
         try:
+            m = Mode.from_dict(raw)
             lit = scene.draw(m, max_arrows=0)
             out.append({"name": m.name, "ok": True, "notes": lit.problems})
         except ModeError as exc:
-            out.append({"name": m.name, "ok": False, "error": str(exc)})
+            out.append({"name": raw.get("name", "mode"), "ok": False, "error": str(exc)})
     return out
 
 
@@ -871,8 +998,12 @@ def set_state(layout: Layout, report: Report, mode: Mode, el_id: str,
     order = [d for d in (mode.on or []) if _member(layout, d).el in on]
     order = [ref[_member(layout, d).el] for d in order]
     order += [ref[d] for d in on if ref[d] not in order]
+    colors = None
+    if loops and mode.loop_colors:
+        previous = {tuple(loop): c for loop, c in zip(mode.loops, mode.loop_colors)}
+        colors = [previous.get(tuple(loop)) for loop in loops]
     return Mode(mode.name, mode.caption, order, loops,
-                mode.arrows if loops == mode.loops else None, mode.condition, deepcopy(mode.source))
+                mode.arrows if loops == mode.loops else None, mode.condition, deepcopy(mode.source), colors)
 
 
 def complete_loops(layout: Layout, report: Report, on: dict[str, str],
@@ -974,7 +1105,125 @@ def _shortest_loop(dev: Member, active: list[Member], net, layout: Layout) -> li
     return out
 
 
+# a branch listed in a loop carries at least this share of what the best path carries at its weakest branch
+PATH_SHARE = 0.5
+# below this share of the starting part's current no path explains it (its current goes through a part not drawn)
+PATH_FLOOR = 0.01
+# a source, resistor or capacitor in no device loop gets a loop of its own from this share of the largest current on
+# its side of the transformer on
+SIDE_LOOP_SHARE = 0.02
+
+
+def measured_loops(layout: Layout, report: Report, on: dict[str, str], currents: dict[str, float],
+                   floors: dict[str, float], largest: dict[str, float],
+                   share: float = SIDE_LOOP_SHARE, split: bool = False) -> tuple[list[list[str]], list[str]]:
+    """Loops the measured branch currents close, and the parts whose current no loop of the drawing explains.
+
+    ``complete_loops`` knows the switch states only: it drops a flyback's primary while the secondary is
+    off and cannot tell a snubber from the main path.  Here every part that carries current starts one
+    loop, which follows the currents from net to net (a branch is passed in the direction its parts
+    carry, taken together), so each branch of it is one the current really takes.
+
+    currents: branch reference -> amperes from its first pin to its second (a body diode under
+    ``S1:diode``); floors: the current below which a reference counts as carrying none; largest: per
+    reference the largest branch current of the period on its side of the transformer.  A side path (a
+    clamp's bleed resistor) below ``share`` of it gets no loop of its own.  split: a winding whose current
+    runs against the branch it is wired in parallel with (an LLC's magnetizing inductance before its
+    current reverses) leaves that branch and gets a loop of its own, so that every arrow is true.
+    """
+    nets = report.nets
+
+    def net(m: Member, i: int) -> int:
+        return nets[f"{m.el}.{m.pins[i]}"]
+    active = [m for m in _edges_of(layout) if layout.element(m.el).kind not in DEVICES or m.el in on]
+    for m in active:
+        if on.get(m.el) == "diode":
+            m.diode, m.ref = True, f"{m.el}:diode"
+
+    def carries(m: Member) -> bool:
+        return abs(currents.get(m.ref, 0)) > floors.get(m.ref, 0)
+
+    def rank(m: Member) -> tuple:
+        kind = layout.element(m.el).kind
+        return (0 if kind in DEVICES else {"L": 1, "transformer": 1, "R": 2, "I": 3, "V": 4}.get(kind, 5),
+                0 if kind in DEVICES else m.ref)
+    loops, covered, open_ends = [], set(), []
+    for m in sorted(active, key=rank):
+        kind = layout.element(m.el).kind
+        main = kind in DEVICES or kind in ("L", "transformer")
+        if m.ref in covered or not carries(m) or (not main and abs(currents[m.ref]) < share * largest.get(m.ref, 0)):
+            continue
+        loop = _measured_loop(m, active, net, layout, currents, carries, split)
+        if loop is None:
+            open_ends.append(m.ref)
+            continue
+        loops.append(loop)
+        covered |= {r for branch in loop for r in branch.split("|")}
+    return loops, open_ends
+
+
+def _measured_loop(start: Member, active: list[Member], net, layout: Layout, currents: dict[str, float],
+                   carries, split: bool = False) -> list[str] | None:
+    """The closed path the current of ``start`` takes: of the paths that follow the measured currents, the
+    shortest one that keeps at least PATH_SHARE of what the widest one carries."""
+    amount = currents[start.ref]
+    begin, goal = (net(start, 1), net(start, 0)) if amount > 0 else (net(start, 0), net(start, 1))
+    if begin == goal:
+        return None
+    flow: dict[tuple[int, int], float] = {}
+    between: dict[frozenset, list[Member]] = {}
+    for m in active:
+        a, b = net(m, 0), net(m, 1)
+        if m.ref == start.ref or a == b:
+            continue
+        value = currents.get(m.ref, 0)
+        flow[a, b] = flow.get((a, b), 0) + value
+        flow[b, a] = flow.get((b, a), 0) - value
+        between.setdefault(frozenset((a, b)), []).append(m)
+    out: dict[int, list[tuple[int, float]]] = {}
+    for (a, b), value in sorted(flow.items()):
+        if value > PATH_FLOOR * abs(amount):
+            out.setdefault(a, []).append((b, value))
+
+    def walk(least: float) -> dict[int, tuple[int | None, float]]:
+        """Net -> (the net before it, the weakest branch so far), fewest branches first."""
+        seen: dict[int, tuple[int | None, float]] = {begin: (None, float("inf"))}
+        level = [begin]
+        while level and goal not in seen:
+            found: dict[int, tuple[int | None, float]] = {}
+            for a in level:
+                for b, value in out.get(a, []):
+                    weakest = min(seen[a][1], value)
+                    if b not in seen and value >= least and weakest > found.get(b, (None, 0.0))[1]:
+                        found[b] = (a, weakest)
+            seen.update(found)
+            level = sorted(found)
+        return seen
+    # the widest path: the largest least branch that still reaches the goal
+    levels = sorted({value for branches in out.values() for _, value in branches}, reverse=True)
+    widest = next((value for value in levels if goal in walk(value)), None)
+    if widest is None:
+        return None
+    seen = walk(PATH_SHARE * widest)
+    path, n = [], goal
+    while seen[n][0] is not None:
+        path.append((seen[n][0], n))
+        n = seen[n][0]
+    path.reverse()
+    branches = []
+    for a, b in path:
+        # parallel parts stay one branch; an inductor or winding without current is not lit with it
+        parts = between[frozenset((a, b))]
+        group = [m.ref for m in parts if layout.element(m.el).kind not in ("L", "transformer", *DEVICES)
+                 or carries(m) and not (split and currents[m.ref] * (1 if net(m, 0) == a else -1) < 0)]
+        branches.append("|".join(sorted(group or [m.ref for m in parts])))
+    if amount < 0 and not start.diode:
+        branches.reverse()     # written along the part's own direction; the caller orients it by the current
+    return [start.ref, *branches]
+
+
 def reverse_loop(mode: Mode, index: int) -> Mode:
     loops = [list(l) for l in mode.loops]
     loops[index] = loops[index][::-1]
-    return Mode(mode.name, mode.caption, mode.on, loops, None, mode.condition, deepcopy(mode.source))
+    return Mode(mode.name, mode.caption, mode.on, loops, None, mode.condition,
+                deepcopy(mode.source), deepcopy(mode.loop_colors))

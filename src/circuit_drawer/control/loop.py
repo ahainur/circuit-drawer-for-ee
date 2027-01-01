@@ -557,6 +557,9 @@ class Network:
         return self._solve(need, {src: 1.0}, None, value)[dst]
 
 
+NET_PORT = "reads"    # the input of a net label tag (it has no line in)
+
+
 def _inputs(rep) -> dict[str, list[tuple[str, str]]]:
     """block id -> [(input port, source)] from the resolved links.  A source
     is a block id, or ``block.output`` for an output of a function block; the
@@ -601,6 +604,13 @@ def _inputs(rep) -> dict[str, list[tuple[str, str]]]:
             offset = lk.end.offset if lk.end.block is not None else 0.0
             port = fns[dst].input_at(port, offset) or f"?{port}{offset:+g}"
         out.setdefault(dst, []).append((port, src))
+    # a net label reads its port by name: the same signal as a line from that port
+    for b in blocks:
+        if b.reads is None or b.reads.block not in {x.id for x in blocks}:
+            continue
+        bid = b.reads.block
+        src = fns[bid].output_at(b.reads.port, b.reads.offset) if bid in fns else bid
+        out.setdefault(b.id, []).append((NET_PORT, src or f"{bid}.?{b.reads.port}{b.reads.offset:+g}"))
     return out
 
 

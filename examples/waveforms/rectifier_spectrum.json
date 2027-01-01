@@ -1,0 +1,661 @@
+{
+ "annotations": [],
+ "elements": [
+  {
+   "id": "Va",
+   "kind": "vac",
+   "label": "$v_a$",
+   "label_pos": "above",
+   "pins": {
+    "a": [
+     0.0,
+     4.0
+    ],
+    "b": [
+     1.2,
+     4.0
+    ]
+   }
+  },
+  {
+   "id": "Vb",
+   "kind": "vac",
+   "label": "$v_b$",
+   "label_pos": "above",
+   "pins": {
+    "a": [
+     0.0,
+     2.4
+    ],
+    "b": [
+     1.2,
+     2.4
+    ]
+   }
+  },
+  {
+   "id": "Vc",
+   "kind": "vac",
+   "label": "$v_c$",
+   "label_pos": "above",
+   "pins": {
+    "a": [
+     0.0,
+     0.8
+    ],
+    "b": [
+     1.2,
+     0.8
+    ]
+   }
+  },
+  {
+   "id": "T1",
+   "kind": "scr",
+   "label": "$T_1$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     3.0,
+     4.4
+    ],
+    "b": [
+     3.0,
+     5.6
+    ]
+   }
+  },
+  {
+   "id": "T3",
+   "kind": "scr",
+   "label": "$T_3$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     4.5,
+     2.8
+    ],
+    "b": [
+     4.5,
+     4.0
+    ]
+   }
+  },
+  {
+   "id": "T5",
+   "kind": "scr",
+   "label": "$T_5$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     6.0,
+     1.2
+    ],
+    "b": [
+     6.0,
+     2.4
+    ]
+   }
+  },
+  {
+   "id": "T4",
+   "kind": "scr",
+   "label": "$T_4$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     3.0,
+     2.6
+    ],
+    "b": [
+     3.0,
+     3.8
+    ]
+   }
+  },
+  {
+   "id": "T6",
+   "kind": "scr",
+   "label": "$T_6$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     4.5,
+     1.0
+    ],
+    "b": [
+     4.5,
+     2.2
+    ]
+   }
+  },
+  {
+   "id": "T2",
+   "kind": "scr",
+   "label": "$T_2$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     6.0,
+     -0.6
+    ],
+    "b": [
+     6.0,
+     0.6
+    ]
+   }
+  },
+  {
+   "id": "Ld",
+   "kind": "L",
+   "label": "$L_d$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     7.5,
+     5.199999999999999
+    ],
+    "b": [
+     7.5,
+     3.9999999999999996
+    ]
+   }
+  },
+  {
+   "id": "Rd",
+   "kind": "R",
+   "label": "$R_d$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     7.5,
+     2.4
+    ],
+    "b": [
+     7.5,
+     1.2
+    ]
+   }
+  }
+ ],
+ "hops": [
+  [
+   3.0,
+   2.4
+  ],
+  [
+   3.0,
+   0.8
+  ],
+  [
+   4.5,
+   0.8
+  ]
+ ],
+ "name": "thyristor_bridge_3ph",
+ "netlist": {
+  "Ld.a": "P",
+  "Ld.b": "M",
+  "Rd.a": "M",
+  "Rd.b": "NEG",
+  "T1.a": "A",
+  "T1.b": "P",
+  "T2.a": "NEG",
+  "T2.b": "C",
+  "T3.a": "B",
+  "T3.b": "P",
+  "T4.a": "NEG",
+  "T4.b": "A",
+  "T5.a": "C",
+  "T5.b": "P",
+  "T6.a": "NEG",
+  "T6.b": "B",
+  "Va.a": "N",
+  "Va.b": "A",
+  "Vb.a": "N",
+  "Vb.b": "B",
+  "Vc.a": "N",
+  "Vc.b": "C"
+ },
+ "simulation": {
+  "components": {
+   "Ld": {
+    "initial": "0",
+    "value": "100m"
+   },
+   "Rd": {
+    "value": "10"
+   },
+   "T1": {
+    "delay": "3.333333m",
+    "duty": "0.33",
+    "fall": "1u",
+    "frequency": "50",
+    "model": "simplified_thyristor",
+    "rise": "1u",
+    "roff": "1G",
+    "ron": "0.01",
+    "vf": "1"
+   },
+   "T2": {
+    "delay": "6.666667m",
+    "duty": "0.33",
+    "fall": "1u",
+    "frequency": "50",
+    "model": "simplified_thyristor",
+    "rise": "1u",
+    "roff": "1G",
+    "ron": "0.01",
+    "vf": "1"
+   },
+   "T3": {
+    "delay": "10m",
+    "duty": "0.33",
+    "fall": "1u",
+    "frequency": "50",
+    "model": "simplified_thyristor",
+    "rise": "1u",
+    "roff": "1G",
+    "ron": "0.01",
+    "vf": "1"
+   },
+   "T4": {
+    "delay": "13.33333m",
+    "duty": "0.33",
+    "fall": "1u",
+    "frequency": "50",
+    "model": "simplified_thyristor",
+    "rise": "1u",
+    "roff": "1G",
+    "ron": "0.01",
+    "vf": "1"
+   },
+   "T5": {
+    "delay": "16.66667m",
+    "duty": "0.33",
+    "fall": "1u",
+    "frequency": "50",
+    "model": "simplified_thyristor",
+    "rise": "1u",
+    "roff": "1G",
+    "ron": "0.01",
+    "vf": "1"
+   },
+   "T6": {
+    "delay": "0m",
+    "duty": "0.33",
+    "fall": "1u",
+    "frequency": "50",
+    "model": "simplified_thyristor",
+    "rise": "1u",
+    "roff": "1G",
+    "ron": "0.01",
+    "vf": "1"
+   },
+   "Va": {
+    "dc": "0",
+    "wave": {
+     "amplitude": "100",
+     "delay": "0",
+     "frequency": "50",
+     "kind": "sine",
+     "offset": "0",
+     "phase": "0"
+    }
+   },
+   "Vb": {
+    "dc": "0",
+    "wave": {
+     "amplitude": "100",
+     "delay": "0",
+     "frequency": "50",
+     "kind": "sine",
+     "offset": "0",
+     "phase": "-120"
+    }
+   },
+   "Vc": {
+    "dc": "0",
+    "wave": {
+     "amplitude": "100",
+     "delay": "0",
+     "frequency": "50",
+     "kind": "sine",
+     "offset": "0",
+     "phase": "120"
+    }
+   }
+  },
+  "ground": "Va.a",
+  "probes": [
+   {
+    "kind": "voltage",
+    "name": "v_d",
+    "negative": "T4.a",
+    "positive": "T1.b"
+   },
+   {
+    "element": "Ld",
+    "kind": "current",
+    "name": "i_d"
+   },
+   {
+    "element": "Va",
+    "kind": "current",
+    "name": "i_a"
+   },
+   {
+    "element": "T1",
+    "kind": "current",
+    "name": "i_T1"
+   },
+   {
+    "element": "T1",
+    "kind": "drive",
+    "name": "gate_T1"
+   }
+  ],
+  "transient": {
+   "max_step": "10u",
+   "step": "10u",
+   "stop": "200m"
+  },
+  "version": 1
+ },
+ "wires": [
+  [
+   [
+    0.0,
+    4.0
+   ],
+   [
+    0.0,
+    2.4
+   ]
+  ],
+  [
+   [
+    0.0,
+    2.4
+   ],
+   [
+    0.0,
+    0.8
+   ]
+  ],
+  [
+   [
+    1.2,
+    4.0
+   ],
+   [
+    3.0,
+    4.0
+   ]
+  ],
+  [
+   [
+    1.2,
+    2.4
+   ],
+   [
+    4.5,
+    2.4
+   ]
+  ],
+  [
+   [
+    1.2,
+    0.8
+   ],
+   [
+    6.0,
+    0.8
+   ]
+  ],
+  [
+   [
+    3.0,
+    4.0
+   ],
+   [
+    3.0,
+    4.4
+   ]
+  ],
+  [
+   [
+    3.0,
+    4.0
+   ],
+   [
+    3.0,
+    3.8
+   ]
+  ],
+  [
+   [
+    3.0,
+    2.6
+   ],
+   [
+    3.0,
+    -0.8
+   ]
+  ],
+  [
+   [
+    4.5,
+    2.4
+   ],
+   [
+    4.5,
+    2.8
+   ]
+  ],
+  [
+   [
+    4.5,
+    4.0
+   ],
+   [
+    4.5,
+    5.6
+   ]
+  ],
+  [
+   [
+    4.5,
+    2.4
+   ],
+   [
+    4.5,
+    2.2
+   ]
+  ],
+  [
+   [
+    4.5,
+    1.0
+   ],
+   [
+    4.5,
+    -0.8
+   ]
+  ],
+  [
+   [
+    6.0,
+    0.8
+   ],
+   [
+    6.0,
+    1.2
+   ]
+  ],
+  [
+   [
+    6.0,
+    2.4
+   ],
+   [
+    6.0,
+    5.6
+   ]
+  ],
+  [
+   [
+    6.0,
+    0.8
+   ],
+   [
+    6.0,
+    0.6
+   ]
+  ],
+  [
+   [
+    6.0,
+    -0.6
+   ],
+   [
+    6.0,
+    -0.8
+   ]
+  ],
+  [
+   [
+    3.0,
+    5.6
+   ],
+   [
+    4.5,
+    5.6
+   ]
+  ],
+  [
+   [
+    4.5,
+    5.6
+   ],
+   [
+    6.0,
+    5.6
+   ]
+  ],
+  [
+   [
+    6.0,
+    5.6
+   ],
+   [
+    7.5,
+    5.6
+   ],
+   [
+    7.5,
+    5.2
+   ]
+  ],
+  [
+   [
+    7.5,
+    4.0
+   ],
+   [
+    7.5,
+    2.4
+   ]
+  ],
+  [
+   [
+    7.5,
+    1.2
+   ],
+   [
+    7.5,
+    -0.8
+   ],
+   [
+    6.0,
+    -0.8
+   ]
+  ],
+  [
+   [
+    6.0,
+    -0.8
+   ],
+   [
+    4.5,
+    -0.8
+   ]
+  ],
+  [
+   [
+    4.5,
+    -0.8
+   ],
+   [
+    3.0,
+    -0.8
+   ]
+  ]
+ ],
+ "waveform": {
+  "version": 1,
+  "source": "waveforms-data/rectifier_spectrum_4ae7523d9cf3103f.csv",
+  "sha256": "4ae7523d9cf3103ffd53632f36052047e2dd2bd948301d8c921ea7c0f402677e",
+  "time_column": "time_s",
+  "time_unit": "s",
+  "display_unit": "ms",
+  "relative_time": false,
+  "window": [
+   0.1600100000000192,
+   0.2000000000000592
+  ],
+  "boundaries": [
+   0.1600100000000192,
+   0.2000000000000592
+  ],
+  "intervals": [
+   null
+  ],
+  "channels": [
+   {
+    "column": "i_a_A",
+    "label": "i_a",
+    "unit": "A",
+    "color": "#2f6fae"
+   }
+  ],
+  "circuit_signature": "2413e0287341a55f22b961dbd27066071f2d88ac1d2e4c303a3f3a8254cba820",
+  "slice_style": "lines",
+  "arrange": "stack",
+  "run_source": {
+   "kind": "ngspice-window",
+   "signature": "90766341b43f79fa4ce40f0fa42e9819bcefa27db802327f391dc391ba93c421",
+   "sha256": "4ae7523d9cf3103ffd53632f36052047e2dd2bd948301d8c921ea7c0f402677e",
+   "parent_sha256": "eaa6d1eac5f019a5aca06bd3aff77f38e72702dee5b3fdcb76605c03235a1901",
+   "window_s": [
+    0.1600100000000192,
+    0.2000000000000592
+   ]
+  },
+  "spectrum": {
+   "window_s": [
+    0.1600005047895483,
+    0.2
+   ],
+   "source": "waveforms-data/rectifier_spectrum_spectrum_ce91dcbc0bd02d04.csv",
+   "sha256": "ce91dcbc0bd02d04982de2da720e9365e0fad62bfd05fe29b22ba9f651615b7c",
+   "channel": "i_a_A",
+   "harmonics": 40,
+   "shown": 40,
+   "x_axis": "order",
+   "scale": "percent",
+   "include_dc": false,
+   "annotate": true
+  }
+ }
+}

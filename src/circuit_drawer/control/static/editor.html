@@ -125,7 +125,7 @@
     <option value="region:green">底板（框住选中的方块）</option>
     <option value="region:dashed">蓝色虚线框（框住选中的方块）</option>
   </select>
-<button id="linkBtn" title="连线模式 (L)：点一个端口，再点另一个端口；点空白处得到开口端，点在线上得到分支">连线</button>
+<button id="linkBtn" title="连线 (L)：依次点两个端口。点空白处留开口端，点在线上分出支路。">连线</button>
 </div>
 <div class="tool-group" role="group" aria-label="查看"><button id="fitBtn">适应窗口</button>
 <button id="previewBtn">LaTeX 预览</button>
@@ -157,6 +157,7 @@
   <div id="menu-view-panel" class="menu-panel" role="menu" aria-labelledby="menu-view" hidden>
     <button data-command="fitBtn" role="menuitem" tabindex="-1" >适应窗口</button>
     <label>吸附 <select id="snapSel"><option>0.05</option><option selected>0.1</option><option>0.25</option></select></label>
+    <label>导线交叉 <select id="crossingStyle"><option value="plain">无点直跨</option><option value="bridge">跨线小弧</option></select></label>
     <hr role="separator">
     <button data-command="previewBtn" role="menuitem" tabindex="-1" >LaTeX 预览</button>
   </div>
@@ -184,7 +185,7 @@
     <button id="tweakControl" role="menuitem" tabindex="-1">AI 修改当前图…</button>
   </div>
   <div id="menu-analysis-panel" class="menu-panel" role="menu" aria-labelledby="menu-analysis" hidden>
-    <button role="menuitem" tabindex="-1" id="loopBtn" title="按表中 loop 部分计算开环增益、裕度、闭环极点，画 Bode 图，给出补偿器参数">环路分析</button>
+    <button role="menuitem" tabindex="-1" id="loopBtn" title="计算开环增益、裕度和闭环极点，画 Bode 图并给出补偿器参数。">环路分析</button>
   </div>
   <div id="menu-help-panel" class="menu-panel" role="menu" aria-labelledby="menu-help" hidden>
     <button id="menuUserGuide" role="menuitem" tabindex="-1" data-guide="USER_MANUAL.zh-CN.md">用户指南</button>
@@ -205,7 +206,7 @@
     <div id="status">…</div>
     <ul id="issues"></ul>
     <h3>选中</h3>
-    <div id="selInfo" class="hint">点选方块、连线拐点、文字或区域边框；Shift 点选可多选，空白处拖动可框选。拖方块时，相连的拐点跟着移动，保持横平竖直。双击连线可加拐点。</div>
+    <div id="selInfo" class="hint">点选对象，Shift 多选，空白处拖动框选。双击连线加拐点。</div>
     <div id="appearance" style="display:none" aria-label="外观"></div>
     <div id="texBox" style="display:none">
       <div class="row"><strong style="font-size:13px">文字与公式</strong><select id="texField"></select></div>
@@ -225,7 +226,7 @@
     <div class="row"><button id="tplSave">整张图存为模板…</button></div>
     <div class="row"><select id="snipSel"></select><button id="snipInsert">插入片段</button></div>
     <div class="row"><button id="snipSave">选中的方块存为片段…</button></div>
-    <div class="hint">片段会带上选中方块之间的连线、附近的文字和只框住它们的区域；插入时放在图的下方（不加宽画面），重名 id 自动加后缀。</div>
+    <div class="hint">片段带上方块间的连线、附近文字和区域，插入到图的下方。</div>
     <h3>整张表 JSON</h3>
     <details><summary class="hint">展开直接改坐标表</summary>
       <textarea id="tableJson" rows="14" spellcheck="false"></textarea>
@@ -250,6 +251,7 @@
 const $ = (id) => document.getElementById(id);
 const SVGNS = "http://www.w3.org/2000/svg";
 let table = null, profile = "ieee-double", constants = null, analysis = null;
+let analysedTable = null;
 let undoStack = [], redoStack = [], dirty = false;
 let savedTable = null, saveQueue = Promise.resolve();
 let sel = { blocks: new Set(), texts: new Set(), link: null, corner: null, region: null };
@@ -278,17 +280,22 @@ function toast(msg, ms = 2600) {
   const t = $("toast"); t.textContent = msg; t.style.display = "block";
   clearTimeout(toast.timer); toast.timer = setTimeout(() => t.style.display = "none", ms);
 }
+// True from a scheduled check until its reply has been drawn. The reply redraws
+// the whole canvas, so automated checks wait for this before picking SVG nodes.
+let checkPending = false;
 function scheduleCheck(delay = 150) {
-  clearTimeout(checkTimer);
+  clearTimeout(checkTimer); checkPending = true;
   checkTimer = setTimeout(runCheck, delay);
 }
 async function runCheck() {
-  const seq = ++checkSeq;
+  const seq = ++checkSeq; checkTimer = null;
+  const requestedTable = table, requestedProfile = profile;
   try {
     const a = await api("/api/check", { table, profile });
-    if (seq !== checkSeq) return;
-    analysis = a; Object.assign(constants, a.constants); showIssues(); draw();
+    if (seq !== checkSeq || table !== requestedTable || profile !== requestedProfile) return;
+    analysis = a; analysedTable = table; Object.assign(constants, a.constants); showIssues(); draw();
   } catch (e) { if (seq === checkSeq) { $("status").textContent = "校验失败：" + e.message; $("status").className = "bad"; } }
+  finally { if (seq === checkSeq && checkTimer === null) checkPending = false; }
 }
 
 // ---------------------------------------------------------------- history
@@ -328,6 +335,23 @@ const regions = () => table.regions || [];
 const blockById = (id) => blocks().find((b) => b.id === id);
 const isBox = (b) => ["block", "limiter", "tag", "compare"].includes(b.type);
 const SIDE_DIR = { w: [-1, 0], e: [1, 0], n: [0, 1], s: [0, -1] }, OPPOSITE = { w: "e", e: "w", n: "s", s: "n" };
+// A sum's sign sits beside its input, in one of the two quadrants next to it; no two share one
+// (check.py sign_quadrants): west and north inputs would otherwise stack both signs top left.
+const SIGN_QUADRANTS = { w: [[-1, 1], [-1, -1]], e: [[1, 1], [1, -1]], n: [[-1, 1], [1, 1]], s: [[-1, -1], [1, -1]] };
+function signQuadrants(b) {
+  const sides = Object.keys(b.signs || {}).filter(side => SIGN_QUADRANTS[portSide(b, side)]);
+  let best = null;
+  const n = sides.length;
+  for (let mask = 0; mask < 1 << n; mask++) {   // same order as itertools.product: first side most significant
+    const bit = i => (mask >> (n - 1 - i)) & 1;
+    const pick = sides.map((side, i) => SIGN_QUADRANTS[portSide(b, side)][bit(i)]);
+    const keys = new Set(pick.map(q => q.join()));
+    const cost = sides.reduce((total, _, i) => total + bit(i), 0);
+    if (keys.size === pick.length && (!best || cost < best.cost)) best = { cost, pick };
+  }
+  const pick = best ? best.pick : sides.map(side => SIGN_QUADRANTS[portSide(b, side)][0]);
+  return Object.fromEntries(sides.map((side, i) => [side, pick[i]]));
+}
 // a switch's select input sits in the middle of its blade
 function selectPoint(b) {
   const th = b.throws || {}, q = th[b.on] || Object.values(th)[0] || b.pole;
@@ -381,6 +405,38 @@ function linkPoints(lk) {
   const a = endPoint(lk.from), b = endPoint(lk.to);
   if (!a || !b) return null;
   return [a, ...(lk.via || []), b];
+}
+// The outline of a logic gate or multiplexer as points (the analysis gives it as fractions of the
+// box, so it follows the box while it is dragged); null for any other block.
+function shapePolys(b) {
+  const info = b && b.shape ? analysis?.blocks.find(item => item.id === b.id)?.shape : null;
+  if (!info) return null;
+  const [x0, y0, x1, y1] = blockRect(b);
+  return info.polys.map(poly => poly.map(p => [x0 + p[0] * (x1 - x0), y0 + p[1] * (y1 - y0)]));
+}
+// A line into a gate's curved back or the multiplexer's slanted side runs on to the outline, as in
+// the exported figure (control/shapes.py meet): only the drawn line moves, not its labels.
+function meetShape(ref, end, toward) {
+  const r = parseRef(ref), polys = r && shapePolys(blockById(r.block));
+  if (!polys) return end;
+  let dx = end[0] - toward[0], dy = end[1] - toward[1];
+  const L = Math.hypot(dx, dy); if (L < 1e-12) return end;
+  dx /= L; dy /= L;
+  const [x0, y0, x1, y1] = blockRect(blockById(r.block)), reach = Math.hypot(x1 - x0, y1 - y0);
+  let best = null;
+  for (const pts of polys) for (let i = 0; i + 1 < pts.length; i++) {
+    const [ax, ay] = pts[i], ex = pts[i + 1][0] - ax, ey = pts[i + 1][1] - ay, den = dx * ey - dy * ex;
+    if (Math.abs(den) < 1e-12) continue;
+    const wx = ax - end[0], wy = ay - end[1], t = (wx * ey - wy * ex) / den, u = (wx * dy - wy * dx) / den;
+    if (u >= -1e-9 && u <= 1 + 1e-9 && t >= -1e-9 && t <= reach && (best === null || t < best)) best = t;
+  }
+  return best === null || best < 1e-9 ? end : [end[0] + dx * best, end[1] + dy * best];
+}
+function drawnPoints(lk, pts) {
+  const out = pts.slice(), n = out.length;
+  out[n - 1] = meetShape(lk.to, out[n - 1], out[n - 2]);
+  out[0] = meetShape(lk.from, out[0], out[1]);
+  return out;
 }
 
 // ---------------------------------------------------------------- TeX-ish text for the canvas
@@ -463,25 +519,41 @@ function blockColors(b) {
   const fill = b.fill ?? st[0];
   return { fill: constants.fill_colors[colorKey(fill)] || fill, stroke: ink(b.border ?? st[1]), color: ink(b.color ?? st[2]) };
 }
+function wireShape(points, hops, radius) {
+  if (!hops) return ["polyline", {points: points.map(p => p.join(",")).join(" ")}];
+  const d = [`M ${points[0].join(" ")}`];
+  for (let k = 0; k < points.length - 1; k++) {
+    const y = points[k][1];
+    for (const [start, end] of hops[k] || []) {
+      d.push(`L ${start} ${y} A ${Math.abs(end-start)/2} ${radius} 0 0 ${start < end ? 0 : 1} ${end} ${y}`);
+    }
+    d.push(`L ${points[k+1].join(" ")}`);
+  }
+  return ["path", {d: d.join(" ")}];
+}
 function draw() {
   const W = $("world"); W.innerHTML = "";
   W.setAttribute("transform", `translate(${view.tx},${view.ty}) scale(${view.z},${-view.z})`);
   drawGrid();
   if (!table) return;
+  $("crossingStyle").value = table.figure?.crossing_bridges ? "bridge" : "plain";
   const lw = (constants.line_cm || 0.02) / S(), hw = 1.6 / view.z;
   window.CircuitFigureImages?.draw(W, false);
   // regions
+  const frames = [];
   regions().forEach((r, i) => {
     const [x0, x1] = [Math.min(r.from[0], r.to[0]), Math.max(r.from[0], r.to[0])];
     const [y0, y1] = [Math.min(r.from[1], r.to[1]), Math.max(r.from[1], r.to[1])];
     const a = analysis && analysis.regions && analysis.regions[i];
-    controlBoxShadow(W, [x0,y0,x1,y1], a?.decoration);
+    const last = W.lastChild;
+    controlBoxShadow(shadowLayer(el, W, frames, a?.shadow_under, W), [x0,y0,x1,y1], a?.decoration);
     const fill = r.fill === "none" ? "none" : (a && a.fill) || "#e2efd9";
     const border = r.border || (r.fill === "none" ? "dashed" : "none");
     el("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill,
       rx:a?.decoration?.rx || 0, ry:a?.decoration?.ry || 0,
       stroke: border === "none" ? "none" : (a && a.edge) || "#2f6fae", "stroke-width": a?.decoration?.stroke ?? lw * 0.8,
       "stroke-dasharray": border === "dashed" ? `${0.085 / S()} ${0.056 / S()}` : border === "dotted" ? `${0.02 / S()} ${0.04 / S()}` : "" }, W);
+    frames[i] = last ? last.nextSibling : W.firstChild;
     drawPaperInset(el, W, x0, y0, x1-x0, y1-y0, a?.decoration);
     if (r.label) {
       const pos = r.label_pos || "below", f = fontU(r.size), g = 0.08 / S();
@@ -498,20 +570,40 @@ function draw() {
       el("rect", { x: p[0] - hw * 2, y: p[1] - hw * 2, width: hw * 4, height: hw * 4, fill: "#fff",
         stroke: "#2457d6", "stroke-width": 1.2 / view.z, class: "handle", "data-rhandle": `${i}:${k}` }, W);
   });
+  // the raised shadows go under the lines, as in the exported figure (emit.py _shadow): an arrow
+  // that ends at a block's lower or right side ends inside its shadow
+  for (const b of blocks()) blockShadow(W, b);
   // links
   const ah = 0.14 / S();
+  // A moved vertical wire also invalidates the arches on the horizontal wires it crossed.
+  const hops = analysedTable === table ? analysis?.hops : null;
   links().forEach((lk, li) => {
     const pts = linkPoints(lk); if (!pts) return;
-    const on = sel.link === li;
-    const d = pts.map((p) => p.join(",")).join(" ");
-    if (on) el("polyline", { points: d, fill: "none", stroke: "#2457d6", opacity: 0.25, "stroke-width": lw * 5 }, W);
+    const on = sel.link === li, ends = drawnPoints(lk, pts);
+    const [tag, shape] = wireShape(ends, hops?.[li], analysis?.hop_radius);
+    if (on) el(tag, { ...shape, fill: "none", stroke: "#2457d6", opacity: 0.25, "stroke-width": lw * 5 }, W);
     const color = ink(lk.color), dash = lk.dash || "solid";
-    el("polyline", { points: d, fill: "none", stroke: color, "stroke-width": lw,
-      "data-line": li, "stroke-dasharray": dash === "dashed" ? `${0.085 / S()} ${0.056 / S()}` : dash === "dotted" ? `${0.02 / S()} ${0.04 / S()}` : "" }, W);
+    const pattern = dash === "dashed" ? `${0.085 / S()} ${0.056 / S()}` : dash === "dotted" ? `${0.02 / S()} ${0.04 / S()}` : "";
+    // A vector signal prints as a double line: a wide stroke with a white core.
+    const gap = 0.05 / S();
+    el(tag, { ...shape, fill: "none", stroke: color, "stroke-width": lk.vector ? gap + 2 * lw : lw,
+      "data-line": li, "stroke-dasharray": pattern }, W);
+    if (lk.vector) el(tag, { ...shape, fill: "none", stroke: "#fff", "stroke-width": gap, "stroke-dasharray": pattern }, W);
+    if (lk.wires) {
+      const [p, dir] = along(pts, lk.label_at ?? 0.5), L = Math.hypot(dir[0], dir[1]) || 1;
+      const ux = dir[0] / L, uy = dir[1] / L, k = 0.1 / S() / Math.SQRT2;
+      const dx = (ux - uy) * k, dy = (uy + ux) * k;
+      el("line", { x1: p[0] - dx, y1: p[1] - dy, x2: p[0] + dx, y2: p[1] + dy, stroke: color, "stroke-width": lw }, W);
+      const f = fontU(lk.size_pt), g = 0.1 / S() + (lk.label_gap ?? 0.08) / S() / 2, flat = Math.abs(ux) >= Math.abs(uy);
+      let side = lk.label ? { above: "below", below: "above", left: "right", right: "left" }[lk.label_pos || "above"] : flat ? "above" : "right";
+      if (flat !== (side === "above" || side === "below")) side = flat ? "above" : "right";
+      const off = { above: [0, g + f * 0.6], below: [0, -g - f * 0.6], left: [-g - f, 0], right: [g + f, 0] }[side];
+      svgText(W, String(lk.wires), p[0] + off[0], p[1] + off[1], { color });
+    }
     const arrow = lk.arrow || "end";
-    if (arrow === "end" || arrow === "both") arrowHead(W, pts[pts.length - 2], pts[pts.length - 1], ah, color);
-    if (arrow === "start" || arrow === "both") arrowHead(W, pts[1], pts[0], ah, color);
-    el("polyline", { points: d, fill: "none", stroke: "transparent", "stroke-width": 9 / view.z,
+    if (arrow === "end" || arrow === "both") arrowHead(W, ends[ends.length - 2], ends[ends.length - 1], ah, color);
+    if (arrow === "start" || arrow === "both") arrowHead(W, ends[1], ends[0], ah, color);
+    el(tag, { ...shape, fill: "none", stroke: "transparent", "stroke-width": 9 / view.z,
       "data-link": li, style: "cursor:pointer" }, W);
     if (lk.label) {
       const [p] = along(pts, lk.label_at ?? 0.5), f = fontU(lk.size_pt), g = (lk.label_gap ?? 0.08) / S();
@@ -567,6 +659,23 @@ function along(pts, t) {
   }
   return [pts[pts.length - 1], [1, 0]];
 }
+function trianglePoints(b) {
+  const [x0, y0, x1, y1] = blockRect(b), tip = b.point || "e", [ux, uy] = SIDE_DIR[tip], [x, y] = b.at, [w, h] = b.size;
+  return ux ? [[x - ux * w / 2, y0], [x - ux * w / 2, y1], [x + ux * w / 2, y]]
+    : [[x0, y - uy * h / 2], [x1, y - uy * h / 2], [x, y + uy * h / 2]];
+}
+// a block's raised shadow, cast by its box, its triangle or its gate outline; a stack keeps its
+// shadows with its layers (drawBlock)
+function blockShadow(W, b) {
+  if (isCircle(b) || b.type === "switch" || (b.stack || 1) > 1) return;
+  const decoration = analysis?.blocks.find(item => item.id === b.id)?.decoration;
+  if (!decoration?.shadows?.length) return;
+  const pts = b.type === "compare" ? trianglePoints(b) : shapePolys(b)?.[0];
+  if (!pts) { controlBoxShadow(W, blockRect(b), decoration); return; }
+  for (const layer of decoration.shadows) el("polygon", {
+    points: pts.map(p => [p[0] + layer.dx, p[1] + layer.dy].join(",")).join(" "),
+    fill: `rgb(${Array(3).fill(Math.round(layer.gray * 255)).join(",")})`, "pointer-events": "none" }, W);
+}
 function controlBoxShadow(root, rect, decoration) {
   for (const layer of decoration?.shadows || []) el('rect', {
     x:rect[0]+layer.dx,y:rect[1]+layer.dy,width:rect[2]-rect[0],height:rect[3]-rect[1],
@@ -604,28 +713,43 @@ function drawBlock(W, b, lw) {
       el("line", { x1: x - r * 0.6, y1: y, x2: x + r * 0.6, y2: y, stroke, "stroke-width": lw }, g);
       for (const s of [1, -1]) el("circle", { cx: x, cy: y + s * r * 0.45, r: r * 0.09, fill: stroke }, g);
     }
+    const quads = signQuadrants(b);
     for (const [side, sign] of Object.entries(b.signs || {})) {
-      const u = SIDE_DIR[portSide(b, side)]; if (!u) continue;
-      const gap = r + 0.1 / S(), lift = 0.16 / S();
-      const px = u[0] ? 0 : -lift, py = u[0] ? lift : 0;
-      svgText(g, sign === "-" ? "−" : "+", x + u[0] * gap + px, y + u[1] * gap + py, { color });
+      const u = SIDE_DIR[portSide(b, side)]; if (!u || !quads[side]) continue;
+      const gap = r + 0.1 / S(), lift = 0.16 / S(), [qx, qy] = quads[side];
+      const px = u[0] ? 0 : qx * lift, py = u[0] ? qy * lift : 0;
+      svgText(g, sign === "-" ? "−" : "+", x + u[0] * gap + px, y + u[1] * gap + py,
+              { color, size: fontU(Math.max(6, 0.8 * (constants.font_pt || 8))) });
     }
     if (b.label) blockLabel(g, b, [x - r, y - r, x + r, y + r]);
     return;
   }
   const [x0, y0, x1, y1] = blockRect(b);
   const decoration = analysis?.blocks.find(item=>item.id===b.id)?.decoration;
-  controlBoxShadow(g, [x0,y0,x1,y1], decoration);
+  const shapeInfo = b.shape ? analysis?.blocks.find(item => item.id === b.id)?.shape : null;
+  // a stacked box: identical layers behind it, farthest first, each offset stack_offset cm
+  const [sdx, sdy] = (b.stack_offset || [0.1, 0.1]).map(v => v / S());
+  for (let k = (b.stack || 1) - 1; k > 0; k--) {
+    const r = [x0 + k * sdx, y0 + k * sdy, x1 + k * sdx, y1 + k * sdy];
+    controlBoxShadow(g, r, decoration);
+    el("rect", { x: r[0], y: r[1], width: r[2] - r[0], height: r[3] - r[1], fill, stroke,
+      rx: decoration?.rx || 0, ry: decoration?.ry || 0, "stroke-width": decoration?.stroke ?? lw, "pointer-events": "none" }, g);
+  }
+  // (the shadow of one layer is drawn under the lines: blockShadow)
   if (b.type === "compare") {
-    const tip = b.point || "e", [ux, uy] = SIDE_DIR[tip], [x, y] = b.at, [w, h] = b.size;
-    const pts = ux ? [[x - ux * w / 2, y0], [x - ux * w / 2, y1], [x + ux * w / 2, y]]
-      : [[x0, y - uy * h / 2], [x1, y - uy * h / 2], [x, y + uy * h / 2]];
+    const pts = trianglePoints(b);
     el("polygon", { points: pts.map(p => p.join(",")).join(" "), fill, stroke, "stroke-width": lw, "pointer-events": "all" }, g);
-  } else
+  } else if (shapeInfo) {
+    // a logic gate or multiplexer (control/shapes.py): its outline and bubbles
+    for (const pts of shapePolys(b)) el("polygon", { points: pts.map(p => p.join(",")).join(" "), fill, stroke,
+      "stroke-width": lw, "stroke-linejoin": "round", "pointer-events": "all" }, g);
+  } else {
+  if ((b.stack || 1) > 1) controlBoxShadow(g, [x0,y0,x1,y1], decoration);
   el("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill, stroke,
     rx:decoration?.rx || 0, ry:decoration?.ry || 0,
     "stroke-width": decoration?.stroke ?? (b.type === "tag" ? lw * 0.6 : lw), "pointer-events": "all" }, g);
-  drawPaperInset(el, g, x0, y0, x1-x0, y1-y0, decoration);
+  }
+  if (!shapeInfo) drawPaperInset(el, g, x0, y0, x1-x0, y1-y0, decoration);
   for (const [key, text] of Object.entries(b.port_labels || {})) {
     const m = key.match(/^([nsew])([+-][0-9]*\.?[0-9]+)?$/); if (!m) continue;
     const [dx, dy] = SIDE_DIR[portSide(b, m[1])], off = parseFloat(m[2] || "0"), gap = 0.06 / S(), f = fontU(b.size_pt);
@@ -635,11 +759,20 @@ function drawBlock(W, b, lw) {
   }
   if (b.type === "limiter") {
     const [x, y] = b.at, [w, h] = b.size, ax = w * 0.36, ay = h * 0.36, kx = w * 0.16, ky = h * 0.24, fx = w * 0.34;
-    el("path", { d: `M${x - ax},${y}L${x + ax},${y}M${x},${y - ay}L${x},${y + ay}`, stroke, "stroke-width": lw * 0.5 }, g);
-    el("polyline", { points: `${x - fx},${y - ky} ${x - kx},${y - ky} ${x + kx},${y + ky} ${x + fx},${y + ky}`, fill: "none", stroke, "stroke-width": lw }, g);
+    const curve = b.border === "none" ? ink("black") : stroke;
+    el("path", { d: `M${x - ax},${y}L${x + ax},${y}M${x},${y - ay}L${x},${y + ay}`, stroke: curve, "stroke-width": lw * 0.5 }, g);
+    el("polyline", { points: `${x - fx},${y - ky} ${x - kx},${y - ky} ${x + kx},${y + ky} ${x + fx},${y + ky}`, fill: "none", stroke: curve, "stroke-width": lw }, g);
   } else if (b.text) { const [tx, ty] = textCentre(b); svgText(g, b.text, tx, ty, { color, size: fontU(b.size_pt) }); }
   if (b.icon) drawIcon(g, b, [x0, y0, x1, y1], b.border === "none" ? ink("black") : stroke, lw);
-  if (b.label) blockLabel(g, b, [x0, y0, x1, y1]);
+  if (b.index != null && b.index !== "") {
+    const f = fontU(b.size_pt) * 0.75, gap = 0.05 / S();
+    svgText(g, String(b.index), x1 - gap, y0 + gap + f * 0.6, { anchor: "end", color, size: f });
+  }
+  if (b.label) {
+    const deck = (b.stack || 1) - 1;
+    blockLabel(g, b, [Math.min(x0, x0 + deck * sdx), Math.min(y0, y0 + deck * sdy),
+      Math.max(x1, x1 + deck * sdx), Math.max(y1, y1 + deck * sdy)]);
+  }
 }
 // Pictorial icons come from the checker (glyphs.icon_primitives), the same
 // primitives the TeX draws; while a box is dragged they follow its centre and size.
@@ -653,7 +786,7 @@ function drawIcon(g, b, [x0, y0, x1, y1], stroke, lw, source) {
   for (const p of info.icon) {
     if (p.kind === "text") { const point = at(p.at); svgText(g, p.text, point[0], point[1], {color: stroke, size: fontU(b.size_pt)}); }
     else if (p.kind === "line") el("polyline", { points: pts(p.points), fill: "none", stroke: p.color || stroke,
-      "stroke-width": lw, "stroke-linejoin": "round" }, g);
+      "stroke-width": p.thin ? lw * 0.5 : lw, "stroke-linejoin": "round" }, g);
     else if (p.kind === "poly") el("polygon", { points: pts(p.points), fill: paint(p.fill), stroke,
       "stroke-width": lw, "stroke-linejoin": "round" }, g);
     else if (p.kind === "rect") { const [c0, c1] = [at(p.from), at(p.to)];
@@ -743,11 +876,11 @@ function showSelection() {
   $("lBtn").style.display = item && item.kind === "link" ? "" : "none";
   $("customCBtn").style.display = item?.kind === "block" && item.obj.type === "block" ? "" : "none";
   if (item) {
-    $("selInfo").textContent = { block: `方块 ${item.id}`, text: `文字 texts[${item.i}]`, link: `连线 links[${item.i}]`, region: `区域 regions[${item.i}]` }[item.kind]
-      + "：在下面修改外观或文字；高级设置可编辑 JSON。";
+    $("selInfo").textContent = { block: `方块 ${item.id}`, text: `文字 ${item.i + 1}`, link: `连线 ${item.i + 1}`, region: `区域 ${item.i + 1}` }[item.kind]
+      + "：在下面修改外观或文字。";
     $("selJson").value = pretty(item.obj);
-  } else if (n > 1) $("selInfo").textContent = `已选 ${sel.blocks.size} 个方块、${sel.texts.size} 段文字：可整体拖动、方向键微调，或存为片段。`;
-  else $("selInfo").textContent = "点选方块、连线拐点、文字或区域边框；Shift 点选可多选，空白处拖动可框选。拖方块时，相连的拐点跟着移动，保持横平竖直。双击连线可加拐点。";
+  } else if (n > 1) $("selInfo").textContent = `已选 ${sel.blocks.size} 个方块、${sel.texts.size} 段文字，可整体拖动或存为片段。`;
+  else $("selInfo").textContent = "点选对象，Shift 多选，空白处拖动框选。双击连线加拐点。";
   showTexBox(item);
   showAppearance();
 }
@@ -794,6 +927,47 @@ function iconRow(box, items) {
   cb.onchange = () => { const next = clone(table), obj = next.blocks.find(x => x.id === b.id);
     if (cb.checked) obj.icon_color = true; else delete obj.icon_color; commit(next); };
   row2.append(lab, cb); box.appendChild(row2);
+}
+// A block or limiter drawn as a staggered deck (one per phase), and its corner index.
+function deckRows(box, items) {
+  if (items.length !== 1 || items[0].kind !== "block" || !["block", "limiter"].includes(items[0].obj.type)) return;
+  const b = items[0].obj;
+  const edit = (change) => { const next = clone(table); change(next.blocks.find(x => x.id === b.id)); commit(next); };
+  const stack = document.createElement("div"); stack.className = "row";
+  const sl = document.createElement("label"), n = document.createElement("input");
+  n.type = "number"; n.min = "1"; n.max = "5"; n.step = "1"; n.id = "appearance-stack"; n.value = b.stack || 1;
+  sl.textContent = "叠放层数"; sl.htmlFor = n.id; n.title = "画成错落叠放的几层方框，如每相一个滞环比较器；连线接最前一层";
+  n.onchange = () => { const v = Number(n.value);
+    if (!(Number.isInteger(v) && v >= 1 && v <= 5)) { n.reportValidity(); return; }
+    edit(obj => { if (v === 1) { delete obj.stack; delete obj.stack_offset; } else obj.stack = v; }); };
+  stack.append(sl, n); box.appendChild(stack);
+  const mark = document.createElement("div"); mark.className = "row";
+  const ml = document.createElement("label"), t = document.createElement("input");
+  t.type = "text"; t.maxLength = 12; t.id = "appearance-index"; t.value = b.index ?? "";
+  ml.textContent = "角标"; ml.htmlFor = t.id; t.title = "印在框内右下角的小编号，如 1 或 $k$；留空不印";
+  t.onchange = () => edit(obj => { if (t.value.trim()) obj.index = t.value.trim(); else delete obj.index; });
+  mark.append(ml, t); box.appendChild(mark);
+}
+// Vector (double) lines and the bus slash count of the selected signal lines.
+function linkStyleRows(box, items) {
+  const links = items.filter(i => i.kind === "link"); if (!links.length) return;
+  const apply = (edit) => { const next = clone(table);
+    for (const item of links) edit(next.links[item.i]); commit(next); };
+  const vec = document.createElement("div"); vec.className = "row";
+  const lab = document.createElement("label"), cb = document.createElement("input");
+  cb.type = "checkbox"; cb.id = "appearance-vector"; cb.checked = links.every(i => i.obj.vector === true);
+  lab.textContent = "矢量双线"; lab.htmlFor = cb.id; cb.title = "画成双线和空心箭头，表示矢量或三相信号";
+  cb.onchange = () => apply(lk => { if (cb.checked) lk.vector = true; else delete lk.vector; });
+  vec.append(lab, cb); box.appendChild(vec);
+  const bus = document.createElement("div"); bus.className = "row";
+  const bl = document.createElement("label"), n = document.createElement("input");
+  n.type = "number"; n.min = "2"; n.max = "99"; n.step = "1"; n.id = "appearance-wires";
+  const counts = new Set(links.map(i => i.obj.wires ?? "")); n.value = counts.size === 1 ? [...counts][0] : "";
+  bl.textContent = "导线根数"; bl.htmlFor = n.id; n.title = "在线上画一道斜杠并标根数；留空不画";
+  n.onchange = () => { const v = n.value === "" ? null : Number(n.value);
+    if (v !== null && !(Number.isInteger(v) && v >= 2 && v <= 99)) { n.reportValidity(); return; }
+    apply(lk => { if (v === null) delete lk.wires; else lk.wires = v; }); };
+  bus.append(bl, n); box.appendChild(bus);
 }
 function setAppearance(key, value, kinds) {
   const next = clone(table);
@@ -857,12 +1031,14 @@ function showAppearance() {
     box.appendChild(wrap);
   }
   iconRow(box, items);
+  deckRows(box, items);
   row("填充", "fill", Object.keys(constants.fills), ["block"], "fill", constants.fill_colors);
   const borders = Object.keys(constants.inks);
-  if (items.filter(i => i.kind === "block").every(i => i.obj.type === "block")) borders.push("none");
+  if (items.filter(i => i.kind === "block").every(i => ["block", "tag"].includes(i.obj.type || "block"))) borders.push("none");
   row("边框", "border", borders, ["block"], "ink", constants.inks);
   row(items.some(i => i.kind === "block") ? "文字" : "颜色", "color", Object.keys(constants.inks), ["block", "text", "link"], "ink", constants.inks);
   row("线型", "dash", constants.dashes, ["link"]);
+  linkStyleRows(box, items);
   row("填充", "fill", [...Object.keys(constants.palette), "none"], ["region"], "fill", constants.palette);
   row("边框样式", "border", constants.borders, ["region"]);
   row("边框颜色", "border_color", Object.keys(constants.border_colors), ["region"], "fill", constants.border_colors);
@@ -1389,14 +1565,17 @@ $("customCBtn").onclick = () => {
   const base = clone(table), basis = JSON.stringify(table), requestedProfile = profile;
   const existing = base.functions?.[item.id], custom = existing?.fn === "c";
   const box = document.createElement("div"); box.style.width = "min(720px,85vw)";
-  box.innerHTML = `<p class="hint">固定采样率的标量 C 计算，导出到 PLECS C-Script 或 Simulink C Function。ngspice 不支持。</p>
-    <p class="hint">应用会替换此方块的传递函数与逐块限幅；限幅请写在代码内。整张控制表使用 double。</p>
+  box.innerHTML = `<div class="help-row"><span class="hint">每个采样周期运行一次的 C 代码，可导出到 PLECS 和 Simulink。</span><details class="help-tip"><summary aria-label="C 代码写法" title="C 代码写法">?</summary><div class="help-body"><ol>
+      <li>ngspice 仿真不支持此方块。</li>
+      <li>应用后替换此方块原来的传递函数和限幅，限幅请写在代码里。</li>
+      <li>输入和上一拍状态只读。给输出赋值，用 next_状态名 写下一拍状态。</li>
+      <li>计算统一用 double，不要用 static 变量或读写外部资源。</li>
+      <li>保存时只检查名称和接线，C 语法在 PLECS / Simulink 编译时检查。</li></ol></div></details></div>
     <p><label for="customCFs">采样率（整张控制表，Hz）</label> <input id="customCFs" type="number" min="0" step="any"></p>
     <label for="customCInputs">输入名称与端口（JSON）</label><textarea id="customCInputs" rows="2" spellcheck="false"></textarea>
     <label for="customCOutputs">输出名称与端口（JSON）</label><textarea id="customCOutputs" rows="2" spellcheck="false"></textarea>
     <label for="customCStates">状态初值（JSON，可为空对象）</label><textarea id="customCStates" rows="2" spellcheck="false"></textarea>
     <label for="customCBody">每拍计算的 C 语句</label><textarea id="customCBody" rows="10" spellcheck="false" translate="no"></textarea>
-    <p class="hint">输入和旧状态只读；给输出赋值，用 next_状态名 更新状态。不使用 static 状态或外部副作用。保存时检查字段和接线，C 语法由目标编译器检查。</p>
     <button id="customCApply">应用 C 代码</button> <span id="customCStatus" role="status"></span>`;
   dialog("C 代码方块", box);
   const fields = ["customCFs","customCInputs","customCOutputs","customCStates","customCBody"].map(id => $(id));
@@ -1479,7 +1658,7 @@ function loopDlg() {
       <div class="row"><label><input type="checkbox" id="lpMono"> 黑白</label><button id="lpGo">重新计算</button><span class="hint" id="lpMsg">计算中…</span></div>
       <img id="lpImg" alt=""><div id="lpRep"></div>
       <div class="row"><button id="lpExport">导出 Bode 图（单栏 PDF+PNG）</button><span class="hint" id="lpExMsg"></span></div>
-      <div class="row"><button id="lpCode" title="按表里的 code 部分（采样率、定点/浮点、限幅）离散化控制器，写出 .c/.h、运行库和 PC 测试程序">生成 C 代码</button><span class="hint" id="lpCodeMsg"></span></div>
+      <div class="row"><button id="lpCode" title="按采样率和数值格式离散化控制器，生成 C 源文件和电脑端测试程序。">生成 C 代码</button><span class="hint" id="lpCodeMsg"></span></div>
     </div><div>
       <strong>补偿器设计（k 因子法）</strong>
       <div class="row">方块 <select id="dsBlock">${tfIds.map((b) => `<option>${esc(b)}</option>`).join("")}</select>
@@ -1574,7 +1753,7 @@ function loopDlg() {
 }
 function exportDlg() {
   const box = document.createElement("div");
-  box.innerHTML = `<div class="row">${state.formats.map((f) => `<label><input type="checkbox" value="${f}" ${f === "pdf" || f === "png" ? "checked" : ""}> ${f.toUpperCase()}</label>`).join(" ")}
+  box.innerHTML = `<div class="row">${state.formats.map((f) => `<label><input type="checkbox" value="${f}" ${f === "pdf" || f === "png" ? "checked" : ""}> ${f === "svg-text" ? "SVG（可编辑文字）" : f.toUpperCase()}</label>`).join(" ")}
     <label><input type="checkbox" id="exMono"> 黑白</label></div>
     <div class="row"><span>文件夹</span><input type="text" id="exDir" value="${state.out_dir}"></div>
     <div class="row"><button class="primary" id="exGo">导出</button><span class="hint" id="exMsg"></span></div>`;
@@ -1631,6 +1810,7 @@ let state = null;
 async function boot() {
   state = await api("/api/state");
   table = state.table; profile = state.profile; constants = state.constants;
+  window.cdVersion = state.version;
   $("file").textContent = state.file; fillLists(state);
   $("tableJson").value = pretty(table);
   await runCheck(); fit(); showSelection();
@@ -1655,7 +1835,13 @@ function openArrange(mode) {
     let bounds = [Infinity,Infinity,-Infinity,-Infinity];
     const extend = (x,y) => {bounds=[Math.min(bounds[0],x),Math.min(bounds[1],y),Math.max(bounds[2],x),Math.max(bounds[3],y)];};
     for (const b of a.blocks) {const [x0,y0,x1,y1]=b.box; extend(x0,y0);extend(x1,y1);const rect=document.createElementNS(ns,"rect");Object.entries({x:x0,y:-y1,width:x1-x0,height:y1-y0,fill:b.fill,stroke:b.border,"stroke-width":.03}).forEach(([k,v])=>rect.setAttribute(k,v));preview.append(rect);const label=document.createElementNS(ns,"text");label.setAttribute("x",(x0+x1)/2);label.setAttribute("y",-(y0+y1)/2);label.setAttribute("font-size",.22);label.setAttribute("text-anchor","middle");label.textContent=b.id;preview.append(label);}
-    for(const path of a.paths) {if(!path)continue;const line=document.createElementNS(ns,"polyline");line.setAttribute("points",path.map(([x,y])=>{extend(x,y);return `${x},${-y}`;}).join(" "));line.setAttribute("fill","none");line.setAttribute("stroke","#222");line.setAttribute("stroke-width",.03);preview.append(line);}
+    a.paths.forEach((path, i) => {
+      if (!path) return;
+      path.forEach(([x,y]) => extend(x,y));
+      const [tag, shape] = wireShape(path, a.hops?.[i], a.hop_radius);
+      el(tag, {...shape, transform:"scale(1,-1)", fill:"none", stroke:"#222", "stroke-width":.03}, preview);
+    });
+    for (const [x,y] of a.dots) el("circle", {cx:x, cy:-y, r:0.046 / a.scale_cm_per_unit, fill:"#222"}, preview);
     preview.setAttribute("viewBox",`${bounds[0]-.3} ${-bounds[3]-.3} ${bounds[2]-bounds[0]+.6} ${bounds[3]-bounds[1]+.6}`);preview.style.cssText="width: min(760px,80vw);height: 40vh;background:white";
     $("arrangePreview").append(preview);$("arrangeStatus").textContent="布局预览（方块显示 ID）；已通过检查，采用后查看完整标签。";$("arrangeApply").disabled=false;
   }).catch(e=>{if(live())$("arrangeStatus").textContent=e.message;});
@@ -1670,6 +1856,15 @@ $("pasteSelection").onclick = pasteClipboard;
 $("linkBtn").onclick = () => setLinkMode(!linkMode);
 $("delBtn").onclick = deleteSelection;
 $("fitBtn").onclick = fit;
+$("crossingStyle").onchange = e => {
+  const next = clone(table);
+  if (e.target.value === "bridge") next.figure = {...next.figure, crossing_bridges: true};
+  else if (next.figure) {
+    delete next.figure.crossing_bridges;
+    if (!Object.keys(next.figure).length) delete next.figure;
+  }
+  commit(next);
+};
 $("saveBtn").onclick = save;
 $("previewBtn").onclick = preview;
 $("loopBtn").onclick = loopDlg;
@@ -1756,7 +1951,7 @@ document.querySelectorAll("[data-add]").forEach(button => {
     box.innerHTML = `<p id="controlAiProvider" class="hint">读取已有模型设置…</p>
       <p>${table.algorithm ? "描述步骤、公式、判断条件与迭代返回关系。" : edit ? "说清楚要改哪里；未提到的结构和参数保留。" : "描述方块、连接、加减号和分区；可直接引用已有模板和片段。"}</p>
       <textarea id="controlAiText" rows="5" aria-label="框图需求" placeholder="${edit ? "把内环换成 PR 控制器，其他部分保持原样" : "双闭环，外环电压 PI 加 ±I_L,max 限幅，内环电流 PI，100 kHz PWM，反馈都经过 LPF"}"></textarea>
-      <p class="hint">${table.algorithm ? "算法流程按自上而下的阅读顺序生成候选，采用后可逐项编辑。" : "AI 只写结构，程序负责排版并校验，最多 3 轮。数值参数未提供时保留符号，不会猜测控制器或功率级参数。"}</p>
+      <p class="hint">${table.algorithm ? "算法流程按自上而下的阅读顺序生成候选，采用后可逐项编辑。" : "没写数值的参数保留符号，不会自动猜。排版和校验由程序完成。"}</p>
       <div class="row"><button id="controlAiGo" class="primary">${edit ? "生成修改方案" : "生成框图"}</button>
       <button id="controlAiCancel" hidden>取消生成</button><button id="controlAiApply" hidden>采用结果</button></div>
       <p id="controlAiState" role="status"></p><ol id="controlAiAttempts"></ol>`;
@@ -1765,6 +1960,12 @@ document.querySelectorAll("[data-add]").forEach(button => {
     CircuitPromptLibrary.mount({textarea: $("controlAiText"), domain:table.algorithm ? "algorithm" : "control", mode:edit ? "edit" : "create", table:() => table, api, busy:() => !!activeJob || $("controlAiGo")?.disabled});
     api("/api/ai-status").then(info => {
       if (!$("controlAiProvider")) return;
+      const short = {no_key: "还没有填写 API Key。", no_model: "还没有填写模型 ID。"}[info.problem_code];
+      if (short) {
+        $("controlAiProvider").innerHTML = `<span style="color:var(--bad)">${short}</span> <button type="button">打开 AI 接口设置…</button>`;
+        $("controlAiProvider").querySelector("button").onclick = () => $("aiSettings").click();
+        return;
+      }
       $("controlAiProvider").textContent = info.problem || `共用模型：${info.provider} / ${info.model} · ${info.base_url} · 思考强度 ${info.draw_effort || "服务商默认"}`;
     }).catch(error => { if ($("controlAiProvider")) $("controlAiProvider").textContent = error.message; });
     $("controlAiGo").onclick = async () => {
@@ -1800,6 +2001,7 @@ document.querySelectorAll("[data-add]").forEach(button => {
 </script>
 <script src="/menu.js"></script>
 <script src="/ai-settings.js"></script>
+<script src="/update-check.js"></script>
 <script src="/digital-control.js"></script>
 <script src="/reference-images.js"></script>
 <script src="/panel-layout.js"></script>

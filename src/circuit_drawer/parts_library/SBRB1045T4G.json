@@ -1,0 +1,121 @@
+{
+ "format": "powerdesignkit.device/1",
+ "kind": "diode",
+ "part": "SBRB1045T4G",
+ "manufacturer": "onsemi",
+ "technology": "schottky",
+ "source": {
+  "file": "mbrb1045-d.pdf",
+  "sha256": "d4788e8c431d3c19d1c82fd5a35a102ab570620f1f95e1419fb449109b6bd85f",
+  "pages": 11,
+  "url": "https://www.onsemi.com/download/data-sheet/pdf/mbrb1045-d.pdf"
+ },
+ "notes": [
+  "数值按手册第 2 页表格逐项录入（manual），每项注明页码和印刷原文。",
+  "正向压降只录表格最大值；手册的 VF-IF 曲线是对数坐标小图，读点误差大，没有录入。损耗按 V_F × I_avg 计，工作电流低于测试电流、结温高于 25 °C 时实际压降更低，所以导通损耗偏大、效率偏保守。",
+  "肖特基二极管没有反向恢复电荷（schottky 技术不计 Qrr）。",
+  "D2PAK 封装（MBRB1045G / SBRB1045T4G）；同一份手册的 DPAK 型号 MBRD1045T4G 热阻和浪涌电流不同，这里只录 D2PAK。",
+  "手册只给 125 °C 下 10 A、20 A 和 25 °C 下 20 A 的正向压降最大值。"
+ ],
+ "params": {
+  "vrrm": [
+   {
+    "value": 45.0,
+    "stat": "max",
+    "page": 2,
+    "printed": "45 V",
+    "quote": "Peak Repetitive Reverse Voltage | VRRM | 45 | V",
+    "method": "manual",
+    "source_check": "found"
+   }
+  ],
+  "if_avg": [
+   {
+    "value": 10.0,
+    "stat": "max",
+    "page": 2,
+    "printed": "10 A",
+    "quote": "Average Rectified Forward Current, TC = 135 °C | IF(AV) | 10 | A",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tc": 135.0
+    }
+   }
+  ],
+  "vf": [
+   {
+    "value": 0.57,
+    "stat": "max",
+    "page": 2,
+    "printed": "0.57 V",
+    "quote": "Maximum Instantaneous Forward Voltage (Note 3) (IF = 10 Amps, TJ = 125 °C) | VF | 0.57 | V",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "if": 10.0,
+     "tj": 125.0
+    }
+   },
+   {
+    "value": 0.72,
+    "stat": "max",
+    "page": 2,
+    "printed": "0.72 V",
+    "quote": "(IF = 20 Amps, TJ = 125 °C) | VF | 0.72 | V",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "if": 20.0,
+     "tj": 125.0
+    }
+   },
+   {
+    "value": 0.84,
+    "stat": "max",
+    "page": 2,
+    "printed": "0.84 V",
+    "quote": "(IF = 20 Amps, TJ = 25 °C) | VF | 0.84 | V",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "if": 20.0,
+     "tj": 25.0
+    }
+   }
+  ],
+  "rth_jc": [
+   {
+    "value": 1.0,
+    "stat": "max",
+    "page": 2,
+    "printed": "1.0 °C/W",
+    "quote": "Thermal Resistance, (MBRB1045G) Junction-to-Case (Note 2) | RθJC | 1.0 | °C/W",
+    "method": "manual",
+    "source_check": "found"
+   }
+  ],
+  "rth_ja": [
+   {
+    "value": 50.0,
+    "stat": "max",
+    "page": 2,
+    "printed": "50 °C/W",
+    "quote": "(MBRB1045G) Junction-to-Ambient (Note 2) | RθJA | 50 | °C/W; 2. When mounted using minimum recommended pad size on FR-4 board.",
+    "method": "manual",
+    "source_check": "found"
+   }
+  ],
+  "tj_max": [
+   {
+    "value": 175.0,
+    "stat": "max",
+    "page": 2,
+    "printed": "175 °C",
+    "quote": "Operating Junction and Storage Temperature Range (Note 1) | TJ, Tstg | −65 to +175 | °C",
+    "method": "manual",
+    "source_check": "found"
+   }
+  ]
+ }
+}

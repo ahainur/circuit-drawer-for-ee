@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from . import __version__, templates
-from .compile import FORMATS, CompileError
+from .compile import ALL_FORMATS, FORMATS, CompileError
 from .layout import Layout
 from .options import OptionError
 from .pipeline import LayoutRejected, from_template, render
@@ -20,13 +20,13 @@ from .spice import SpiceError
 
 def _formats(text: str) -> tuple[str, ...]:
     fmts = tuple(f.strip() for f in text.split(",") if f.strip())
-    bad = [f for f in fmts if f not in FORMATS]
+    bad = [f for f in fmts if f not in ALL_FORMATS]
     if bad:
-        raise argparse.ArgumentTypeError(f"未知输出格式 {bad}；可用：{', '.join(FORMATS)}")
+        raise argparse.ArgumentTypeError(f"未知输出格式 {bad}；可用：{', '.join(ALL_FORMATS)}")
     return fmts
 
 
-SIMULATION_COMMANDS = ("spice-init", "spice", "simulink", "plecs", "psim", "emi", "impedance", "dq-impedance", "parameter-search")
+SIMULATION_COMMANDS = ("spice-init", "spice", "simulink", "plecs", "psim", "emi", "impedance", "dq-impedance", "parameter-search", "stress", "magnetics")
 SIMULATION_PROFILE_HELP = ("column width the drawing is checked at; default ieee-single, or ieee-double "
                            "when only that passes (the exported model is the same at any width)")
 
@@ -67,9 +67,17 @@ def _print_options(options) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    arguments = sys.argv[1:] if argv is None else argv
+    if arguments[:1] == ["ngspice-library"]:
+        # the installed program's own worker for a sampled controller's deck (see ngspice_library)
+        from .ngspice_library import main as library_main
+        return library_main(arguments[1:])
     ap = argparse.ArgumentParser(prog="circuit-drawer", description=__doc__)
     ap.add_argument("--version", action="version", version="%(prog)s " + __version__)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    from .mcp_server import add_server_arguments, serve
+    mcp = sub.add_parser("mcp", help="serve local drawing tools to a stdio MCP client")
+    add_server_arguments(mcp)
 
     sub.add_parser("list", help="list templates and their options")
     sub.add_parser("blocks", help="list built-in modules, public ports and one-to-one drawing sizes")
@@ -88,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--profile", "-p", default=None, help=SIMULATION_PROFILE_HELP)
     sp.add_argument("--run", action="store_true", help="run ngspice; write genuine CSV with SI unit headers")
     sp.add_argument("--ngspice", help="ngspice executable (or CIRCUIT_DRAWER_NGSPICE / PATH)")
+    sp.add_argument("--timeout", type=float, help="wall-clock time limit in seconds for this simulation")
     em = sub.add_parser("emi", help="run a drawn two-line LISN circuit and estimate conducted-noise spectra")
     em.add_argument("layout")
     em.add_argument("--out", "-o", default="out/emi")
@@ -189,6 +198,72 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--profile", "-p", default="ieee-single",
                    help=f"style profile: {sorted(PROFILES)} or single/double (default: single)")
 
+    sp_ = sub.add_parser("spec", help="check a design specification (*.spec.json): derived values, "
+                         "simulation cases and how each indicator is verified")
+    sp_.add_argument("spec")
+    sp_.add_argument("--requirements", help="optional original quotes JSON, keyed by indicator ID")
+    sp_.add_argument("--json", action="store_true", help="print the full result as JSON")
+
+    sr = sub.add_parser("spec-run", help="run every case of a design spec on a circuit with ngspice and "
+                        "judge each indicator (pass / fail / open)")
+    sr.add_argument("layout", help="circuit JSON with a simulation section and a bench section")
+    sr.add_argument("spec", help="design spec (*.spec.json)")
+    sr.add_argument("--out", "-o", default="spec_run", help="output directory (one folder per case + report)")
+    sr.add_argument("--cases", help="only these case ids, comma separated (e.g. case2,case4)")
+    sr.add_argument("--ngspice", help="ngspice executable (or CIRCUIT_DRAWER_NGSPICE / PATH)")
+    sr.add_argument("--timeout", type=float, help="total wall-clock time in seconds for one run of a case, reruns after a "
+                    "solver stop included; its half-step check, all its tries together, is a run of its own, and "
+                    "so is each run of a switching window of a two-stage case "
+                    "(default: the circuit's timeout_s, or 600 for each solver run)")
+    sr.add_argument("--json", action="store_true", help="print the full report as JSON")
+    sr.add_argument("--requirements", help="optional original quotes JSON, keyed by indicator ID")
+
+    debug = sub.add_parser("spec-debug", help="check one DC case for missed input-current peaks, without grading")
+    debug.add_argument("layout")
+    debug.add_argument("spec")
+    debug.add_argument("--case", required=True)
+    debug.add_argument("--preview", action="store_true", help="show actual stimulus edges without running ngspice")
+    debug.add_argument("--ngspice")
+    debug.add_argument("--timeout", type=float, help="time limit in seconds for each run (default 600)")
+
+    sz = sub.add_parser("size", help="first-draft L, C and fs from a design spec or named requirements, "
+                        "with formulas; optionally write them into a circuit's simulation parameters")
+    sz.add_argument("spec", nargs="?", help="design spec (*.spec.json); omit and use --topology with --set")
+    sz.add_argument("--topology", "-t", help="buck, boost, buck_boost, boost_pfc, totem_pole_pfc, inverter3 "
+                    "(comma separated for two stages); default: suggested from the spec")
+    sz.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                    help="requirement override, e.g. fs=50k, vin=24, power=100, current_ripple=0.3")
+    sz.add_argument("--layout", help="circuit JSON: reads its storage capacitor; with --write, receives the values")
+    sz.add_argument("--write", metavar="OUT", help="save the circuit with the sized L, C and switching frequency")
+    sz.add_argument("--stage", type=int, default=None, help="which stage to write when there are two (1 or 2)")
+    sz.add_argument("--role", action="append", default=[], metavar="ROLE=ID[,ID]",
+                    help="which elements take a value, e.g. inductor=L1 or filter_capacitor=Ca,Cb,Cc")
+    sz.add_argument("--json", action="store_true", help="print the full result as JSON")
+
+    tn = sub.add_parser("tune", help="controller template per topology and PI gains from averaged models "
+                        "(crossover, phase margin, limits); optionally write them into a control diagram")
+    tn.add_argument("spec", nargs="?", help="design spec (*.spec.json): sizes L, C, fs first (see size)")
+    tn.add_argument("--topology", "-t", help="buck, boost, buck_boost, boost_pfc, totem_pole_pfc, inverter3")
+    tn.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                    help="values in SI units, e.g. vin=13 vout=12 power=36 l=33u c=470u fs=100k rl=40m "
+                         "current_limit=1.2; with a spec, l / c override the sized parts")
+    tn.add_argument("--structure", choices=("dual", "voltage"), default="dual",
+                    help="dc-dc: voltage outer + current inner loop (default) or voltage single loop")
+    tn.add_argument("--pm", type=float, default=60, help="minimum phase margin in degrees")
+    tn.add_argument("--fc-inner", help="inner (current) loop crossover, default fs/10")
+    tn.add_argument("--fc-outer", help="outer (voltage) loop crossover, default inner/10")
+    tn.add_argument("--filter-i", default="0", help="current measurement filter time constant, e.g. 5u")
+    tn.add_argument("--filter-v", default="0", help="voltage measurement filter time constant, e.g. 20u")
+    tn.add_argument("--stage", type=int, help="which stage of a two-stage spec (1 or 2)")
+    tn.add_argument("--layout", help="circuit JSON whose bench storage capacitor feeds the sizing checks")
+    tn.add_argument("--control", help="existing control diagram whose PI blocks receive the gains")
+    tn.add_argument("--map", action="append", default=[], metavar="LOOP=BLOCK",
+                    help="which PI block takes which loop: inner=gi, outer=gv or voltage=pi")
+    tn.add_argument("--write", metavar="OUT", help="save the control diagram with the gains (needs --control)")
+    tn.add_argument("--new-control", metavar="OUT",
+                    help="dc-dc: save a new control diagram (single / dual loop template) with the gains")
+    tn.add_argument("--json", action="store_true", help="print the full result as JSON")
+
     ed = sub.add_parser("edit", help="open the local web editor on a JSON coordinate table")
     ed.add_argument("layout", help="JSON file; created from --template if missing")
     ed.add_argument("--template", "-t", help="template to start from, e.g. flyback")
@@ -213,12 +288,42 @@ def main(argv: list[str] | None = None) -> int:
     am.add_argument("--profile", "-p", default="ieee-single")
     am.add_argument("--ngspice", help="ngspice executable")
 
+    st = sub.add_parser("stress", help="measure device stress and export a component sizing table")
+    st.add_argument("layout", help="circuit table containing simulation settings")
+    st.add_argument("--window", default="last:8", help="last:N complete measured switching cycles")
+    st.add_argument("--factors", type=json.loads, help="JSON object overriding rating multipliers")
+    st.add_argument("--power-file", help="optional device data index, relative to the drawing")
+    st.add_argument("--out", "-o", default="out/stress", help="parent folder for the JSON, CSV and Markdown report")
+    st.add_argument("--profile", "-p", default=None, help=SIMULATION_PROFILE_HELP)
+    st.add_argument("--ngspice", help="ngspice executable")
+
+    mg = sub.add_parser("magnetics", help="design inductors and transformers (core, turns, gap, wire) from the simulated waveforms")
+    mg.add_argument("layout", help="circuit table containing simulation settings")
+    mg.add_argument("--window", default="last:8", help="last:N complete measured switching cycles")
+    mg.add_argument("--material", help="core material: N87, N97, 3C90, 3C95 or PC40 (default N87)")
+    mg.add_argument("--options", type=json.loads, help="JSON object overriding design settings, e.g. {\"dt_max\": 30}")
+    mg.add_argument("--out", "-o", default="out/magnetics", help="parent folder for the JSON, CSV and Markdown report")
+    mg.add_argument("--profile", "-p", default=None, help=SIMULATION_PROFILE_HELP)
+    mg.add_argument("--ngspice", help="ngspice executable")
+
+    ts = sub.add_parser("test-steps", help="prototype bench-test steps from a design spec: instruments, "
+                        "wiring, actions, how to read each indicator and the pass criterion")
+    ts.add_argument("spec", help="design spec (*.spec.json)")
+    ts.add_argument("--layout", "-l", help="circuit JSON (its bench section names the source, load and probes)")
+    ts.add_argument("--report", action="append", default=[],
+                    help="spec-run, stress or magnetics report (file or its folder); repeatable")
+    ts.add_argument("--out", "-o", default="out/test-steps",
+                    help="parent folder for the Markdown procedure, CSV record sheet and JSON")
+
     ps = sub.add_parser("parameter-search", help="scan explicit parameter ranges without modifying the drawing")
     ps.add_argument("layout", help="coordinate table with simulation parameters")
     ps.add_argument("--config", required=True, help="JSON ranges, output target and limits; power_file is relative to the drawing")
     ps.add_argument("--out", "-o", default="out/parameter-search", help="parent folder for unique batch results")
     ps.add_argument("--profile", "-p", default=None, help=SIMULATION_PROFILE_HELP)
     ps.add_argument("--ngspice", help="ngspice executable")
+    ps.add_argument("--max-cases", type=int, default=32, help="allow this many combinations (default 32, at most 400), e.g. for the grid of a surface")
+    ps.add_argument("--keep", choices=("all", "readings"), default="all",
+                    help="readings: do not keep the waveforms of cases that settled (a long run takes tens of MB a case)")
 
     w = sub.add_parser("waveforms", help="export CSV waveforms and manually bound operating modes")
     w.add_argument("layout", help="JSON table with waveform settings saved by the editor")
@@ -226,6 +331,17 @@ def main(argv: list[str] | None = None) -> int:
     w.set_defaults(formats=("pdf", "svg", "png"))
     w.add_argument("--wave-only", action="store_true", help="export time/XY figures without circuit modes")
     w.add_argument("--xy-only", action="store_true", help="only export the configured XY/state-plane plot")
+    w.add_argument("--spectrum-only", action="store_true",
+                   help="only export the harmonic bar chart (waveform.spectrum, made by MCP export_harmonic_figure)")
+
+    df = sub.add_parser("data-figure", help="draw a results figure (curves over any quantity, histogram) from its JSON file")
+    df.add_argument("figure", help="circuit-drawer.data-figure/1 JSON; its data are result files or CSV beside it")
+    df.add_argument("--out", "-o", default="out", help="output folder")
+    df.add_argument("--name", help="file name, default the figure's own")
+    df.add_argument("--formats", "-f", type=_formats, default=("pdf", "svg", "png"))
+    df.add_argument("--profile", "-p", default=None, help="ieee-single or ieee-double; default as the figure was made")
+    df.add_argument("--style", help="colour preset (slate-trio, navy-trio) or a JSON file: a look, or the style table of a reference picture; default as the figure was made")
+    df.add_argument("--columns", action="store_true", help="only list the columns of the figure's data files")
 
     n = sub.add_parser("new", help="describe a topology without a template; a model "
                                    "writes the coordinate table, the validator judges it")
@@ -284,6 +400,9 @@ def main(argv: list[str] | None = None) -> int:
         a.cmd = argv[0]
     else:
         a = ap.parse_args(argv)
+    if a.cmd == "mcp":
+        serve(a, mcp)
+        return 0
     table = getattr(a, "layout", None) or (a.template if a.cmd == "modes" else None)
     if _table_kind(table) == "control":
         command = a.cmd if a.cmd in ("edit", "check", "render") else "check"
@@ -300,13 +419,132 @@ def main(argv: list[str] | None = None) -> int:
             a.profile = getattr(templates.get(tpl), "DEFAULT_PROFILE", None) if tpl else None
         except KeyError:
             a.profile = None
+        if a.cmd == "edit" and a.profile is None and Path(a.layout).is_file():
+            try:
+                a.profile = Layout.load(a.layout).extra.get("profile")
+            except (OSError, ValueError, TypeError, KeyError):
+                pass  # Opening the editor below reports an invalid source table.
         a.profile = a.profile or "ieee-single"
     try:
+        if a.cmd == "spec":
+            from . import design_spec
+            spec = design_spec.load(a.spec)
+            result = design_spec.report(design_spec.with_requirements(
+                spec, design_spec.load(a.requirements) if a.requirements else None))
+            print(json.dumps(result, ensure_ascii=False, indent=1) if a.json
+                  else design_spec.format_text(result, spec.get("title", "") if isinstance(spec, dict) else ""))
+            return 0 if result["ok"] else 1
+        if a.cmd == "spec-debug":
+            from . import design_spec, event_debug
+            path = Path(a.layout).resolve()
+            result = event_debug.run(Layout.load(path), design_spec.load(a.spec), a.case, base_dir=path.parent,
+                                     ngspice=a.ngspice, preview=a.preview, timeout=a.timeout)
+            print(json.dumps(result, ensure_ascii=False, indent=1, allow_nan=False))
+            return 0
+        if a.cmd == "spec-run":
+            from . import design_spec, spec_run
+            path = Path(a.layout).resolve()
+            spec = design_spec.with_requirements(design_spec.load(a.spec), design_spec.load(a.requirements)
+                                                 if a.requirements else None)
+            report = spec_run.run(Layout.load(path), spec, a.out, base_dir=path.parent,
+                                  only=a.cases.split(",") if a.cases else None, ngspice=a.ngspice,
+                                  timeout=a.timeout)
+            print(json.dumps(report, ensure_ascii=False, indent=1) if a.json else spec_run.format_text(report))
+            return spec_run.exit_code(report, some_cases=bool(a.cases))
+        if a.cmd == "size":
+            from . import design_spec, sizing, spice
+            params = {}
+            for item in a.set:
+                key, sep, value = item.partition("=")
+                if not sep or key.strip() not in sizing.PARAMS:
+                    raise ValueError(f"--set {item!r}: 写成 键=值，键可用 {sorted(sizing.PARAMS)}")
+                params[key.strip()] = spice.number(value.strip(), key.strip())
+            roles = {}
+            for item in a.role:
+                key, sep, value = item.partition("=")
+                if not sep:
+                    raise ValueError(f"--role {item!r}: 写成 角色=元件[,元件]")
+                roles[key.strip()] = [v.strip() for v in value.split(",") if v.strip()]
+            layout = Layout.load(a.layout) if a.layout else None
+            plan = sizing.design(design_spec.load(a.spec) if a.spec else None,
+                                 a.topology.split(",") if a.topology else None, params, layout)
+            changes = None
+            if a.write:
+                if layout is None:
+                    raise ValueError("--write 需要 --layout")
+                if a.stage is None and len(plan["stages"]) > 1:
+                    raise ValueError(f"有 {len(plan['stages'])} 级，请用 --stage 指明写入哪一级")
+                stage = plan["stages"][(a.stage or 1) - 1]
+                updated, changes = sizing.apply(layout, stage, roles or None, plan.get("circuit"), (a.stage or 1) - 1)
+                updated.save(a.write)
+                plan["changes"] = changes
+            print(json.dumps(plan, ensure_ascii=False, indent=1) if a.json else sizing.format_text(plan, changes))
+            return 0
+        if a.cmd == "tune":
+            from . import control_design, design_spec, spice
+            params = {}
+            for item in a.set:
+                key, sep, value = item.partition("=")
+                if not sep:
+                    raise ValueError(f"--set {item!r}: 写成 键=值")
+                params[key.strip()] = spice.number(value.strip(), key.strip())
+            num = lambda v, label: spice.number(v, label) if v not in (None, "") else None
+            result = control_design.tune(
+                design_spec.load(a.spec) if a.spec else None, a.topology, params, structure=a.structure,
+                pm=a.pm, fc_inner=num(a.fc_inner, "--fc-inner"), fc_outer=num(a.fc_outer, "--fc-outer"),
+                filter_i=num(a.filter_i, "--filter-i") or 0.0, filter_v=num(a.filter_v, "--filter-v") or 0.0,
+                stage=a.stage, layout=Layout.load(a.layout) if a.layout else None)
+            changes = None
+            if a.control or a.write:
+                if not (a.control and a.write and a.map):
+                    raise ValueError("写入已有控制框图需要 --control、--map 和 --write")
+                blocks = dict(item.split("=", 1) for item in a.map)
+                control = json.loads(Path(a.control).read_text(encoding="utf-8-sig"))
+                table, changes = control_design.apply_gains(control, result, blocks)
+                Path(a.write).write_text(json.dumps(table, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+                result["changes"] = changes
+            if a.new_control:
+                if "operating_point" not in result:
+                    raise ValueError("--new-control 只适用于直流变换（buck、boost、buck_boost）")
+                op = result["operating_point"]
+                table = control_design.control_table(result, vin=op["vin"], vo=op["vout"], power=op["power"],
+                                                     l=op["l"], c=op["c"], fs=op["fs"], tau_i=num(a.filter_i, "") or 0.0,
+                                                     tau_v=num(a.filter_v, "") or 0.0,
+                                                     name=Path(a.new_control).name.split(".")[0])
+                Path(a.new_control).write_text(json.dumps(table, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            print(control_design.dumps(result) if a.json else control_design.format_text(result, changes))
+            return 0
+        if a.cmd == "stress":
+            from . import stress_table
+            path = Path(a.layout).resolve()
+            report = stress_table.run(Layout.load(path), window=a.window, factors=a.factors, profile=a.profile,
+                                      base_dir=path.parent, ngspice=a.ngspice, power_file=a.power_file)
+            print("\n".join(stress_table.export(report, a.out)))
+            return 0
+        if a.cmd == "magnetics":
+            from . import magnetics_design
+            path = Path(a.layout).resolve()
+            options = dict(a.options or {})
+            if a.material:
+                options["material"] = a.material
+            report = magnetics_design.run(Layout.load(path), window=a.window, options=options, profile=a.profile,
+                                          base_dir=path.parent, ngspice=a.ngspice)
+            print("\n".join(magnetics_design.export(report, a.out)))
+            return 0
+        if a.cmd == "test-steps":
+            from . import bench_steps, design_spec
+            layout = Layout.load(Path(a.layout).resolve()) if a.layout else None
+            plan = bench_steps.build(design_spec.load(a.spec), layout=layout,
+                                     reports=bench_steps.load_reports(a.report))
+            print("\n".join(bench_steps.export(plan, a.out)))
+            return 0
         if a.cmd == "parameter-search":
             from .parameter_search import Search
             path = Path(a.layout).resolve()
             config = json.loads(Path(a.config).read_text(encoding="utf-8-sig"))
-            result = Search(Layout.load(path), config, profile=a.profile, base_dir=path.parent).run(a.out, ngspice=a.ngspice)
+            result = Search(Layout.load(path), config, profile=a.profile, base_dir=path.parent, max_cases=a.max_cases).run(
+                a.out, ngspice=a.ngspice, keep=a.keep,
+                on_progress=lambda point, total: print(f"{point['id']}/{total} {point['status']}", file=sys.stderr, flush=True))
             print(f"完成 {len(result['points'])} 组；符合约束 {sum(p['feasible'] for p in result['points'])} 组；Pareto 候选 {result['pareto_ids']}。")
             print(Path(result['directory']) / 'results.json')
             return 0 if result['pareto_ids'] else 1
@@ -384,7 +622,8 @@ def main(argv: list[str] | None = None) -> int:
             lay = Layout.load(a.layout)
             result = export_spice(lay, a.out, a.name or Path(a.layout).stem.removesuffix(".layout"),
                                   profile=a.profile, run=a.run, ngspice=a.ngspice,
-                                  base_dir=Path(a.layout).resolve().parent)
+                                  base_dir=Path(a.layout).resolve().parent,
+                                  **({"timeout": a.timeout} if a.timeout is not None else {}))
             for note in result["notes"]:
                 print(note, file=sys.stderr)
             for path in result["files"]:
@@ -415,6 +654,8 @@ def main(argv: list[str] | None = None) -> int:
             target.parent.mkdir(parents=True, exist_ok=True)
             layout.save(target)
             print(a.out)
+            if "double" in str(getattr(templates.get(a.template), "DEFAULT_PROFILE", "")):
+                print(f"提示：{a.template} 按双栏绘制；check 和 render 请加 --profile double。", file=sys.stderr)
             return 0
         if a.cmd == "edit":
             from .editor.server import serve
@@ -457,8 +698,10 @@ def main(argv: list[str] | None = None) -> int:
         if a.cmd == "check":
             layout, prof = Layout.load(a.layout), get_profile(a.profile)
             rep = check(layout, prof)
+            from .closed_loop import add_issue as closed_loop_issue
             from .control_view import prepare as prepare_control_view
             from .validate import Issue
+            closed_loop_issue(rep, layout, Path(a.layout).resolve().parent)
             try:
                 prepare_control_view(layout, prof, rep.scale, Path(a.layout).resolve().parent)
             except ValueError as exc:
@@ -476,6 +719,16 @@ def main(argv: list[str] | None = None) -> int:
                     if wide_report.ok:
                         print("提示：这张表单栏校验不通过，但双栏通过；可加 --profile double 重新校验。原图未修改。", file=sys.stderr)
             return 0 if rep.ok else 1
+        if a.cmd == "data-figure":
+            from . import data_figure
+            if a.columns:
+                print(json.dumps(data_figure.columns(a.figure), ensure_ascii=False, indent=1))
+                return 0
+            style = json.loads(Path(a.style).read_text(encoding="utf-8-sig")) if a.style and a.style.lower().endswith(".json") else a.style
+            result = data_figure.export(a.figure, a.out, a.name, formats=a.formats, profile=a.profile, style=style)
+            print("\n".join(result["files"].values()))
+            print(result["caption"]["zh"])
+            return 0
         if a.cmd == "waveforms":
             from .waveforms import WaveStore, export_waveforms
             path = Path(a.layout).resolve()
@@ -485,7 +738,8 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("这张表没有已保存的波形数据；请先在编辑器“模态与波形 → 波形与模态”导入 CSV，核对曲线和模态对应关系并保存，再运行 waveforms。")
             result = export_waveforms(layout, WaveStore(path), Path(a.out),
                                       a.name or path.stem.removesuffix(".layout"), a.profile,
-                                      a.formats, not a.wave_only, xy_only=a.xy_only)
+                                      a.formats, not a.wave_only, xy_only=a.xy_only,
+                                      spectrum_only=a.spectrum_only)
             for file in result["files"]:
                 print(file)
             return 0

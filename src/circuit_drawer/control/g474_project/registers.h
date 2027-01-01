@@ -1,0 +1,67 @@
+/* STM32G474RE register subset, addresses/fields from ST RM0440 rev 9. */
+#ifndef G474_REGISTERS_H
+#define G474_REGISTERS_H
+#include <stdint.h>
+#define REG(base, off) (*(volatile uint32_t *)((uintptr_t)(base) + (off)))
+#define BIT(n) (UINT32_C(1) << (n))
+#define RCC(off) REG(0x40021000u, off)
+#define RCC_CR RCC(0x00)
+#define RCC_CFGR RCC(0x08)
+#define RCC_PLLCFGR RCC(0x0c)
+#define RCC_AHB2ENR RCC(0x4c)
+#define RCC_APB1ENR1 RCC(0x58)
+#define RCC_APB2ENR RCC(0x60)
+#define PWR(off) REG(0x40007000u, off)
+#define FLASH_ACR REG(0x40022000u, 0)
+#define GPIOA 0x48000000u
+#define GPIOB 0x48000400u
+#define GPIOC 0x48000800u
+#define GPIO_MODER(p) REG(p, 0)
+#define GPIO_OSPEEDR(p) REG(p, 0x08)
+#define GPIO_PUPDR(p) REG(p, 0x0c)
+#define GPIO_IDR(p) REG(p, 0x10)
+#define GPIO_AFR(p, n) REG(p, 0x20u + 4u * ((n) / 8u))
+
+#define TIM(off) REG(0x40012c00u, off)
+#define TIM_CR1 TIM(0x00)
+#define TIM_CR2 TIM(0x04)
+#define TIM_DIER TIM(0x0c)
+#define TIM_SR TIM(0x10)
+#define TIM_EGR TIM(0x14)
+#define TIM_CCMR1 TIM(0x18)
+#define TIM_CCMR2 TIM(0x1c)
+#define TIM_CCER TIM(0x20)
+#define TIM_ARR TIM(0x2c)
+#define TIM_CCR(ch) TIM(0x34u + 4u * ((ch) - 1u))
+#define TIM_BDTR TIM(0x44)
+#define TIM_AF1 TIM(0x60)
+#define UPDATE BIT(0)
+#define BREAK_FLAG BIT(7)
+#define MAIN_OUTPUT BIT(15)
+
+#define ADC(off) REG(0x50000000u, off)
+#define ADC_ISR ADC(0)
+#define ADC_IER ADC(0x04)
+#define ADC_CR ADC(0x08)
+#define ADC_CFGR ADC(0x0c)
+#define ADC_SMPR(ch) ADC((ch) < 10 ? 0x14u : 0x18u)
+#define ADC_JSQR ADC(0x4c)
+#define ADC_JDR(rank) ADC(0x80u + 4u * (rank))
+#define ADC_CCR ADC(0x308)
+#define END_INJECTED BIT(6)
+
+#define COMP_CSR(n) REG(0x40010200u, 4u * ((n) - 1u))
+#define DAC_REG(d, offset) REG((d) == 1 ? 0x50000800u : 0x50001000u, offset)
+#define DAC_CR(d) DAC_REG(d, 0)
+#define DAC_DATA(d, ch) DAC_REG(d, (ch) == 1 ? 0x08u : 0x14u)
+#define DAC_MCR(d) DAC_REG(d, 0x3cu)
+
+#define SCB_CPACR REG(0xe000ed88u, 0)
+#define DEMCR REG(0xe000edfcu, 0)
+#define DWT_CTRL REG(0xe0001000u, 0)
+#define CYCLES REG(0xe0001000u, 4)
+#define NVIC_ISER REG(0xe000e100u, 0)
+#define SYSTICK_CTRL REG(0xe000e010u, 0)
+#define SYSTICK_LOAD REG(0xe000e010u, 4)
+#define SYSTICK_VAL REG(0xe000e010u, 8)
+#endif

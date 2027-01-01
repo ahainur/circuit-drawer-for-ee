@@ -9,18 +9,24 @@ from __future__ import annotations
 import re
 from types import ModuleType
 
-from . import dab, flyback, llc_fullbridge, vienna, zsource
+from . import chb_three_phase, dab, flyback, llc_fullbridge, vienna, zsource
 from .saved import SavedTemplate, TemplateError, load_all, save_template
 
-TEMPLATES: dict[str, ModuleType] = {m.NAME: m for m in (llc_fullbridge, dab, flyback, zsource, vienna)}
+TEMPLATES: dict[str, ModuleType] = {m.NAME: m for m in (llc_fullbridge, dab, flyback, zsource, vienna,
+                                                         chb_three_phase)}
 ALIASES = {"llc": "llc_fullbridge", "全桥llc": "llc_fullbridge", "反激": "flyback",
            "zsource": "zsource_inverter", "z源": "zsource_inverter",
            "z源逆变器": "zsource_inverter", "阻抗源逆变器": "zsource_inverter",
            "阻抗源网络三相逆变器": "zsource_inverter",
            "vienna": "vienna_rectifier", "维也纳": "vienna_rectifier",
            "维也纳整流": "vienna_rectifier", "维也纳整流器": "vienna_rectifier",
-           "viennapfc": "vienna_rectifier", "维也纳pfc": "vienna_rectifier"}
+           "viennapfc": "vienna_rectifier", "维也纳pfc": "vienna_rectifier",
+           **{alias: "chb_three_phase" for alias in chb_three_phase.ALIASES}}
 RESERVED = set(TEMPLATES) | set(ALIASES)
+
+
+class UnknownTemplateError(KeyError):
+    """An unknown caller-supplied name, distinct from a bug while building a template."""
 
 
 def available() -> dict[str, ModuleType | SavedTemplate]:
@@ -40,7 +46,7 @@ def get(name: str) -> ModuleType | SavedTemplate:
     for t in saved.values():
         if name.lower() in (a.lower() for a in getattr(t, "ALIASES", ())):
             return t
-    raise KeyError(f"未知模板 {name!r}；可用：{sorted(saved)}")
+    raise UnknownTemplateError(f"未知模板 {name!r}；可用：{sorted(saved)}")
 
 
 # Words that make a description a different circuit from a plain template:
@@ -96,4 +102,4 @@ def save(layout, name: str, **kw):
 
 
 __all__ = ["TEMPLATES", "ALIASES", "available", "get", "match", "save", "SavedTemplate",
-           "TemplateError"]
+           "TemplateError", "UnknownTemplateError"]

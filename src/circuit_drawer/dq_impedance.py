@@ -9,7 +9,7 @@ import tempfile
 import uuid
 
 from . import impedance, spice
-from .closed_loop import controller, load
+from .closed_loop import controller, load_circuit
 from .control.functions import expressions
 from .waveforms import parse_csv
 
@@ -57,7 +57,7 @@ def prepare(lay, sources, cfg, profile, base_dir):
     power, _ = spice.connected_layout(snapshot, profile)
     sim = power.extra["simulation"]
     kinds = {e.id: e.kind for e in power.elements}
-    loop = load(closed, base_dir, sim["components"], kinds, [p["name"] for p in sim["probes"]])
+    loop = load_circuit(closed, base_dir, sim["components"], power.elements, sim["probes"])
     if loop.digital:
         raise ValueError("digital 请使用离散环路分析与瞬态仿真，当前 dq 阻抗 AC 求解使用连续时间控制器")
     switches = {key for key, kind in kinds.items() if kind in spice.GATED}
@@ -174,7 +174,7 @@ def _measure(snapshot, sources, grid, frequency, cfg, engine, profile, stage, re
     for axis in ("baseline", "d", "q"):
         folder = stage / axis
         deck, count = _deck(snapshot, sources, grid, frequency, cfg, axis, cfg["amplitude"] / refine, refine, profile, folder)
-        spice._simulate(deck, engine, folder, 120)
+        spice._simulate(deck, engine, folder, 120, auto_timeout=True)
         data = parse_csv((folder / "waveforms.csv").read_bytes())
         waves.append({name: values[-2 * count - 1:-1] for name, values in data.columns.items()})
     base = waves[0]

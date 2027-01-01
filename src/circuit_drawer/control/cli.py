@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from .. import __version__
-from ..compile import FORMATS, CompileError
+from ..compile import ALL_FORMATS, FORMATS, CompileError
 from ..profiles import PROFILES, get_profile
 from .check import check
 from .library import LibraryError, save_template
@@ -32,9 +32,9 @@ def _si(text: str) -> float:
 
 def _formats(text: str) -> tuple[str, ...]:
     fmts = tuple(f.strip() for f in text.split(",") if f.strip())
-    bad = [f for f in fmts if f not in FORMATS]
+    bad = [f for f in fmts if f not in ALL_FORMATS]
     if bad:
-        raise argparse.ArgumentTypeError(f"unknown formats {bad}; use {FORMATS}")
+        raise argparse.ArgumentTypeError(f"unknown formats {bad}; use {ALL_FORMATS}")
     return fmts
 
 
@@ -101,6 +101,11 @@ def main(argv: list[str] | None = None) -> int:
     cp.add_argument("--q", type=int, help="override code.q (fraction bits of a signal)")
     cp.add_argument("--harness", action="store_true",
                     help="also write <name>_test.c, a PC program that runs stdin samples")
+    fp = sub.add_parser("firmware", help="generate a buildable STM32G474RE project")
+    fp.add_argument("source", help="control JSON file")
+    fp.add_argument("--target", choices=["stm32g474"], default="stm32g474")
+    fp.add_argument("--map", required=True, help="hardware .firmware.json")
+    fp.add_argument("--out", "-o", required=True, help="project directory")
     a = ap.parse_args(argv)
     from ..cli import _table_kind
     given = getattr(a, "table", None) or getattr(a, "source", None)
@@ -133,6 +138,10 @@ def main(argv: list[str] | None = None) -> int:
             path = save_template(load(a.table), a.name, a.title, a.profile,
                                  reserved=set(TEMPLATES), force=a.force, base_dir=Path(a.table).resolve().parent)
             print(f"saved control template {a.name.lower()} -> {path}")
+            return 0
+        if a.cmd == "firmware":
+            from .firmware import generate
+            print(json.dumps(generate(a.source, a.map, a.out, a.target), ensure_ascii=False, indent=1))
             return 0
         raw = load(a.source)
         base_dir = Path(given).resolve().parent if Path(given).is_file() else None

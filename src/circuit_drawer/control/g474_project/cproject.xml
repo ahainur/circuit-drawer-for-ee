@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?fileVersion 4.0.0?>
+<cproject storage_type_id="org.eclipse.cdt.core.XmlProjectDescriptionStorage">
+  <storageModule moduleId="org.eclipse.cdt.core.settings">
+    <cconfiguration id="g474.make.release">
+      <storageModule buildSystemId="org.eclipse.cdt.managedbuilder.core.configurationDataProvider" id="g474.make.release" moduleId="org.eclipse.cdt.core.settings" name="Release">
+        <externalSettings/><extensions><extension id="org.eclipse.cdt.core.ELF" point="org.eclipse.cdt.core.BinaryParser"/></extensions>
+      </storageModule>
+      <storageModule moduleId="cdtBuildSystem" version="4.0.0">
+        <configuration id="g474.make.release" name="Release" parent="org.eclipse.cdt.build.core.prefbase.cfg">
+          <folderInfo id="g474.make.root" name="/" resourcePath="">
+            <toolChain id="g474.make.chain" name="ARM GCC" superClass="org.eclipse.cdt.build.core.prefbase.toolchain">
+              <builder id="g474.make.builder" name="GNU Make" command="make" buildPath="${workspace_loc:/@CTL@}" managedBuildOn="false" keepEnvironmentInBuildfile="false" superClass="org.eclipse.cdt.build.core.settings.default.builder"/>
+            </toolChain>
+          </folderInfo>
+        </configuration>
+      </storageModule>
+    </cconfiguration>
+  </storageModule>
+  <storageModule moduleId="cdtBuildSystem" version="4.0.0"><project id="@CTL@.make" name="@CTL@" projectType="org.eclipse.cdt.build.core.prefbase.projectType"/></storageModule>
+</cproject>

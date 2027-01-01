@@ -1,0 +1,697 @@
+{
+ "format": "powerdesignkit.device/1",
+ "kind": "mosfet",
+ "part": "BSC070N10LS5",
+ "manufacturer": "Infineon",
+ "technology": "si",
+ "source": {
+  "file": "BSC070N10LS5.pdf",
+  "sha256": "68d7d11869ea131b71665c49fc14164946909543d486c9f4f50a5e1fd9ccb9fb",
+  "pages": 12,
+  "url": "https://www.infineon.com/assets/row/public/documents/24/49/infineon-bsc070n10ls5-datasheet-en.pdf",
+  "revision": "Rev. 2.2, 2023-03-08"
+ },
+ "params": {
+  "vds_max": [
+   {
+    "value": 100.0,
+    "stat": "min",
+    "page": 4,
+    "printed": "100 V",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vgs": 0.0,
+     "id": 0.001
+    }
+   }
+  ],
+  "vgs_max": [
+   {
+    "value": 20.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "20 V",
+    "method": "manual",
+    "source_check": "found"
+   }
+  ],
+  "id_cont": [
+   {
+    "value": 79.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "79 A",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tc": 25.0,
+     "vgs": 10.0
+    }
+   },
+   {
+    "value": 61.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "61 A",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tc": 100.0,
+     "vgs": 10.0
+    }
+   }
+  ],
+  "id_pulse": [
+   {
+    "value": 318.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "318 A",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "ta": 25.0
+    }
+   }
+  ],
+  "pd": [
+   {
+    "value": 83.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "83 W",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tc": 25.0
+    }
+   }
+  ],
+  "tj_max": [
+   {
+    "value": 150.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "150 °C",
+    "method": "manual",
+    "source_check": "found"
+   }
+  ],
+  "rth_jc": [
+   {
+    "value": 0.9,
+    "stat": "typ",
+    "page": 3,
+    "printed": "0.9 °C/W",
+    "method": "manual",
+    "source_check": "found"
+   },
+   {
+    "value": 1.5,
+    "stat": "max",
+    "page": 3,
+    "printed": "1.5 °C/W",
+    "method": "manual",
+    "source_check": "found"
+   }
+  ],
+  "rth_ja": [
+   {
+    "value": 50.0,
+    "stat": "max",
+    "page": 3,
+    "printed": "50 °C/W",
+    "method": "manual",
+    "source_check": "found"
+   }
+  ],
+  "vgs_th": [
+   {
+    "value": 1.1,
+    "stat": "min",
+    "page": 4,
+    "printed": "1.1 V",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "id": 4.9e-05
+    }
+   },
+   {
+    "value": 1.7,
+    "stat": "typ",
+    "page": 4,
+    "printed": "1.7 V",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "id": 4.9e-05
+    }
+   },
+   {
+    "value": 2.3,
+    "stat": "max",
+    "page": 4,
+    "printed": "2.3 V",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "id": 4.9e-05
+    }
+   }
+  ],
+  "rds_on": [
+   {
+    "value": 0.006,
+    "stat": "typ",
+    "page": 4,
+    "printed": "6.0 mΩ",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vgs": 10.0,
+     "id": 40.0
+    }
+   },
+   {
+    "value": 0.007,
+    "stat": "max",
+    "page": 4,
+    "printed": "7.0 mΩ",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vgs": 10.0,
+     "id": 40.0
+    }
+   },
+   {
+    "value": 0.0077,
+    "stat": "typ",
+    "page": 4,
+    "printed": "7.7 mΩ",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vgs": 4.5,
+     "id": 20.0
+    }
+   },
+   {
+    "value": 0.0085,
+    "stat": "max",
+    "page": 4,
+    "printed": "8.5 mΩ",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vgs": 4.5,
+     "id": 20.0
+    }
+   }
+  ],
+  "rg": [
+   {
+    "value": 1.0,
+    "stat": "typ",
+    "page": 4,
+    "printed": "1.0 Ω",
+    "method": "manual",
+    "source_check": "found"
+   },
+   {
+    "value": 1.5,
+    "stat": "max",
+    "page": 4,
+    "printed": "1.5 Ω",
+    "method": "manual",
+    "source_check": "found"
+   }
+  ],
+  "gfs": [
+   {
+    "value": 73.0,
+    "stat": "typ",
+    "page": 4,
+    "printed": "73 S",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "id": 40.0
+    }
+   }
+  ],
+  "ciss": [
+   {
+    "value": 2.1e-09,
+    "stat": "typ",
+    "page": 4,
+    "printed": "2100 pF",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vgs": 0.0,
+     "vds": 50.0,
+     "f": 1000000.0
+    }
+   },
+   {
+    "value": 2.7e-09,
+    "stat": "max",
+    "page": 4,
+    "printed": "2700 pF",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vgs": 0.0,
+     "vds": 50.0,
+     "f": 1000000.0
+    }
+   }
+  ],
+  "coss": [
+   {
+    "value": 3.4e-10,
+    "stat": "typ",
+    "page": 4,
+    "printed": "340 pF",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vgs": 0.0,
+     "vds": 50.0,
+     "f": 1000000.0
+    }
+   },
+   {
+    "value": 4.4e-10,
+    "stat": "max",
+    "page": 4,
+    "printed": "440 pF",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vgs": 0.0,
+     "vds": 50.0,
+     "f": 1000000.0
+    }
+   }
+  ],
+  "crss": [
+   {
+    "value": 1.6e-11,
+    "stat": "typ",
+    "page": 4,
+    "printed": "16 pF",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vgs": 0.0,
+     "vds": 50.0,
+     "f": 1000000.0
+    }
+   },
+   {
+    "value": 2.8e-11,
+    "stat": "max",
+    "page": 4,
+    "printed": "28 pF",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vgs": 0.0,
+     "vds": 50.0,
+     "f": 1000000.0
+    }
+   }
+  ],
+  "td_on": [
+   {
+    "value": 6.5e-09,
+    "stat": "typ",
+    "page": 4,
+    "printed": "6.5 ns",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vds": 40.0,
+     "vgs": 10.0,
+     "id": 40.0,
+     "rg": 3.0
+    }
+   }
+  ],
+  "tr": [
+   {
+    "value": 3.6e-09,
+    "stat": "typ",
+    "page": 4,
+    "printed": "3.6 ns",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vds": 40.0,
+     "vgs": 10.0,
+     "id": 40.0,
+     "rg": 3.0
+    }
+   }
+  ],
+  "td_off": [
+   {
+    "value": 2e-08,
+    "stat": "typ",
+    "page": 4,
+    "printed": "20 ns",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vds": 40.0,
+     "vgs": 10.0,
+     "id": 40.0,
+     "rg": 3.0
+    }
+   }
+  ],
+  "tf": [
+   {
+    "value": 5.3e-09,
+    "stat": "typ",
+    "page": 4,
+    "printed": "5.3 ns",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vds": 40.0,
+     "vgs": 10.0,
+     "id": 40.0,
+     "rg": 3.0
+    }
+   }
+  ],
+  "qgs": [
+   {
+    "value": 7e-09,
+    "stat": "typ",
+    "page": 4,
+    "printed": "7 nC",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vds": 50.0,
+     "id": 40.0,
+     "vgs": 4.5
+    }
+   }
+  ],
+  "qgd": [
+   {
+    "value": 6e-09,
+    "stat": "typ",
+    "page": 4,
+    "printed": "6 nC",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vds": 50.0,
+     "id": 40.0,
+     "vgs": 4.5
+    }
+   },
+   {
+    "value": 8e-09,
+    "stat": "max",
+    "page": 4,
+    "printed": "8 nC",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vds": 50.0,
+     "id": 40.0,
+     "vgs": 4.5
+    }
+   }
+  ],
+  "qg": [
+   {
+    "value": 1.6e-08,
+    "stat": "typ",
+    "page": 4,
+    "printed": "16 nC",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vds": 50.0,
+     "id": 40.0,
+     "vgs": 4.5
+    }
+   },
+   {
+    "value": 2e-08,
+    "stat": "max",
+    "page": 4,
+    "printed": "20 nC",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vds": 50.0,
+     "id": 40.0,
+     "vgs": 4.5
+    }
+   },
+   {
+    "value": 3.05e-08,
+    "stat": "typ",
+    "page": 9,
+    "printed": "Diagram 14 读图 30.5 nC",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vds": 80.0,
+     "id": 40.0,
+     "vgs": 10.0
+    },
+    "note": "表 6 只给 0～4.5 V；0～10 V 由第 9 页 Diagram 14 读图：VDD 20/50/80 V 曲线到 10 V 时分别约 29.0/30.1/30.5 nC，取 80 V 曲线（对 65 V 母线偏保守）"
+   }
+  ],
+  "vplateau": [
+   {
+    "value": 3.2,
+    "stat": "typ",
+    "page": 4,
+    "printed": "3.2 V",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vds": 50.0,
+     "id": 40.0
+    }
+   }
+  ],
+  "qoss": [
+   {
+    "value": 4.1e-08,
+    "stat": "typ",
+    "page": 4,
+    "printed": "41 nC",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vgs": 0.0,
+     "vds": 50.0
+    }
+   },
+   {
+    "value": 5.4e-08,
+    "stat": "max",
+    "page": 4,
+    "printed": "54 nC",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vgs": 0.0,
+     "vds": 50.0
+    }
+   }
+  ],
+  "is_cont": [
+   {
+    "value": 70.0,
+    "stat": "max",
+    "page": 5,
+    "printed": "70 A",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tc": 25.0
+    }
+   }
+  ],
+  "vsd": [
+   {
+    "value": 0.9,
+    "stat": "typ",
+    "page": 5,
+    "printed": "0.9 V",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vgs": 0.0,
+     "is": 40.0
+    }
+   },
+   {
+    "value": 1.1,
+    "stat": "max",
+    "page": 5,
+    "printed": "1.1 V",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tj": 25.0,
+     "vgs": 0.0,
+     "is": 40.0
+    }
+   }
+  ],
+  "trr": [
+   {
+    "value": 2.1e-08,
+    "stat": "typ",
+    "page": 5,
+    "printed": "21 ns",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "vds": 50.0,
+     "if": 40.0,
+     "di_dt": 100000000.0
+    }
+   },
+   {
+    "value": 4.2e-08,
+    "stat": "max",
+    "page": 5,
+    "printed": "42 ns",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "vds": 50.0,
+     "if": 40.0,
+     "di_dt": 100000000.0
+    }
+   }
+  ],
+  "qrr": [
+   {
+    "value": 1.2e-08,
+    "stat": "typ",
+    "page": 5,
+    "printed": "12 nC",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "vds": 50.0,
+     "if": 40.0,
+     "di_dt": 100000000.0
+    }
+   },
+   {
+    "value": 2.4e-08,
+    "stat": "max",
+    "page": 5,
+    "printed": "24 nC",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "vds": 50.0,
+     "if": 40.0,
+     "di_dt": 100000000.0
+    }
+   }
+  ]
+ },
+ "curves": {
+  "rds_on_norm_vs_tj": [
+   {
+    "points": [
+     [
+      -55,
+      0.706
+     ],
+     [
+      -25,
+      0.797
+     ],
+     [
+      0,
+      0.89
+     ],
+     [
+      25,
+      1.002
+     ],
+     [
+      50,
+      1.131
+     ],
+     [
+      75,
+      1.284
+     ],
+     [
+      100,
+      1.459
+     ],
+     [
+      125,
+      1.659
+     ],
+     [
+      150,
+      1.882
+     ]
+    ],
+    "page": 8,
+    "method": "manual",
+    "cond": {
+     "vgs": 10.0,
+     "id": 40.0
+    },
+    "note": "Diagram 9（ID = 40 A, VGS = 10 V），300 dpi 渲染后按网格逐像素读取，误差约 ±0.01"
+   }
+  ]
+ },
+ "notes": [
+  "2026-11-26 按手册第 3～5 页表 2～7 逐项手抄（powerdesignkit 规则读取打不开此 PDF：pdfplumber 报 bounding box 越界），曲线见各条备注。"
+ ]
+}

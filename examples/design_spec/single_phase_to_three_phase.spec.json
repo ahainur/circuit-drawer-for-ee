@@ -1,0 +1,36 @@
+{
+ "format": "circuit-drawer.design-spec/1",
+ "title": "单相 PFC 与三相离网逆变（电赛样题）",
+ "source": {"kind": "competition", "note": "单相 50 Hz 电源经变压器 T 和 AC-AC 变换电路，给三相电阻负载供电"},
+ "confirmed": true,
+ "input": {
+  "kind": "ac", "phases": 1,
+  "voltage": {"nominal": 36, "min": 31, "max": 41, "measure": "rms"},
+  "frequency": {"nominal": 50}
+ },
+ "output": {
+  "kind": "ac", "phases": 3,
+  "voltage": {"nominal": 32, "measure": "line_rms"},
+  "frequency": {"nominal": 60, "min": 30, "max": 60},
+  "current": {"nominal": 2.0, "min": 0.2, "measure": "line_rms"},
+  "load": {"kind": "resistive", "connection": "unspecified"}
+ },
+ "excluded": [{"name": "T", "note": "赛题给定的工频降压变压器，指标都在 T 之后测量"}],
+ "conditions": {
+  "rated_60hz": {"input_voltage": 36, "output_frequency": 60, "output_current": 2.0},
+  "rated_30hz": {"input_voltage": 36, "output_frequency": 30, "output_current": 2.0},
+  "load_change_30hz": {"input_voltage": 36, "output_frequency": 30, "output_current": [0.2, 2.0]},
+  "input_change_30hz": {"input_voltage": [31, 41], "output_frequency": 30, "output_current": 2.0}
+ },
+ "indicators": [
+  {"id": "1a", "quantity": "output_voltage", "target": 32, "tolerance": 0.1, "condition": "rated_60hz", "points": 10},
+  {"id": "1b", "quantity": "output_frequency", "target": 60, "tolerance": 0.2, "condition": "rated_60hz"},
+  {"id": "2", "quantity": "power_factor", "min": 0.98, "condition": "rated_60hz", "points": 15},
+  {"id": "3", "quantity": "efficiency", "min": 0.95, "condition": "rated_60hz", "points": 15},
+  {"id": "4", "quantity": "thd_output_voltage", "max": 0.02, "condition": "rated_60hz", "points": 15, "note": "线电压 THD"},
+  {"id": "5a", "quantity": "output_voltage", "target": 32, "tolerance": 0.1, "condition": "rated_30hz", "points": 10},
+  {"id": "5b", "quantity": "output_frequency", "target": 30, "tolerance": 0.2, "condition": "rated_30hz"},
+  {"id": "6", "quantity": "load_regulation", "max": 0.003, "condition": "load_change_30hz", "points": 15},
+  {"id": "7", "quantity": "line_regulation", "max": 0.003, "condition": "input_change_30hz", "points": 15}
+ ]
+}

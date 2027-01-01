@@ -1,0 +1,102 @@
+{
+ "format": "circuit-drawer.design-spec/1",
+ "title": "24 V 转 12 V、5 A 同步降压电源",
+ "source": {
+  "kind": "product",
+  "note": "用户一句话需求：把 24 V 电池变成稳定的 12 V，最大 5 A，负载突变时要很快稳住"
+ },
+ "confirmed": true,
+ "input": {
+  "kind": "dc",
+  "voltage": {
+   "nominal": 24,
+   "min": 20,
+   "max": 28,
+   "measure": "dc"
+  }
+ },
+ "output": {
+  "kind": "dc",
+  "voltage": {
+   "nominal": 12,
+   "measure": "dc"
+  },
+  "current": {
+   "nominal": 5,
+   "min": 0.5,
+   "measure": "dc"
+  },
+  "load": {
+   "kind": "resistive"
+  }
+ },
+ "conditions": {
+  "rated": {
+   "input_voltage": 24,
+   "output_current": 5,
+   "duration": 0.02,
+   "settle": 0.01
+  },
+  "load_change": {
+   "output_current": [
+    0.5,
+    5
+   ],
+   "duration": 0.02,
+   "settle": 0.01
+  },
+  "input_change": {
+   "input_voltage": [
+    20,
+    28
+   ],
+   "output_current": 5,
+   "duration": 0.02,
+   "settle": 0.01
+  },
+  "load_step": {
+   "input_voltage": 24,
+   "output_current": 2.5,
+   "events": [
+    {
+     "at": 0.012,
+     "kind": "load",
+     "output_current": 5
+    }
+   ],
+   "duration": 0.02,
+   "settle": 0.01,
+   "load_transition_10_90_s": 1e-05
+  }
+ },
+ "indicators": [
+  {
+   "id": "1",
+   "quantity": "output_voltage",
+   "target": 12,
+   "tolerance": 0.12,
+   "condition": "rated"
+  },
+  {
+   "id": "2",
+   "quantity": "load_regulation",
+   "max": 0.01,
+   "condition": "load_change"
+  },
+  {
+   "id": "3",
+   "quantity": "line_regulation",
+   "max": 0.01,
+   "condition": "input_change"
+  },
+  {
+   "id": "4",
+   "quantity": "recovery_time",
+   "max": 0.002,
+   "target": 12,
+   "tolerance": 0.24,
+   "after": "load",
+   "condition": "load_step"
+  }
+ ]
+}

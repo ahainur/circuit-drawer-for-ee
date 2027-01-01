@@ -1,0 +1,336 @@
+{
+  "annotations": [
+    {
+      "at": [
+        6.05,
+        1.92
+      ],
+      "text": "$+$"
+    },
+    {
+      "at": [
+        6.05,
+        1.5
+      ],
+      "text": "$v_o$"
+    },
+    {
+      "at": [
+        6.05,
+        1.08
+      ],
+      "text": "$-$"
+    }
+  ],
+  "closed_loop": {
+    "control": "buck_vmode.control.json",
+    "inputs": {
+      "plant": {
+        "probe": "v_out"
+      },
+      "ref": {
+        "ramp": 0.0005,
+        "value": 1.65
+      }
+    },
+    "outputs": {
+      "pwm": {
+        "switches": [
+          "S1"
+        ]
+      }
+    }
+  },
+  "elements": [
+    {
+      "id": "Vin",
+      "kind": "V",
+      "label": "$V_\\mathrm{in}$",
+      "label_pos": "left",
+      "pins": {
+        "a": [
+          0.0,
+          0.0
+        ],
+        "b": [
+          0.0,
+          3.0
+        ]
+      }
+    },
+    {
+      "id": "S1",
+      "kind": "nmos",
+      "label": "$S_1$",
+      "label_pos": "below",
+      "pins": {
+        "d": [
+          1.0,
+          3.0
+        ],
+        "s": [
+          2.2,
+          3.0
+        ]
+      }
+    },
+    {
+      "id": "D1",
+      "kind": "D",
+      "label": "$D_1$",
+      "label_pos": "left",
+      "pins": {
+        "a": [
+          2.5,
+          0.0
+        ],
+        "b": [
+          2.5,
+          2.0
+        ]
+      }
+    },
+    {
+      "id": "L1",
+      "kind": "L",
+      "label": "$L_1$",
+      "pins": {
+        "a": [
+          2.8,
+          3.0
+        ],
+        "b": [
+          4.0,
+          3.0
+        ]
+      }
+    },
+    {
+      "id": "Co",
+      "kind": "C",
+      "label": "$C_o$",
+      "label_pos": "left",
+      "pins": {
+        "a": [
+          4.3,
+          3.0
+        ],
+        "b": [
+          4.3,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "RL",
+      "kind": "R",
+      "label": "$R_L$",
+      "label_pos": "left",
+      "pins": {
+        "a": [
+          5.4,
+          3.0
+        ],
+        "b": [
+          5.4,
+          0.0
+        ]
+      }
+    }
+  ],
+  "figure": {
+    "compositions": [
+      {
+        "align": "content",
+        "caption_position": "below",
+        "font_pt": 8.5,
+        "gap_mm": 1,
+        "id": "paper-linked",
+        "preset": "paper",
+        "subfigures": [
+          {
+            "caption": "Feedback and gate signals",
+            "connection_signature": "e2f9e39aee26796ae8e07bdfe173af52a133ee1de6f2318ecfadea2cb6aa15ca",
+            "kind": "loop_paths"
+          },
+          {
+            "caption": "Closed-loop controller",
+            "kind": "control",
+            "paper_labels": true
+          }
+        ],
+        "surface": "frosted-duo"
+      }
+    ],
+    "font_pt": 9.0,
+    "line_pt": 0.62
+  },
+  "hops": [],
+  "modes": [
+    {
+      "caption": "$S_1$ on, $D_1$ off",
+      "condition": "CCM, positive inductor current, ideal switching",
+      "loops": [
+        [
+          "Vin",
+          "S1",
+          "L1",
+          "Co|RL"
+        ]
+      ],
+      "name": "Switch on",
+      "on": [
+        "S1"
+      ]
+    },
+    {
+      "caption": "$S_1$ off, $D_1$ freewheeling",
+      "condition": "CCM, positive inductor current, ideal switching",
+      "loops": [
+        [
+          "D1",
+          "L1",
+          "Co|RL"
+        ]
+      ],
+      "name": "Freewheel",
+      "on": [
+        "D1"
+      ]
+    }
+  ],
+  "name": "buck",
+  "netlist": {
+    "Co.a": "OUT",
+    "Co.b": "GND",
+    "D1.a": "GND",
+    "D1.b": "SW",
+    "L1.a": "SW",
+    "L1.b": "OUT",
+    "RL.a": "OUT",
+    "RL.b": "GND",
+    "S1.d": "IN",
+    "S1.s": "SW",
+    "Vin.a": "GND",
+    "Vin.b": "IN"
+  },
+  "profile": "ieee-double",
+  "simulation": {
+    "components": {
+      "Co": {
+        "initial": "0",
+        "value": "100u"
+      },
+      "D1": {
+        "is": "1n",
+        "model": "generic_diode",
+        "n": "1",
+        "rs": "0.01"
+      },
+      "L1": {
+        "initial": "0",
+        "value": "10u"
+      },
+      "RL": {
+        "value": "1"
+      },
+      "S1": {
+        "delay": "0",
+        "duty": "0.3",
+        "fall": "10n",
+        "frequency": "300k",
+        "model": "ideal_switch",
+        "rise": "10n",
+        "roff": "1G",
+        "ron": "0.01"
+      },
+      "Vin": {
+        "dc": "12",
+        "wave": {
+          "delay": "2m",
+          "final": "9",
+          "initial": "12",
+          "kind": "step",
+          "rise": "1u"
+        }
+      }
+    },
+    "ground": "Vin.a",
+    "probes": [
+      {
+        "kind": "voltage",
+        "name": "v_out",
+        "negative": "Vin.a",
+        "positive": "RL.a"
+      },
+      {
+        "element": "L1",
+        "kind": "current",
+        "name": "i_L"
+      },
+      {
+        "element": "S1",
+        "kind": "drive",
+        "name": "pwm"
+      }
+    ],
+    "transient": {
+      "max_step": "20n",
+      "step": "50n",
+      "stop": "3m"
+    },
+    "version": 1
+  },
+  "wires": [
+    [
+      [
+        0.0,
+        3.0
+      ],
+      [
+        1.0,
+        3.0
+      ]
+    ],
+    [
+      [
+        2.2,
+        3.0
+      ],
+      [
+        2.8,
+        3.0
+      ]
+    ],
+    [
+      [
+        2.5,
+        2.0
+      ],
+      [
+        2.5,
+        3.0
+      ]
+    ],
+    [
+      [
+        4.0,
+        3.0
+      ],
+      [
+        5.4,
+        3.0
+      ]
+    ],
+    [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        5.4,
+        0.0
+      ]
+    ]
+  ]
+}

@@ -66,9 +66,7 @@ def inspect(layout, profile, base_dir=None):
     loop = None
     if "closed_loop" in original.extra:
         try:
-            loop = closed_loop.load(original.extra["closed_loop"], base_dir, components,
-                                    {key: e.kind for key, e in ids.items()},
-                                    [p.get("name") for p in probes if isinstance(p, dict)])
+            loop = closed_loop.load_circuit(original.extra["closed_loop"], base_dir, components, ids.values(), probes)
         except (ValueError, KeyError, TypeError) as exc:
             binding = re.search(r"closed_loop\.(inputs|outputs)\.([^\s：:]+)", str(exc))
             issue("closed_loop", exc, field=binding.group(0) if binding else "")

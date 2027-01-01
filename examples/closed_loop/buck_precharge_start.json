@@ -1,0 +1,797 @@
+{
+ "closed_loop": {
+  "control": {
+   "blocks": [
+    {
+     "at": [
+      2.1,
+      -2.4
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "vfb",
+     "size": [
+      0.8,
+      0.6
+     ],
+     "style": "meas",
+     "text": "$u_{o}$",
+     "type": "tag"
+    },
+    {
+     "at": [
+      0.4,
+      -1.2
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "vref",
+     "size": [
+      0.8,
+      0.6
+     ],
+     "style": "ref",
+     "text": "$U_{o}^{*}$",
+     "type": "tag"
+    },
+    {
+     "at": [
+      2.1,
+      -1.2
+     ],
+     "id": "ve",
+     "signs": {
+      "s": "-",
+      "w": "+"
+     },
+     "type": "sum"
+    },
+    {
+     "at": [
+      3.8,
+      -1.2
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "blue",
+     "id": "vc",
+     "shadow": true,
+     "size": [
+      0.8,
+      0.6
+     ],
+     "text": "PI",
+     "type": "block"
+    },
+    {
+     "at": [
+      5.5,
+      -1.2
+     ],
+     "corner_radius": 0.1,
+     "fill": "orange",
+     "id": "vl",
+     "shadow": true,
+     "size": [
+      0.8,
+      0.6
+     ],
+     "type": "limiter"
+    },
+    {
+     "at": [
+      7.2,
+      0.0
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "gray",
+     "icon": "hysteresis",
+     "id": "uv",
+     "label": "$17\\,/\\,16$",
+     "shadow": true,
+     "size": [
+      0.8,
+      0.6
+     ],
+     "type": "block"
+    },
+    {
+     "at": [
+      5.5,
+      0.0
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "uvx",
+     "size": [
+      0.8,
+      0.6
+     ],
+     "style": "meas",
+     "text": "$u_{in}$",
+     "type": "tag"
+    },
+    {
+     "at": [
+      9.1,
+      0.0
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "gray",
+     "id": "byp",
+     "label": "$\\uparrow$5 ms",
+     "shadow": true,
+     "size": [
+      1.2,
+      0.6
+     ],
+     "text": "Delay",
+     "type": "block"
+    },
+    {
+     "at": [
+      11.2,
+      0.0
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "gray",
+     "id": "en",
+     "label": "$\\uparrow$1 ms",
+     "shadow": true,
+     "size": [
+      1.2,
+      0.6
+     ],
+     "text": "Delay",
+     "type": "block"
+    },
+    {
+     "at": [
+      7.2,
+      -2.4
+     ],
+     "border": "none",
+     "color": "black",
+     "fill": "none",
+     "id": "ifb",
+     "size": [
+      0.8,
+      0.6
+     ],
+     "style": "meas",
+     "text": "$i_{L}$",
+     "type": "tag"
+    },
+    {
+     "at": [
+      7.2,
+      -1.2
+     ],
+     "id": "ie",
+     "signs": {
+      "s": "-",
+      "w": "+"
+     },
+     "type": "sum"
+    },
+    {
+     "at": [
+      9.1,
+      -1.2
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "blue",
+     "id": "ic",
+     "shadow": true,
+     "size": [
+      0.8,
+      0.6
+     ],
+     "text": "PI",
+     "type": "block"
+    },
+    {
+     "at": [
+      11.2,
+      -1.2
+     ],
+     "corner_radius": 0.1,
+     "fill": "orange",
+     "id": "il",
+     "shadow": true,
+     "size": [
+      0.8,
+      0.6
+     ],
+     "type": "limiter"
+    },
+    {
+     "at": [
+      13.111,
+      -1.2
+     ],
+     "border": "none",
+     "corner_radius": 0.1,
+     "fill": "green",
+     "id": "im",
+     "shadow": true,
+     "size": [
+      0.822,
+      0.6
+     ],
+     "text": "PWM",
+     "type": "block"
+    }
+   ],
+   "code": {
+    "arith": "float",
+    "blocks": {
+     "ic": {
+      "max": 0.9,
+      "min": 0.0
+     },
+     "il": {
+      "max": 0.9,
+      "min": 0.0
+     },
+     "vc": {
+      "max": 8.0,
+      "min": 0.0
+     },
+     "vl": {
+      "max": 8.0,
+      "min": 0.0
+     }
+    },
+    "fs": 100000.0,
+    "method": "tustin",
+    "outputs": [
+     "byp.y",
+     "im.y"
+    ]
+   },
+   "functions": {
+    "byp": {
+     "fn": "timer",
+     "in": {
+      "x": "w"
+     },
+     "out": {
+      "y": "e"
+     },
+     "params": {
+      "off_delay": 0.0,
+      "on_delay": 0.005
+     }
+    },
+    "en": {
+     "fn": "timer",
+     "in": {
+      "x": "w"
+     },
+     "out": {
+      "y": "e"
+     },
+     "params": {
+      "off_delay": 0.0,
+      "on_delay": 0.001
+     }
+    },
+    "im": {
+     "fn": "enable",
+     "in": {
+      "d": "w",
+      "en": "n"
+     },
+     "out": {
+      "y": "e"
+     }
+    },
+    "uv": {
+     "fn": "hysteresis",
+     "in": {
+      "x": "w"
+     },
+     "out": {
+      "y": "e"
+     },
+     "params": {
+      "off": 16.0,
+      "on": 17.0
+     }
+    }
+   },
+   "kind": "control",
+   "links": [
+    {
+     "from": "vref.e",
+     "to": "ve.w"
+    },
+    {
+     "from": "vfb.n",
+     "to": "ve.s"
+    },
+    {
+     "from": "ve.e",
+     "to": "vc.w"
+    },
+    {
+     "from": "vc.e",
+     "to": "vl.w"
+    },
+    {
+     "from": "uvx.e",
+     "to": "uv.w"
+    },
+    {
+     "from": "uv.e",
+     "to": "byp.w"
+    },
+    {
+     "from": "byp.e",
+     "to": "en.w"
+    },
+    {
+     "from": "vl.e",
+     "label": "$i_{L}^{*}$",
+     "to": "ie.w"
+    },
+    {
+     "from": "ifb.n",
+     "to": "ie.s"
+    },
+    {
+     "from": "ie.e",
+     "to": "ic.w"
+    },
+    {
+     "from": "ic.e",
+     "to": "il.w"
+    },
+    {
+     "from": "il.e",
+     "to": "im.w"
+    },
+    {
+     "from": "en.e",
+     "label": "EN",
+     "to": "im.n",
+     "via": [
+      [
+       13.111,
+       0.0
+      ]
+     ]
+    },
+    {
+     "from": [
+      10.1,
+      0.0
+     ],
+     "label": "$K_{1}$",
+     "label_at": 0.6,
+     "label_pos": "left",
+     "open": true,
+     "to": [
+      10.1,
+      0.9
+     ]
+    },
+    {
+     "from": "im.e",
+     "label": "$S_1$",
+     "label_at": 0.6,
+     "open": true,
+     "to": [
+      14.522,
+      -1.2
+     ]
+    }
+   ],
+   "loop": {
+    "params": {},
+    "tf": {
+     "ic": {
+      "pi": {
+       "ki": 770,
+       "kp": 0.12
+      }
+     },
+     "vc": {
+      "pi": {
+       "ki": 3500,
+       "kp": 1.38
+      }
+     }
+    }
+   },
+   "name": "generic",
+   "profile": "ieee-double",
+   "regions": [],
+   "texts": [],
+   "title": "预充后启动的 Buck"
+  },
+  "inputs": {
+   "ifb": {
+    "probe": "i_L"
+   },
+   "uvx": {
+    "probe": "v_in"
+   },
+   "vfb": {
+    "probe": "v_o"
+   },
+   "vref": {
+    "ramp": 0.004,
+    "ramp_from": "enable",
+    "value": 12
+   }
+  },
+  "outputs": {
+   "byp.y": {
+    "model": "switching",
+    "modulation": "gate",
+    "switches": [
+     "K1"
+    ]
+   },
+   "im.y": {
+    "model": "switching",
+    "switches": [
+     "S1"
+    ]
+   }
+  }
+ },
+ "elements": [
+  {
+   "id": "Vin",
+   "kind": "V",
+   "label": "$V_{in}$",
+   "label_pos": "left",
+   "pins": {
+    "a": [
+     0,
+     0
+    ],
+    "b": [
+     0,
+     4
+    ]
+   }
+  },
+  {
+   "id": "Rp",
+   "kind": "R",
+   "label": "$R_p$",
+   "pins": {
+    "a": [
+     1.2,
+     5.4
+    ],
+    "b": [
+     2.6,
+     5.4
+    ]
+   }
+  },
+  {
+   "id": "K1",
+   "kind": "nmos",
+   "label": "$K_1$",
+   "label_pos": "below",
+   "pins": {
+    "d": [
+     1.2,
+     4
+    ],
+    "s": [
+     2.6,
+     4
+    ]
+   }
+  },
+  {
+   "id": "Cin",
+   "kind": "C",
+   "label": "$C_{in}$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     3.4,
+     4
+    ],
+    "b": [
+     3.4,
+     0
+    ]
+   }
+  },
+  {
+   "id": "S1",
+   "kind": "nmos",
+   "label": "$S_1$",
+   "label_pos": "below",
+   "pins": {
+    "d": [
+     4.6,
+     4
+    ],
+    "s": [
+     6.0,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D1",
+   "kind": "D",
+   "label": "$D_1$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     6.4,
+     0
+    ],
+    "b": [
+     6.4,
+     4
+    ]
+   }
+  },
+  {
+   "id": "L1",
+   "kind": "L",
+   "label": "$L_1$",
+   "pins": {
+    "a": [
+     7.0,
+     4
+    ],
+    "b": [
+     8.2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "Co",
+   "kind": "C",
+   "label": "$C_o$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     8.9,
+     4
+    ],
+    "b": [
+     8.9,
+     0
+    ]
+   }
+  },
+  {
+   "id": "Ro",
+   "kind": "R",
+   "label": "$R_o$",
+   "label_pos": "right",
+   "pins": {
+    "a": [
+     10.4,
+     4
+    ],
+    "b": [
+     10.4,
+     0
+    ]
+   }
+  }
+ ],
+ "hops": [],
+ "name": "buck_precharge_start",
+ "netlist": {
+  "Cin.a": "N3",
+  "Cin.b": "N1",
+  "Co.a": "N5",
+  "Co.b": "N1",
+  "D1.a": "N1",
+  "D1.b": "N4",
+  "K1.d": "N2",
+  "K1.s": "N3",
+  "L1.a": "N4",
+  "L1.b": "N5",
+  "Ro.a": "N5",
+  "Ro.b": "N1",
+  "Rp.a": "N2",
+  "Rp.b": "N3",
+  "S1.d": "N3",
+  "S1.s": "N4",
+  "Vin.a": "N1",
+  "Vin.b": "N2"
+ },
+ "simulation": {
+  "components": {
+   "Cin": {
+    "initial": "0",
+    "series_resistance": "5m",
+    "value": "47u"
+   },
+   "Co": {
+    "initial": "0",
+    "series_resistance": "10m",
+    "value": "220u"
+   },
+   "D1": {
+    "is": "1n",
+    "model": "generic_diode",
+    "n": "1",
+    "rs": "0.01"
+   },
+   "K1": {
+    "delay": "0",
+    "diode_rs": "0",
+    "duty": "0.5",
+    "fall": "50n",
+    "frequency": "1000",
+    "model": "ideal_switch",
+    "rise": "50n",
+    "roff": "1G",
+    "ron": "10m"
+   },
+   "L1": {
+    "initial": "0",
+    "series_resistance": "20m",
+    "value": "47u"
+   },
+   "Ro": {
+    "value": "4"
+   },
+   "Rp": {
+    "value": "10"
+   },
+   "S1": {
+    "delay": "0",
+    "diode_rs": "0",
+    "duty": "0.5",
+    "fall": "50n",
+    "frequency": "100000",
+    "model": "ideal_switch",
+    "rise": "50n",
+    "roff": "1G",
+    "ron": "15m"
+   },
+   "Vin": {
+    "dc": "24"
+   }
+  },
+  "ground": "Vin.a",
+  "probes": [
+   {
+    "kind": "voltage",
+    "name": "v_in",
+    "negative": "Vin.a",
+    "positive": "Vin.b"
+   },
+   {
+    "kind": "voltage",
+    "name": "v_o",
+    "negative": "Co.b",
+    "positive": "Co.a"
+   },
+   {
+    "element": "L1",
+    "kind": "current",
+    "name": "i_L"
+   },
+   {
+    "element": "Vin",
+    "kind": "current",
+    "name": "i_in"
+   }
+  ],
+  "transient": {
+   "max_step": "2e-07",
+   "reltol": "1m",
+   "step": "2e-07",
+   "stop": "0.014",
+   "trtol": "0.03"
+  },
+  "version": 1
+ },
+ "unsized": {
+  "components": {
+   "K1": {
+    "field": "frequency",
+    "origin": "对话框默认值",
+    "value": "50k"
+   }
+  }
+ },
+ "wires": [
+  [
+   [
+    0,
+    4
+   ],
+   [
+    1.2,
+    4
+   ]
+  ],
+  [
+   [
+    0.8,
+    4
+   ],
+   [
+    0.8,
+    5.4
+   ],
+   [
+    1.2,
+    5.4
+   ]
+  ],
+  [
+   [
+    2.6,
+    5.4
+   ],
+   [
+    3.0,
+    5.4
+   ],
+   [
+    3.0,
+    4
+   ]
+  ],
+  [
+   [
+    2.6,
+    4
+   ],
+   [
+    4.6,
+    4
+   ]
+  ],
+  [
+   [
+    6.0,
+    4
+   ],
+   [
+    7.0,
+    4
+   ]
+  ],
+  [
+   [
+    8.2,
+    4
+   ],
+   [
+    10.4,
+    4
+   ]
+  ],
+  [
+   [
+    0,
+    0
+   ],
+   [
+    10.4,
+    0
+   ]
+  ]
+ ]
+}

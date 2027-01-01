@@ -1,0 +1,356 @@
+{
+  "annotations": [],
+  "elements": [],
+  "figure": {
+    "compositions": [
+      {
+        "align": "content",
+        "caption_position": "below",
+        "font_pt": 8.5,
+        "gap_mm": 2,
+        "id": "paper-layers",
+        "preset": "paper",
+        "subfigures": [
+          {
+            "caption": "Power circuit",
+            "connection_signature": "415ad21efcb135423bd520b47253301488d58350d3955be7ddc0c228927a731c",
+            "expand_front": true,
+            "kind": "module_layers",
+            "layout_version": 2
+          }
+        ],
+        "surface": "frosted-cream"
+      }
+    ]
+  },
+  "hops": [],
+  "modules": {
+    "definitions": {
+      "Boost": {
+        "defaults": {
+          "Co": {
+            "initial": "0",
+            "value": "220u"
+          },
+          "D1": {
+            "is": "1n",
+            "model": "generic_diode",
+            "n": "1",
+            "rs": "0.01"
+          },
+          "L1": {
+            "initial": "0",
+            "value": "500u"
+          },
+          "S1": {
+            "delay": "0",
+            "duty": "0.5",
+            "fall": "10n",
+            "frequency": "50k",
+            "model": "ideal_switch",
+            "rise": "10n",
+            "roff": "1G",
+            "ron": "0.01"
+          }
+        },
+        "editable": [
+          {
+            "element": "L1",
+            "field": "value"
+          }
+        ],
+        "layout": {
+          "annotations": [],
+          "elements": [
+            {
+              "id": "L1",
+              "kind": "L",
+              "label": "$L_1$",
+              "pins": {
+                "a": [
+                  0.0,
+                  3.0
+                ],
+                "b": [
+                  1.3,
+                  3.0
+                ]
+              }
+            },
+            {
+              "id": "D1",
+              "kind": "D",
+              "label": "$D_1$",
+              "pins": {
+                "a": [
+                  2.0,
+                  3.0
+                ],
+                "b": [
+                  3.0,
+                  3.0
+                ]
+              }
+            },
+            {
+              "id": "S1",
+              "kind": "nmos",
+              "label": "$S_1$",
+              "pins": {
+                "d": [
+                  1.7,
+                  2.1
+                ],
+                "s": [
+                  1.7,
+                  0.9
+                ]
+              }
+            },
+            {
+              "id": "Co",
+              "kind": "C",
+              "label": "$C_o$",
+              "label_pos": "left",
+              "pins": {
+                "a": [
+                  3.6,
+                  3.0
+                ],
+                "b": [
+                  3.6,
+                  0.0
+                ]
+              }
+            },
+            {
+              "id": "Port_P",
+              "kind": "port",
+              "pins": {
+                "p": [
+                  0.0,
+                  3.0
+                ]
+              }
+            },
+            {
+              "id": "Port_N",
+              "kind": "port",
+              "pins": {
+                "p": [
+                  1.7,
+                  0.0
+                ]
+              }
+            },
+            {
+              "id": "Port_OP",
+              "kind": "port",
+              "pins": {
+                "p": [
+                  3.6,
+                  3.0
+                ]
+              }
+            },
+            {
+              "id": "Port_ON",
+              "kind": "port",
+              "pins": {
+                "p": [
+                  3.6,
+                  0.0
+                ]
+              }
+            }
+          ],
+          "hops": [],
+          "name": "Boost",
+          "netlist": {
+            "Co.a": "OUT",
+            "Co.b": "GND",
+            "D1.a": "SW",
+            "D1.b": "OUT",
+            "L1.a": "IN",
+            "L1.b": "SW",
+            "Port_N.p": "GND",
+            "Port_ON.p": "GND",
+            "Port_OP.p": "OUT",
+            "Port_P.p": "IN",
+            "S1.d": "SW",
+            "S1.s": "GND"
+          },
+          "wires": [
+            [
+              [
+                1.3,
+                3.0
+              ],
+              [
+                1.7,
+                3.0
+              ]
+            ],
+            [
+              [
+                1.7,
+                3.0
+              ],
+              [
+                2.0,
+                3.0
+              ]
+            ],
+            [
+              [
+                3.0,
+                3.0
+              ],
+              [
+                3.6,
+                3.0
+              ]
+            ],
+            [
+              [
+                1.7,
+                3.0
+              ],
+              [
+                1.7,
+                2.1
+              ]
+            ],
+            [
+              [
+                1.7,
+                0.9
+              ],
+              [
+                1.7,
+                0.0
+              ]
+            ],
+            [
+              [
+                1.7,
+                0.0
+              ],
+              [
+                3.6,
+                0.0
+              ]
+            ]
+          ]
+        },
+        "port_layout": {
+          "N": {
+            "order": 1,
+            "side": "left"
+          },
+          "ON": {
+            "order": 3,
+            "side": "right"
+          },
+          "OP": {
+            "order": 2,
+            "side": "right"
+          },
+          "P": {
+            "order": 0,
+            "side": "left"
+          }
+        },
+        "ports": {
+          "N": "Port_N.p",
+          "ON": "Port_ON.p",
+          "OP": "Port_OP.p",
+          "P": "Port_P.p"
+        },
+        "title": "Boost"
+      }
+    },
+    "instances": [
+      {
+        "at": [
+          0.6,
+          0.0
+        ],
+        "definition": "Boost",
+        "display": "expanded",
+        "id": "M",
+        "unconnected": []
+      },
+      {
+        "at": [
+          0.6,
+          -5
+        ],
+        "definition": "Boost",
+        "display": "expanded",
+        "id": "M1",
+        "unconnected": []
+      }
+    ],
+    "links": [
+      [
+        "Vin.b",
+        "M.P"
+      ],
+      [
+        "Vin.a",
+        "M.N"
+      ],
+      [
+        "RL.a",
+        "M.OP"
+      ],
+      [
+        "RL.b",
+        "M.ON"
+      ],
+      [
+        "M1.P",
+        "M.P"
+      ],
+      [
+        "M1.N",
+        "M.N"
+      ],
+      [
+        "M1.ON",
+        "M.ON"
+      ],
+      [
+        "M1.OP",
+        "Rx.b"
+      ],
+      [
+        "M1.ON",
+        "Rx.a"
+      ]
+    ],
+    "parts": [
+      {
+        "id": "Vin",
+        "kind": "V",
+        "label": "$V_\\mathrm{in}$"
+      },
+      {
+        "id": "Rx",
+        "kind": "R",
+        "label": "$R_x$"
+      },
+      {
+        "id": "RL",
+        "kind": "R",
+        "label": "$R_L$"
+      }
+    ],
+    "version": 1
+  },
+  "name": "Dual boost with separate resistive outputs",
+  "netlist": {},
+  "profile": "ieee-double",
+  "wires": []
+}

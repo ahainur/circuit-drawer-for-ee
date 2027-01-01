@@ -69,6 +69,10 @@
     background: var(--panel); border-top: 1px solid var(--line); }
   #dlgBody { min-width: min(760px, 85vw); } #dlgBody details pre { font-size: 12px; max-height: 14em; overflow: auto; }
   dialog img { max-width: 88vw; max-height: 75vh; display: block; margin-top: 8px; }
+  .export-targets { border-collapse: collapse; width: 100%; margin: 6px 0; }
+  .export-targets th, .export-targets td { border: 1px solid #c5c5c5; text-align: left; vertical-align: top; padding: 4px 6px; }
+  .export-approx label { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+  .export-approx input[type=text] { width: 120px; }
   .export-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
   .export-row input[type=text] { flex: 1; min-width: 180px; padding: 6px 8px; }
   #folderBrowser { padding: 10px; border: 1px solid var(--line); border-radius: 6px; }
@@ -109,12 +113,13 @@
       <button data-menu="view" id="menu-view" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-view-panel">视图</button>
       <button data-menu="insert" id="menu-insert" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-insert-panel">插入</button>
       <button data-menu="simulation" id="menu-simulation" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-simulation-panel">仿真</button>
+      <button data-menu="analysis" id="menu-analysis" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-analysis-panel">分析</button>
       <button data-menu="modes" id="menu-modes" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-modes-panel">模态与波形</button>
       <button data-menu="ai" id="menu-ai" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-ai-panel">AI</button>
       <button data-menu="experimental" id="menu-experimental" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-experimental-panel">实验功能</button>
       <button data-menu="help" id="menu-help" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-help-panel">帮助</button>
     </nav>
-    <span class="app-label">Circuit Drawer</span>
+    <span class="app-label" data-version="">Circuit Drawer</span>
   </div>
   <div class="quick-tools" role="toolbar" aria-label="常用工具栏">
     <div class="tool-group" role="group" aria-label="文件">
@@ -210,6 +215,7 @@
     <button id="menuZoomIn" role="menuitem" tabindex="-1">放大</button>
     <button id="menuZoomOut" role="menuitem" tabindex="-1">缩小</button>
     <button id="scaleCircuit" role="menuitem" tabindex="-1">整体等比缩放…</button>
+    <button id="tidySpacing" role="menuitem" tabindex="-1" title="按印刷尺寸重新分配列距和行距：挤的地方加宽，空的导线段收窄，元件顺序和连接不变">按印刷尺寸整理间距…</button>
     <button id="symbolStylePreset" role="menuitem" tabindex="-1">符号风格预设…</button>
     <button id="menuModuleDisplay" role="menuitem" tabindex="-1" data-submenu="module-display-panel" aria-haspopup="menu" aria-expanded="false" aria-controls="module-display-panel" disabled>模块显示 <span>›</span></button>
     <div id="module-display-panel" class="menu-subpanel" role="menu" aria-labelledby="menuModuleDisplay" hidden>
@@ -259,6 +265,7 @@
       <button id="insert-vac" role="menuitem" tabindex="-1" data-component="vac" data-availability="drawWire">交流电源</button>
       <button id="insert-vac3" role="menuitem" tabindex="-1" data-component="vac3" data-availability="drawWire">三相电源</button>
       <button id="insert-battery" role="menuitem" tabindex="-1" data-component="battery" data-availability="drawWire">电池</button>
+      <button id="insert-pv" role="menuitem" tabindex="-1" data-component="pv" data-availability="drawWire">光伏电池</button>
       <button id="insert-I" role="menuitem" tabindex="-1" data-component="I" data-availability="drawWire">电流源</button>
       <div class="menu-caption" role="presentation">磁性元件与电机</div>
       <button id="insert-transformer" role="menuitem" tabindex="-1" data-component="transformer" data-availability="drawWire">变压器</button>
@@ -278,6 +285,10 @@
       <button role="menuitem" tabindex="-1" id="drawSignal">画信号箭头</button>
       <button role="menuitem" tabindex="-1" id="drawGlyph">画功能标志</button>
       <button id="addWaveSymbol" role="menuitem" tabindex="-1">阶跃 / 脉冲标记</button>
+      <div class="menu-caption" role="presentation">测量符号（加在选中的导线上）</div>
+      <button id="addMeterCurrent" role="menuitem" tabindex="-1" title="线上画一个带点的圆圈，可加引出箭头；只画图，不改电路">电流传感器</button>
+      <button id="addMeterVoltage" role="menuitem" tabindex="-1" title="线旁画短横加箭头，表示在这一点测电压；只画图，不改电路">电压测量</button>
+      <button id="addMeterPcc" role="menuitem" tabindex="-1" title="横穿导线的粗竖条，标出公共连接点；只画图，不改电路">PCC 竖条</button>
     </div>
   </div>
   <div id="menu-simulation-panel" class="menu-panel" role="menu" aria-labelledby="menu-simulation" hidden>
@@ -297,6 +308,11 @@
     <button role="menuitem" tabindex="-1" id="dqStability">dq 互联稳定性…</button>
     <hr role="separator">
     <button role="menuitem" tabindex="-1" id="parameterSearch">参数范围搜索…</button>
+  </div>
+  <div id="menu-analysis-panel" class="menu-panel" role="menu" aria-labelledby="menu-analysis" hidden>
+    <button role="menuitem" tabindex="-1" id="stressTable">器件应力与选型表…</button>
+    <button role="menuitem" tabindex="-1" id="magneticsDesign">磁件设计…</button>
+    <button role="menuitem" tabindex="-1" id="testSteps">样机测试步骤…</button>
   </div>
   <div id="menu-modes-panel" class="menu-panel" role="menu" aria-labelledby="menu-modes" hidden>
     <button data-command="autoModes" role="menuitem" tabindex="-1" >从仿真识别模态…</button>
@@ -372,9 +388,9 @@
     <div class="help-row"><h3>模态图</h3><details class="help-tip"><summary aria-label="模态说明" title="模态说明">?</summary><div class="help-body"><ol>
       <li>一个模态由导通器件和电流回路组成，图上高亮导通路径，箭头表示电流方向。</li>
       <li>工具只检查回路连接和器件导通方向，不检查偏置和工况是否允许这个模态。</li>
-      <li>在图上改模态：点开关依次切换 关断 → 沟道导通 → 体二极管续流 → 关断；点二极管切换导通 / 关断。工具会给新导通的器件补上最短的闭合回路（沿它能导通的方向），点回路箭头让整个回路反向。拖动改图时暂停。</li>
+      <li>在图上改模态：点开关按 关断 → 导通 → 体二极管续流 循环切换，点二极管切换通断。</li>
+      <li>新导通的器件自动补上最短回路，点回路箭头可让整个回路反向。</li>
       <li>模态名后标“仿真”的来自“从仿真识别模态”，标“手写”的是手写或在图上改的。</li>
-      <li>编辑当前模态（JSON）：on 写导通器件，体二极管导通写 S2:diode；loops 写电流回路，每个回路按电流方向依次写支路，变压器绕组写 T:p / T:s（中心抽头 T:s1、T:s2，附加绕组 T:w3～T:w6），并联写 Co|RL。不写 loops 时按 on 自动找回路，但没有箭头。</li>
     </ol></div></details></div>
     <div class="mode-row">
       <button id="modePrevBtn" title="上一个模态（[ 键）">◀</button>
@@ -390,8 +406,16 @@
     <div class="mode-row"><button id="modePreview">模态真实预览</button>
       <button id="modeExport">导出全部模态</button></div>
     <label class="hint"><input type="checkbox" id="modeMono"> 黑白打印样式（黑色粗线 + 灰色虚线）</label>
+    <details id="modeColors" hidden><summary>回路配色</summary>
+      <fieldset id="modeColorFields"></fieldset>
+    </details>
     <details style="margin-top:6px"><summary class="hint">编辑当前模态</summary>
-      <div class="hint">JSON：on 是导通器件，loops 是电流回路，写法见上方“?”。</div>
+      <div class="help-row"><span class="hint">JSON：on 是导通器件，loops 是电流回路。</span><details class="help-tip"><summary aria-label="模态 JSON 写法" title="模态 JSON 写法">?</summary><div class="help-body"><ol>
+        <li>on 写导通器件，体二极管导通写 S2:diode。</li>
+        <li>loops 中每个回路按电流方向依次写支路，并联支路写 Co|RL。</li>
+        <li>变压器绕组写 T:p / T:s，中心抽头 T:s1、T:s2，附加绕组 T:w3～T:w6。</li>
+        <li>不写 loops 时按 on 自动找回路，但没有箭头。</li>
+      </ol></div></details></div>
       <textarea id="modeEdit" rows="9" style="width:100%;font:12px/1.4 ui-monospace,Consolas,monospace;margin-top:4px"></textarea>
       <div style="display:flex;gap:4px;flex-wrap:wrap">
         <button id="modeApply">应用</button><button id="modeAdd">新增空模态</button><button id="modeDel">删除当前模态</button></div>
@@ -685,7 +709,7 @@ function fitDrawingView() {
           w: Math.max(...xs) - Math.min(...xs) + 2 * pad, h: Math.max(...ys) - Math.min(...ys) + 2 * pad};
 }
 function applyView() {
-  const [sx, sy] = report?.scale_cm_per_unit || [1, 1];
+  const [sx, sy] = drag?.viewScale || report?.scale_cm_per_unit || [1, 1];
   const w = svg.clientWidth, h = svg.clientHeight;
   if (!view || !w || !h) return;
   const pixelsPerCm = Math.min(w / (view.w * sx), h / (view.h * sy));
@@ -907,6 +931,13 @@ function drawElement(e, geo, root, glyphOnly = false) {
         let d = `M ${c[0] - w} ${-c[1]}`;
         for (let i = 1; i <= 16; i++) { const t = i / 16; d += ` L ${c[0] - w + 2 * w * t} ${-(c[1] + h * Math.sin(2 * Math.PI * t))}`; }
         el("path", {d, class: "glyph", fill: "none"}, g);
+      } else if (geo.pv) {
+        // CircuitikZ pvsource: short plate towards a, long towards b (+), light arrows outside
+        [...geo.pv.inner, ...geo.pv.plates].forEach(([p, q]) => line(g, p, q));
+        geo.pv.arrows.forEach(a => {
+          line(g, ...a.shaft);
+          el("polygon", {points: a.head.map(p => `${p[0]},${-p[1]}`).join(" "), class: "glyph", fill: "currentColor"}, g);
+        });
       } else if (e.kind === "V") {
         const dir = [(P.b[0] - P.a[0]), (P.b[1] - P.a[1])], Ld = Math.hypot(...dir);
         const u = [dir[0] / Ld * rr * 0.5, dir[1] / Ld * rr * 0.5];
@@ -975,15 +1006,16 @@ function drawElement(e, geo, root, glyphOnly = false) {
       height:Math.max(...ys)-Math.min(...ys)+.08, class:"hit"}, g);
   } else if (e.kind === "transformer" && geo && geo.coils) {
     geo.coils.forEach((c, i) => {
+      const coil = el("g", {"data-winding":geo.coil_parts?.[i]}, g);
       const [a, b] = c, vertical = Math.abs(a[0] - b[0]) < 1e-6, box = geo.bodies[i];
       const hl = (vertical ? box[3] - box[1] : box[2] - box[0]) / 2;
       const d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, u = [(a[0] - b[0]) / d, (a[1] - b[1]) / d];
       const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       const top = [mid[0] + u[0] * hl, mid[1] + u[1] * hl], bot = [mid[0] - u[0] * hl, mid[1] - u[1] * hl];
-      line(g, a, top); line(g, bot, b);
+      line(coil, a, top); line(coil, bot, b);
       const hw = (vertical ? box[2] - box[0] : box[3] - box[1]) / 2;
       // coils on the primary axis (p and any extra winding there) face the core one way, the rest the other
-      if ((geo.coil_sides || [])[i] === "p" || (!geo.coil_sides && i === 0)) drawCoil(g, top, bot, true, hw); else drawCoil(g, bot, top, true, hw);
+      if ((geo.coil_sides || [])[i] === "p" || (!geo.coil_sides && i === 0)) drawCoil(coil, top, bot, true, hw); else drawCoil(coil, bot, top, true, hw);
     });
     geo.core_lines.forEach(([a, b]) => line(g, a, b));
     (geo.dots || []).forEach(d => el("circle", {cx: d[0], cy: -d[1], r: 0.045, fill: "currentColor"}, g));
@@ -1169,10 +1201,11 @@ function renderDrawing(keepWireTargets = false) {
   });
   drawGlyphs(svg);
   drawWaveSymbols(svg);
+  drawMeters(svg);
   // junction dots
-  drawingJunctions().forEach(j => {
+  drawingJunctions().forEach((j, index) => {
     const sel = selected && selected.type === "node" && same(selected.at, j);
-    el("circle", {cx: j[0], cy: -j[1], r: sel ? 0.075 : 0.05, fill: sel ? "#2457d6" : "#1d1d1f"}, svg);
+    el("circle", {cx: j[0], cy: -j[1], r: sel ? 0.075 : 0.05, fill: sel ? "#2457d6" : "#1d1d1f", "data-junction":index}, svg);
     const hit = el("circle", {cx: j[0], cy: -j[1], r: 0.09, fill: "transparent", style: "cursor:pointer"}, svg);
     hit.addEventListener("pointerdown", ev => { if (wireDraft) return; ev.stopPropagation(); select({type: "node", at: j.slice()}); });
   });
@@ -1221,14 +1254,15 @@ function moduleControls() {
   document.getElementById("moduleUpgrade").hidden = !active || linked;
   // A module definition draft is not the complete electrical project.
   const drafting = typeof definitionEdit !== "undefined" && !!definitionEdit;
+  document.getElementById("modeColorFields").disabled = drafting;
   for (const id of ["modePick","modeDup","modeApply","modeAdd","modeDel","modePreview","modeExport"])
     document.getElementById(id).disabled = drafting;
   if (active && !selected && !(typeof moduleFocusActive === "function" && moduleFocusActive())) {
     const info = report?.module_info, box = document.getElementById("props");
     // older stacked tables fold as a whole group from the View menu
-    const toggle = linked && !instanceGroups.length ? "双击展开或折叠" : "整组展开／折叠用“视图 → 模块显示”";
+    const toggle = linked && !instanceGroups.length ? "双击展开或折叠" : "展开 / 折叠在“视图 → 模块显示”";
     box.className = "hint";
-    box.textContent = info ? `共 ${info.instances.length} 个实例、${info.element_count} 个实际器件。顶层照常画图；点选实例可改参数和外观，按住拖动整体移动，${toggle}；从引脚画导线到端口即建立连接。内部元件右键“编辑模块定义”修改，所有同类实例一起更新。用“添加模块…”复用项目库。` : "请打开“模块定义”修正源表。";
+    box.textContent = info ? `共 ${info.instances.length} 个实例、${info.element_count} 个实际器件。点选实例改参数，拖动整体移动，${toggle}。内部元件请右键“编辑模块定义”。` : "请打开“模块定义”修正源表。";
   }
 }
 // Drag the small square at a collapsed box's lower-right corner to resize it;
@@ -1427,14 +1461,14 @@ document.getElementById("moduleView").onchange = async ev => {
 function moduleCapacityHTML() {
   const entries = Object.entries(report?.module_info?.capacity || {});
   if (!entries.length) return "";
-  return `<div class="module-capacity"><b>尺寸预算</b><p class="hint">展开图含标签与色块，按允许的最小比例估算横排数量；实际接线仍需校验。栏宽未限制页面高度，竖排没有固定数量上限。</p>
+  return `<div class="module-capacity"><b>尺寸预算</b><p class="hint">按最小允许比例估算一行能放几个，竖排不限数量。</p>
     <table><thead><tr><th>模块</th><th>1:1 宽 × 高（cm）</th><th>单栏横排</th><th>双栏横排</th></tr></thead><tbody>${entries.map(([name, item]) =>
       `<tr><td translate="no">${esc(name)}</td>${item.empty ? '<td colspan="3">空子系统</td>' :
         `<td>${item.width_cm.toFixed(2)} × ${item.height_cm.toFixed(2)}</td><td>${item.columns.single.horizontal}</td><td>${item.columns.double.horizontal}</td>`}</tr>`).join("")}</tbody></table>
     <p class="hint">若横排为 0，竖排也需折叠或更宽的栏位。可考虑竖排、折叠或切换双栏。</p></div>`;
 }
 document.getElementById("modules").onclick = () => {
-  showDialog("模块定义与实例", `<p>编辑原始 JSON：在 definitions 中改共用模板，instances 中改位置、端口绑定和参数差异。展开坐标不会写回源文件。</p>
+  showDialog("模块定义与实例", `<p>直接编辑 JSON：definitions 是共用模板，instances 是各实例的位置、端口和参数差异。</p>
     ${moduleCapacityHTML()}
     <textarea id="moduleSource" rows="20" style="width:100%;font-family:monospace"></textarea>
     <button id="moduleApply" class="primary">校验并应用</button><p id="moduleState" role="status"></p>`);
@@ -1489,6 +1523,81 @@ function drawWaveSymbols(root) {
       drag={deferCheck:true, move(p) {mark.at=[r4(at[0]+snap(p[0]-start[0])),r4(at[1]+snap(p[1]-start[1]))];}};
     });
   });
+}
+// Measurement marks: drawn from the checked geometry (report.meters), moved
+// with their "at" while dragging, re-placed by the next check.
+function drawMeters(root) {
+  ((report && report.meters) || []).forEach((m,i) => {
+    if (!m) return;
+    const sel = selected && selected.type === "meters" && selected.index === i;
+    const g = el("g", {class:"element" + (sel ? " sel" : ""), "data-meter":i}, root);
+    const was = reportBasis.get(report)?.meters?.[i], at = layout.meters?.[i]?.at;
+    if (was && at) g.setAttribute("transform", `translate(${at[0] - was[0]} ${was[1] - at[1]})`);
+    inkOn(g, document.getElementById("regionMono").checked || (modeIdx >= 0 && modeStyle().mono) ? "#1d1d1f" : m.color);
+    for (const [a, b, w] of m.lines) line(g, a, b).style.strokeWidth = String(.028 * w);
+    for (const [c, rx, ry, filled] of m.circles)
+      el("ellipse", {cx:c[0], cy:-c[1], rx, ry, class:"glyph", ...(filled ? {style:"fill:currentColor"} : {})}, g);
+    if (m.arrow) {
+      const [a, b] = m.arrow; line(g, a, b);
+      const ang = Math.atan2(-(b[1]-a[1]), b[0]-a[0]) * 180 / Math.PI;
+      el("polygon", {points:"-.12,-.045 0,0 -.12,.045", fill:"currentColor", transform:`translate(${b[0]} ${-b[1]}) rotate(${ang})`}, g);
+    }
+    if (m.label) labelText(g, m.label.text, m.label.box, m.label.size);
+    const b = m.box;
+    el("rect", {x:b[0], y:-b[3], width:b[2]-b[0], height:b[3]-b[1], class:"hit"}, g);
+    g.addEventListener("pointerdown", ev => {
+      if (wireDraft || modePick || layout.modules) return;
+      ev.stopPropagation(); select({type:"meters",index:i}); pushHistory();
+      const mark=list("meters")[i], start=toUnits(ev), at=mark.at.slice();
+      drag={deferCheck:true, move(p) {mark.at=[r4(at[0]+snap(p[0]-start[0])),r4(at[1]+snap(p[1]-start[1]))];}};
+    });
+  });
+}
+const METER_TEXT = {current:"$i$", voltage:"$u$", pcc:"PCC"};
+function addMeter(kind, at) {
+  if (!layout) return;
+  pushHistory(); const marks = list("meters");
+  marks.push({kind, at:at.map(r4), label:METER_TEXT[kind]});
+  selected = {type:"meters", index:marks.length - 1}; changed();
+}
+function meterOnSelectedWire(kind) {
+  const w = selected?.type === "wire" && layout.wires[selected.index];
+  const k = w && (selected.segment ?? 0);
+  if (!w || !w[k + 1]) { flash("先选中一段导线，或在导线上右键添加测量符号"); return; }
+  addMeter(kind, [snap((w[k][0] + w[k+1][0]) / 2), snap((w[k][1] + w[k+1][1]) / 2)]);
+}
+document.getElementById("addMeterCurrent").onclick = () => meterOnSelectedWire("current");
+document.getElementById("addMeterVoltage").onclick = () => meterOnSelectedWire("voltage");
+document.getElementById("addMeterPcc").onclick = () => meterOnSelectedWire("pcc");
+const meterNames = {above:"上方", below:"下方", left:"左侧", right:"右侧", up:"向上", down:"向下", none:"不画"};
+function meterProps(box) {
+  const m = list("meters")[selected.index], opt = report?.meter_options; if (!m || !opt) return;
+  const placed = report.meters?.[selected.index];
+  const choice = (values, current, set, names) => {
+    const s = document.createElement("select");
+    values.forEach(v => s.add(new Option(names[v] || v, v)));
+    s.value = current; s.onchange = () => { pushHistory(); set(s.value); changed(); }; return s;
+  };
+  row(box, "类型", choice(opt.kinds, m.kind, v => { m.kind = v;
+    if (v === "pcc") delete m.out; if (v === "voltage" && m.out === "none") delete m.out; }, opt.labels));
+  const t = document.createElement("input"); t.value = m.label || "";
+  t.onchange = () => { pushHistory(); if (t.value) m.label = t.value; else delete m.label; changed(); }; row(box, "文字", t);
+  row(box, "文字位置", choice(opt.sides, m.side || placed?.side || "above", v => m.side = v, meterNames));
+  if (m.kind !== "pcc") {
+    const across = placed?.axis === "v" ? ["left", "right"] : ["up", "down"];
+    const outs = m.kind === "voltage" ? across : ["none", ...across];
+    row(box, "信号箭头", choice(outs, m.out || placed?.out || "none", v => { if (v === "none") delete m.out; else m.out = v; }, meterNames));
+    if (m.kind === "voltage" || (m.out && m.out !== "none")) {
+      const len = numInput(m.length ?? .5, v => m.length = v);
+      len.min = opt.length_range[0]; len.max = opt.length_range[1]; len.step = .1;
+      row(box, "箭头长度 cm", len);
+    }
+  }
+  row(box, "字号", fontControl(m.size, v => { if (v === 8) delete m.size; else m.size = v; }));
+  row(box, "颜色", inkControl(m.color, v => { if (v) m.color = v; else delete m.color; }));
+  const d = document.createElement("div"); d.className = "xy";
+  d.appendChild(numInput(m.at[0], v => m.at[0] = v)); d.appendChild(numInput(m.at[1], v => m.at[1] = v)); row(box, "位置", d);
+  const hint = document.createElement("span"); hint.textContent = "只画在图上：导线仍是一根，网表和仿真不变。"; row(box, "", hint);
 }
 const waveNames = {"":"不画", "step-up":"上升阶跃", "step-down":"下降阶跃", pulse:"脉冲",
   auto:"标签对侧", left:"左侧", right:"右侧", above:"上方", below:"下方"};
@@ -1555,7 +1664,7 @@ function sketchMark(root, kind, x0, y0, x1, y1, shapes, color, basis) {
       const pts = p.points?.map(q => `${q[0]},${-q[1]}`).join(" ");
       if (p.kind === "text") texToSvg(root, p.text, p.at[0], p.at[1], .26);
       else if (p.kind === "line") el("polyline", {points: pts, class: "glyph", fill: "none", ...ink,
-        ...(p.color ? {style: `stroke:${p.color}`} : {})}, root);
+        ...(p.color ? {style: `stroke:${p.color}`} : p.thin ? {style: "stroke-width:.014"} : {})}, root);
       else if (p.kind === "poly") el("polygon", {points: pts, class: "glyph",
         style: `fill:${p.fill === "ink" ? "currentColor" : p.fill}`, ...ink}, root);
       else if (p.kind === "rect") el("rect", {x: Math.min(p.from[0], p.to[0]), y: -Math.max(p.from[1], p.to[1]),
@@ -1594,32 +1703,43 @@ function drawGlyphs(root) {
     });
   });
 }
-function drawBoxShadow(root, rect, decoration) {
+function regionShape(root, rect, decoration, outline, attrs) {
+  const [x0,y0,x1,y1] = rect;
+  if (!outline) return el('rect', {x:x0, y:-y1, width:x1-x0, height:y1-y0,
+    rx:decoration?.rx || 0, ry:decoration?.ry || 0, ...attrs}, root);
+  const points = outline.map(([u,v])=>[x0+u*(x1-x0), -y0-v*(y1-y0)]);
+  const toward = (a,b) => a.map((v,j)=>v+Math.sign(b[j]-v)*
+    Math.min(Math.abs(b[j]-v)/2, (j ? decoration?.ry : decoration?.rx) || 0));
+  const d = points.map((p,i) => {
+    const a=toward(p,points[(i+points.length-1)%points.length]), b=toward(p,points[(i+1)%points.length]);
+    return (i?'L':'M')+a.join(' ')+' Q'+p.join(' ')+' '+b.join(' ');
+  }).join(' ')+' Z';
+  return el('path', {d,...attrs}, root);
+}
+function drawBoxShadow(root, rect, decoration, outline) {
   for (const layer of decoration?.shadows || []) {
-    el('rect', {x:rect[0]+layer.dx, y:-rect[3]-layer.dy, width:rect[2]-rect[0],
-      height:rect[3]-rect[1], rx:decoration.rx, ry:decoration.ry,
-      fill:`rgb(${Array(3).fill(Math.round(layer.gray*255)).join(',')})`,
-      'pointer-events':'none'}, root);
+    regionShape(root,rect.map((v,i)=>v+(i%2?layer.dy:layer.dx)),decoration,outline,
+      {fill:'rgb('+Array(3).fill(Math.round(layer.gray*255)).join(',')+')','pointer-events':'none'});
   }
 }
 function drawRegions(root) {
   const info = (report && report.regions) || [];
   const mono = document.getElementById('regionMono').checked || (modeIdx >= 0 && modeStyle().mono);
+  const nodes = [];
   list("regions").forEach((r, i) => {
     if (!regionRects(r).length) return;
-    const g = el("g", {"data-region": i}, root), inf = info[i], sel = selected && selected.type === "regions" && selected.index === i;
+    const g = nodes[i] = el("g", {"data-region": i}, root), inf = info[i], sel = selected && selected.type === "regions" && selected.index === i;
     const rects = regionRects(r), dash = {dashed: ".08 .05", dotted: ".02 .04"}[r.border || (r.fill === "none" ? "dashed" : "none")];
     for (let k = rects.length - 1; k >= 0; k--) {
       const [x0, y0, x1, y1] = rects[k];
-      drawBoxShadow(g, rects[k], inf?.decoration);
+      drawBoxShadow(k ? g : shadowLayer(el, root, nodes, inf?.shadow_under, g), rects[k], inf?.decoration, inf?.outline);
       const fill = inf ? (mono ? inf.mono_fills : inf.fills)[k] : (k || r.fill !== "none" ? "#ececec" : null);
-      const border = k ? true : (r.border || (r.fill === "none" ? "dashed" : "none")) !== "none";
-      const rc = el("rect", {x: x0, y: -y1, width: x1 - x0, height: y1 - y0,
-        rx:inf?.decoration?.rx || 0, ry:inf?.decoration?.ry || 0, fill: fill || "transparent",
+      const border = (k && !r.shadow) || (r.border || (r.fill === "none" ? "dashed" : "none")) !== "none";
+      const rc = regionShape(g,rects[k],inf?.decoration,inf?.outline,{fill: fill || "transparent",
         stroke: sel ? "var(--accent)" : (border ? (inf ? (mono ? inf.mono_edges : inf.edges)[k] : "#888") : "none"),
         "stroke-width": sel ? .035 : (inf?.decoration?.stroke ?? .018), "stroke-dasharray": !k && dash ? dash : "none",
-        style: "cursor:pointer"}, g);
-      drawPaperInset(el, g, x0, -y1, x1-x0, y1-y0, inf?.decoration);
+        style: "cursor:pointer"});
+      drawPaperInset(el, g, x0, -y1, x1-x0, y1-y0, inf?.decoration, inf?.outline);
       rc.addEventListener("pointerdown", ev => grabRegion(ev, "regions", i));
     }
     if (inf && inf.label && r.label) {
@@ -2045,7 +2165,7 @@ function blockProps(box) {
     d.appendChild(numInput(b[k][0], v => b[k][0] = v)); d.appendChild(numInput(b[k][1], v => b[k][1] = v)); row(box, n, d);
   });
   const h = document.createElement("div"); h.className = "hint"; h.style.gridColumn = "1 / -1";
-  h.textContent = "再按一次已选中的方框可拖动整体，拖四角改大小。方框之间的信号线用“画箭头”，样式选细箭头；可设虚线和隔离符号。";
+  h.textContent = "再点一次可拖动整体，拖四角改大小。方框间的信号线用“画箭头”。";
   box.appendChild(h);
 }
 function regionProps(box) {
@@ -2088,7 +2208,7 @@ function regionProps(box) {
     }));
     const detail = document.createElement("input"); detail.type = "checkbox"; detail.id = "calloutDetail";
     detail.checked = r.detail !== false;
-    detail.title = "勾选：箭头指进的区域若是放大图（同一电路的另一画法），校验它没有接到主电路上。取消：箭头只是指向，区域里就是真实电路";
+    detail.title = "勾选后，箭头指向的区域视为放大图，校验它不接主电路。";
     detail.onchange = () => { pushHistory(); if (detail.checked) delete r.detail; else r.detail = false; changed(); };
     row(box, "指向放大图", detail);
     if (r.style === "line" || r.style === "wave") {
@@ -2113,7 +2233,7 @@ function regionProps(box) {
         b.onchange = () => { pushHistory(); if (b.checked) r[key] = true; else delete r[key]; changed(); }; row(box, title, b);
       }
       const note = document.createElement('span'); note.className = 'hint';
-      note.textContent = '默认画在底层。放到上面后可能遮住元件；确实需要覆盖时，再明确勾选允许覆盖。透明填充转 EPS 或某些印刷流程可能被拍平。'; row(box, '', note);
+      note.textContent = '默认画在底层。放到上层可能遮住元件，需另外勾选允许覆盖。'; row(box, '', note);
     }
     if (r.style === "line" && !(r.via || []).length) {
       const limit = opts.max_bend || 120;
@@ -2177,7 +2297,7 @@ function regionProps(box) {
     const st = r.stack || {}, d = document.createElement("div"); d.className = "xy";
     const n = document.createElement("input"); n.type = "number"; n.min = 0; n.max = opts.stack_max || 6; n.step = 1;
     n.value = st.count || 0; n.setAttribute("aria-label", "背后底板数");
-    n.title = "背后额外画几张底板：0 = 不叠，2 = 多画两张。仅作示意，不复制电路，也不控制图层位置。";
+    n.title = "背后多画几张底板，0 表示不叠。仅作示意，不复制电路。";
     n.onchange = () => { pushHistory(); const k = Math.round(+n.value);
       if (k > 0) r.stack = {...(r.stack || {dx: 0.25, dy: 0.25}), count: k}; else delete r.stack; changed(); };
     d.appendChild(n); row(box, "背后底板数", d);
@@ -2223,7 +2343,7 @@ function regionProps(box) {
     d.appendChild(numInput(r[k][0], v => r[k][0] = v)); d.appendChild(numInput(r[k][1], v => r[k][1] = v)); row(box, n, d);
   });
   const h = document.createElement("div"); h.className = "hint"; h.style.gridColumn = "1 / -1";
-  h.textContent = r.fit ? "色块随成员自动贴合。点击“色块贴合成员”后固定边界，便可手动拖动和调整。" : kind === "regions" ? "再按一次已选中的区域可拖动整体，拖四角改大小。边框不能切过元件，校验会标出来。" : "拖动端点或折点时显示对齐提示。Shift 约束横平竖直，Alt 暂停辅助吸附。";
+  h.textContent = r.fit ? "色块随成员自动贴合。点击“色块贴合成员”后固定边界，便可手动拖动和调整。" : kind === "regions" ? "再点一次可拖动整体，拖四角改大小。边框不能切过元件。" : "拖动端点或折点时显示对齐提示。Shift 约束横平竖直，Alt 暂停辅助吸附。";
   box.appendChild(h);
 }
 
@@ -2272,7 +2392,7 @@ function stackUsageProps(box, r) {
     row(box, "实例组画法", style);
   }
   const hint = document.createElement("span"); hint.className = "hint";
-  hint.textContent = "此设置保存在电路文件中。叠面板和实例名称都不会自动创建器件；缺少真实电路时仍可出图，但不能导出完整仿真。";
+  hint.textContent = "只影响画法，不会新增器件。缺少真实电路时不能导出完整仿真。";
   row(box, "", hint);
 }
 
@@ -2284,13 +2404,14 @@ function drawModeOverlay() {
   if (modeIdx < 0 || !modeLit) return;
   // The live drag preview has its own geometry; old solved paths must not cover it.
   if (modeLitSource !== profile + editorTableSnapshot(projectionSource || layout)) return;
-  const on = modeStyle().mono ? "#000" : MODE_ON;
+  const inks = modeLit.inks, mono = modeStyle().mono;
+  const on = color => mono ? "#000" : color || MODE_ON;
   svg.querySelectorAll("g[data-region]").forEach(g => {
     const active = modeLit.regions?.[layout.regions?.[+g.dataset.region]?.id];
     if (active === undefined) return;
     g.querySelectorAll('rect').forEach(r => {
       if (r.getAttribute('stroke') !== 'none') {
-        r.style.stroke = active ? on : MODE_OFF;
+        r.style.stroke = active ? on(inks.regions[layout.regions[+g.dataset.region].id]) : MODE_OFF;
         r.style.strokeWidth = active ? '.045' : '.018';
       }
     });
@@ -2298,7 +2419,7 @@ function drawModeOverlay() {
   svg.querySelectorAll("g[data-glyph]").forEach(g => {
     const active = modeLit.glyphs?.[g.dataset.glyph];
     if (active === undefined) return;
-    g.style.color = active ? on : MODE_OFF;
+    g.style.color = active ? on(inks.glyphs[g.dataset.glyph]) : MODE_OFF;
     g.querySelectorAll('text').forEach(t => { t.style.fill = g.style.color; });
   });
   svg.querySelectorAll(".wire:not(.sel)").forEach(w => { w.style.stroke = MODE_OFF; });
@@ -2311,17 +2432,22 @@ function drawModeOverlay() {
     const chanOnly = modeLit.channel.includes(id) && !modeLit.diode.includes(id);
     // part colours (opts.color) give way to the mode's; labels stay black as in the export
     g.classList.remove("inked");
-    g.style.color = modeLit.parts[id] && !diodeOnly ? on : MODE_OFF;
+    const parts = inks.parts[id], color = on(parts?.[""] || parts?.core);
+    g.style.color = parts && !diodeOnly ? color : MODE_OFF;
+    g.querySelectorAll("[data-winding]").forEach(coil => {
+      const ink = parts?.[coil.dataset.winding];
+      coil.style.color = ink ? on(ink) : MODE_OFF;
+    });
     g.querySelectorAll(".el-body").forEach(b => { b.style.stroke = g.style.color; });
     g.querySelectorAll(".bd").forEach(b => {
-      b.style.color = diodeOnly ? on : chanOnly ? MODE_OFF : "";
+      b.style.color = diodeOnly ? color : chanOnly ? MODE_OFF : "";
     });
-    g.querySelectorAll(".ld").forEach(b => { b.style.color = diodeOnly ? on : ""; });
+    g.querySelectorAll(".ld").forEach(b => { b.style.color = diodeOnly ? color : ""; });
     if (modePick) g.style.cursor = "pointer"; });
   const g = el("g", {style: "pointer-events:none"}, svg);
   // lit wire pieces keep their hop gaps and get their own arcs, so a lit line
   // crossing another never looks like a junction
-  modeLit.segments.forEach(([a, b]) => {
+  modeLit.segments.forEach(([a, b], i) => {
     let d = wirePath([a, b]);
     const rk = rank(a, b);
     if (rk) (layout.hops || []).filter(h => inside(h, a, b) && hopCarrier(h) === rk).forEach(h => {
@@ -2330,10 +2456,16 @@ function drawModeOverlay() {
       const s0 = [h[0] - u[0] * HOP_R, h[1] - u[1] * HOP_R], s1 = [h[0] + u[0] * HOP_R, h[1] + u[1] * HOP_R];
       d += ` M ${s0[0]} ${-s0[1]} A ${HOP_R} ${HOP_R} 0 0 1 ${s1[0]} ${-s1[1]}`;
     });
-    el("path", {d, stroke: on, "stroke-width": .06, "stroke-linecap": "round", fill: "none"}, g);
+    el("path", {d, stroke: on(inks.segments[i]), "stroke-width": .06, "stroke-linecap": "round", fill: "none"}, g);
   });
-  modeLit.arrows.forEach(([x, y, ang, loop]) => {
-    const t = el("polygon", {points: "-.1,-.07 .1,0 -.1,.07", fill: on,
+  svg.querySelectorAll("[data-junction]").forEach(dot => {
+    const ink = inks.dots[+dot.dataset.junction];
+    if (!(selected?.type === "node" && same(selected.at, [+dot.getAttribute("cx"), -dot.getAttribute("cy")])))
+      dot.setAttribute("fill", ink ? on(ink) : MODE_OFF);
+    g.appendChild(dot);
+  });
+  modeLit.arrows.forEach(([x, y, ang, loop], i) => {
+    const t = el("polygon", {points: "-.1,-.07 .1,0 -.1,.07", fill: on(inks.arrows[i]),
       transform: `translate(${x} ${-y}) rotate(${-ang})`}, svg);
     if (modePick && loop !== null && loop !== undefined) {
       t.style.cursor = "pointer"; t.setAttribute("stroke", "transparent"); t.setAttribute("stroke-width", ".12");
@@ -2361,7 +2493,7 @@ const ZH_MODE = [
   [/(\S+) is on but in no loop; drawn lit anyway/, m => `${m[1]} 标为导通，但不在任何回路里；仍画成高亮`],
   [/loop (\d+) runs (\S+) against the direction (its diode|an IGBT channel) can conduct/,
    m => `回路 ${m[1]} 让 ${m[2]} 反向导通，${m[3] === "its diode" ? "二极管" : "IGBT 沟道"}不能这样导通；检查回路方向（点箭头可反向）`],
-  [/no loops given; .*/, () => "没写回路：高亮的是开关状态允许的所有闭合路径（只看拓扑），哪些真的有电流需要你自己确认；也没有箭头"],
+  [/no loops given; .*/, () => "未指定回路：高亮全部可能的闭合路径，没有箭头。实际电流路径请自行确认。"],
   [/no wire joins (.+?) to (.+)$/, m => `${m[1]} 和 ${m[2]} 之间没有导线相连`],
   [/(\S+) is not a switch or diode; .*/, m => `${m[1]} 不是开关或二极管；无源元件随所在回路自动高亮`],
   [/give 'loops', or at least 'on'.*/, () => "至少要写导通器件 on，或者写回路 loops"],
@@ -2404,10 +2536,39 @@ function refreshModeList(force) {
     ed.value = modeIdx >= 0 ? JSON.stringify(modes[modeIdx], null, 1) : "";
 }
 let modeLoadVersion = 0;
+function showLoopColors(mode, inks) {
+  const box = document.getElementById("modeColors"), fields = document.getElementById("modeColorFields");
+  fields.replaceChildren();
+  box.hidden = !mode?.loops?.length;
+  if (box.hidden) return;
+  const loops = typeof mode.loops[0] === "string" ? [mode.loops] : mode.loops;
+  loops.forEach((loop, i) => {
+    const label = document.createElement("label"), input = document.createElement("input");
+    input.type = "color"; input.value = inks.loops[i] || MODE_ON;
+    label.append(input, " " + (i+1) + " · " + loop.join(" → "));
+    fields.appendChild(label);
+    input.onchange = () => {
+      if (layout.modes[modeIdx] !== mode) return;
+      pushHistory();
+      mode.loop_colors = (mode.loop_colors || loops.map(() => null)).slice();
+      mode.loop_colors[i] = input.value; changed(false);
+    };
+  });
+  if (mode.loop_colors) {
+    const reset = document.createElement("button");
+    reset.textContent = cdI18n.translate("恢复默认回路颜色");
+    reset.onclick = () => {
+      if (layout.modes[modeIdx] !== mode) return;
+      pushHistory(); delete mode.loop_colors; changed(false);
+    };
+    fields.appendChild(reset);
+  }
+}
 async function loadMode() {
   const version = ++modeLoadVersion;
   const info = document.getElementById("modeInfo");
   refreshModeList();
+  showLoopColors(null);
   if (modeIdx < 0) { modeLit = null; info.textContent = ""; render(); return; }
   // the server lights a mode only on a drawing that passes the check
   if (report && !report.ok) {
@@ -2418,10 +2579,11 @@ async function loadMode() {
     const lit = await api("/api/mode", {layout:JSON.parse(before), profile:requestedProfile, index, style: modeStyle()});
     if (version !== modeLoadVersion || index !== modeIdx || requestedProfile !== profile || before !== JSON.stringify(tableForSave())) return;
     modeLit = lit;
+    showLoopColors(layout.modes[index], lit.inks);
     modeLitSource = profile + editorTableSnapshot(layout);
     info.className = "hint";
     const cond = (layout.modes[modeIdx] || {}).condition;
-    const plain = t => t.replace(/\$/g, "").replace(/[{}]/g, "");
+    const plain = t => t.replace(/\$/g, "").replace(/[{}]/g, "").replace(/\\%/g, "%");
     info.innerHTML = (cond ? `<b>工况：${esc(plain(cond))}</b><br>` : "") + esc(plain(modeLit.caption)) +
       modeLit.notes.map(n => `<br><span class="mode-warning">${esc(zhMode(n))}</span>`).join("");
     // where the mode came from; the "?" explains what was and was not checked
@@ -2510,7 +2672,8 @@ const CODE_ZH = {
   "block-overlap": "方框互相重叠", "text-on-block": "文字压在方框上", "isolation-on-label": "隔离符号和在线标签重叠",
   "on-wire-allowed": "已允许：符号压在导线上", "detail-off": "已允许：箭头只是指向，不是放大图",
   "callout-overlap-allowed": "已允许：这支块箭头覆盖元件／文字",
-  "subscript-braces": "下标缺少花括号"};
+  "subscript-braces": "下标缺少花括号",
+  "bad-meter": "测量符号设置有误", "meter-off-wire": "测量符号没有放在直导线上", "meter-arrow-crosses": "测量箭头穿过导线"};
 // the validator's English details, in Chinese for the panel
 const ZH = [
   [/^(.+?): winding spacing on paper is ([\d.]+) cm \(recommended up to ([\d.]+) cm\)$/, m => `${m[1]} 的绕组在纸上相隔 ${m[2]} cm，建议不超过 ${m[3]} cm。喜欢当前排版可以保留。`],
@@ -2519,6 +2682,12 @@ const ZH = [
   [/^(callouts\[\d+\].*?) points at the zoomed detail in (.+?), but (.+?) wire it to the circuit outside;.*$/,
    m => `${m[1]} 指向 ${m[2]}，所以它被当成放大图；但 ${m[3]} 把它接到了外面的主电路上。放大图是同一电路的另一画法，只能用端口，不能接线`],
   [/^(wave_symbols\[\d+\]) sits on a wire on purpose.*$/, m => `${m[1]} 故意压在导线上：出图时盖住下面那段线，连接不变`],
+  [/^(meters\[\d+\]) \((\w+)\) at \((.+?)\) is not on a wire$/, m => `${m[1]} 不在导线上：把它拖到一段直导线上`],
+  [/^(meters\[\d+\]) \((\w+)\) at \((.+?)\) sits where wires branch or cross;.*$/, m => `${m[1]} 落在导线分支或交叉处：沿导线挪开一点`],
+  [/^(meters\[\d+\]) \((\w+)\) at \((.+?)\) sits on a wire corner or end;.*$/, m => `${m[1]} 落在导线拐角或端点上：挪到直线段中间`],
+  [/^(meters\[\d+\]): out (\w+) runs along the wire;.*$/, m => `${m[1]} 的信号箭头顺着导线方向：改成和导线垂直的方向`],
+  [/^the arrow of (meters\[\d+\]) runs through the symbol of (.+?);.*$/, m => `${m[1]} 的箭头穿过了 ${m[2]} 的符号：缩短箭头或改到另一侧`],
+  [/^the arrow of (meters\[\d+\]) crosses (.+?);.*$/, m => `${m[1]} 的箭头穿过了 ${m[2]}：缩短箭头或改到另一侧`],
   [/^(callouts\[\d+\].*?) only points at (.+?) \(detail: false\);.*$/, m => `${m[1]} 只是指向 ${m[2]}，区域里是真实电路，可以接线`],
   [/^(.+?): '(.*)' lowers only '(.)' of the subscript _(\w+); write .*$/, m => `${m[1].replace(/^label of (.+)$/, "$1 的标签").replace(/^text (.+)$/, "文字 $1")}：“${m[2]}”的下标 _${m[4]} 没加花括号，只有 ${m[3]} 会排成下标；应写成 _{${m[4]}}`],
   [/^the (edge|stacked panel (\d+)) of (.+?) runs through the symbol of (.+?);.*$/, m => `${m[3]} 的${m[2] ? `第 ${m[2]} 层叠放面板` : "边框"}切过了 ${m[4]} 的符号；拖动区域四角，让元件整个在框内或框外`],
@@ -2583,6 +2752,7 @@ function stampReport(r, lay = layout) {
       .map(e => [e.id, clone(e.pins)])),
     ann: (lay.annotations || []).map(a => a.at && a.at.slice()),
     symbols: (lay.wave_symbols || []).map(w => w.at && w.at.slice()),
+    meters: (Array.isArray(lay.meters) ? lay.meters : []).map(m => Array.isArray(m?.at) ? m.at.slice() : null),
     glyphs: (r.module_info?.view?.glyphs || lay.glyphs || []).map(g =>
       [Math.min(g.from[0],g.to[0]), Math.min(g.from[1],g.to[1]), Math.max(g.from[0],g.to[0]), Math.max(g.from[1],g.to[1])])
   });
@@ -2610,6 +2780,8 @@ function shiftedGeometry(e, geo) {
   if (geo.core_lines) g.core_lines = geo.core_lines.map(c => c.map(pt));
   if (geo.source_wave) g.source_wave = geo.source_wave.map(pt);
   if (geo.resistor_path) g.resistor_path = geo.resistor_path.map(pt);
+  if (geo.pv) g.pv = {plates: geo.pv.plates.map(c => c.map(pt)), inner: geo.pv.inner.map(c => c.map(pt)),
+                      arrows: geo.pv.arrows.map(a => ({shaft: a.shaft.map(pt), head: a.head.map(pt)}))};
   if (geo.current_arrow) g.current_arrow = {
     shaft: geo.current_arrow.shaft.map(pt), head: geo.current_arrow.head.map(pt)
   };
@@ -2777,10 +2949,34 @@ function showIssues() {
         pushHistory(); layout.hops = layout.hops.filter(h => !same(h, at)); changed(); };
       li.appendChild(document.createElement("br")); li.appendChild(b);
     }
+    if (is.code === "winding-gap" && !layout.modules) windingGapButton(li, is);
     if (!layout.modules) intentButtons(li, is);
     issueSelectionButtons(li, is);
     ul.appendChild(li);
   });
+}
+// Move a transformer's secondary side out to a comfortable printed spacing.
+// The wires on those pins follow, the primary stays put, one undo restores it.
+function windingGapButton(li, is) {
+  const m = is.message.match(/^(.+?): secondary must sit ([\d.]+)-([\d.]+) units .*\(now (-?[\d.]+)\)$/);
+  const e = m && layout.elements.find(x => x.id === m[1] && x.kind === "transformer");
+  if (!e) return;
+  const [fit, hi, now] = [+m[2], +m[3], +m[4]];
+  const target = Math.min(hi, fit + 0.25 * (hi - fit));
+  const ax = Math.abs(e.pins.p1[0] - e.pins.p2[0]) < 1e-6 ? 0 : 1;
+  const dir = Math.sign(e.pins.s1[ax] - e.pins.p1[ax]) || 1;
+  const axis = e.pins.s1[ax], shift = dir * (target - now);
+  if (!(Math.abs(shift) > 1e-4)) return;
+  const snapshot = editorTableSnapshot(layout);
+  const b = document.createElement("button"); b.textContent = "自动调到合适间距";
+  b.dataset.issueWindingGap = e.id;
+  b.title = "把副边一侧（含其上的导线）整体外移，原边不动";
+  b.onclick = ev => { ev.stopPropagation(); if (snapshot !== editorTableSnapshot(layout)) return;
+    pushHistory();
+    const moved = Object.fromEntries(Object.entries(e.pins).map(([k, p]) => {
+      const q = p.slice(); if (Math.abs(p[ax] - axis) < 1e-6) q[ax] = r4(p[ax] + shift); return [k, q]; }));
+    pinMover(e)(moved); changed(); };
+  li.appendChild(document.createElement("br")); li.appendChild(b);
 }
 // "This is on purpose": each waiver is written on the one object it concerns
 // and listed afterwards as a note that can be taken back.
@@ -2807,7 +3003,7 @@ function intentButtons(li, is) {
     button("撤回", () => { delete list("wave_symbols")[wave].on_wire; });
   if (is.code === "detail-wired" && callout !== null)
     button("这是故意的：箭头只是指向，不是放大图", () => { list("callouts")[callout].detail = false; },
-      "只有当这块区域是普通底色或分区、里面就是真实电路时才这样选。\n如果它真是放大图（同一电路的另一画法），再接上导线会让网表里多出一份电路，仿真结果会错。");
+      "只在区域里就是真实电路时选这项。若它是放大图，再接线会让网表里多出一份电路。");
   if (is.code === "detail-off" && callout !== null)
     button("撤回", () => { delete list("callouts")[callout].detail; });
   if (is.code === "subscript-braces") {
@@ -3168,6 +3364,12 @@ function showProps() {
       b.onchange = () => { pushHistory(); e.opts = e.opts || {}; if (b.checked) e.opts.battery = true; else delete e.opts.battery; changed(); };
       row(box, "画成电池", b);
     }
+    if (e.kind === "I") {
+      const b = document.createElement("input"); b.type = "checkbox"; b.id = "sourcePV"; b.checked = !!(e.opts && e.opts.pv);
+      b.title = "画成光伏电池符号（长板为 +，电流从 b 端流出）；光照引起的电流就是这个电流源的值，开路电压、短路电流和最大功率点在 SPICE 仿真参数里填";
+      b.onchange = () => { pushHistory(); e.opts = e.opts || {}; if (b.checked) e.opts.pv = true; else delete e.opts.pv; changed(); };
+      row(box, "画成光伏电池", b);
+    }
     if (e.kind === "transformer") {
       // showing the panel must not edit the table: opts is created by an edit only
       const o = e.opts || {};
@@ -3203,6 +3405,8 @@ function showProps() {
     on.onchange=()=>{pushHistory();if(on.checked)w.on_wire=true;else delete w.on_wire;changed();};
     row(box,"压在导线上",on);
     const hint=document.createElement("span");hint.textContent="论文标记，不接入电路网表。";row(box,"",hint);
+  } else if (selected.type === "meters") {
+    meterProps(box);
   } else if (selected.type === "wire") {
     wireProps(box);
   } else if (selected.type === "hop" || selected.type === "node") {
@@ -3471,7 +3675,9 @@ function startWirePick(ev, index, point = null) {
 function beginWireDrag(ev, index, move, keepEnds = false, stubs = null) {
   svg.setPointerCapture(ev.pointerId);
   const original = clone(layout.wires[index]), others = clone(layout.wires), start = [ev.clientX, ev.clientY], followHops = wireHopFollower(index);
-  drag = {wire: index, moved: false, keepEnds, followHops, move(p, event) {
+  // A live check can change the drawing scale as soon as a terminal disconnects.
+  const viewScale = report?.scale_cm_per_unit || [1, 1];
+  drag = {wire: index, viewScale, moved: false, keepEnds, followHops, move(p, event) {
     if (!this.moved && Math.hypot(event.clientX - start[0], event.clientY - start[1]) < WIRE_DRAG_PX) return;
     const candidate = move(p, event);
     if (!this.moved && JSON.stringify(candidate) === JSON.stringify(original)) return;
@@ -3486,7 +3692,7 @@ function issueSelectionButtons(li, issue) {
   const version = () => editorTableSnapshot(layout);
   const targets = [], snapshot = version(), seen = new Set();
   const add = (target, key, label) => { if (!seen.has(key)) { seen.add(key); targets.push({target, key, label}); } };
-  for (const m of issue.message.matchAll(/(wire|callouts|wave_symbols|regions|blocks|annotations)\[(\d+)\]/g)) {
+  for (const m of issue.message.matchAll(/(wire|callouts|wave_symbols|meters|regions|blocks|annotations)\[(\d+)\]/g)) {
     const type = m[1] === "annotations" ? "ann" : m[1], drawnIndex = +m[2];
     const index = !layout.modules ? drawnIndex : type === 'wire' ? report.module_info?.root_wires?.[drawnIndex]
       : report.module_info?.root_decorations?.[m[1]]?.[drawnIndex];
@@ -3792,6 +3998,11 @@ function mirrorSelected() {
     [e.pins.a, e.pins.b] = [e.pins.b, e.pins.a];
     const na = (layout.netlist || {})[`${e.id}.a`], nb = (layout.netlist || {})[`${e.id}.b`];
     if (na !== undefined && nb !== undefined) { layout.netlist[`${e.id}.a`] = nb; layout.netlist[`${e.id}.b`] = na; }
+    // Electrical labels belong to the wires: each node now holds this part's other pin.  Left as they
+    // were, the next check follows the node's first pin and the two wire names change places.
+    const a = `${e.id}.a`, b = `${e.id}.b`;
+    for (const node of (layout.electrical || {}).nodes || [])
+      if (Array.isArray(node.pins)) node.pins = node.pins.map(ref => ref === a ? b : ref === b ? a : ref);
   }
   changed();
 }
@@ -3866,7 +4077,7 @@ function paste(at = null) {
 // kinds drawn as two-terminal parts; the server's list replaces this on load
 let TWO_TERMINAL = ["R", "L", "C", "D", "V", "vac", "I"];
 const LIBRARY = [["R", "电阻"], ["L", "电感"], ["C", "电容"], ["D", "二极管"], ["zener", "稳压管"], ["V", "电压源"], ["vac", "交流电源"], ["vac3", "三相电源"],
-                 ["battery", "电池"], ["I", "电流源"], ["port", "端子"],
+                 ["battery", "电池"], ["pv", "光伏电池"], ["I", "电流源"], ["port", "端子"],
                  ["scr", "晶闸管"], ["nmos", "MOSFET"], ["pmos", "P 沟 MOSFET"], ["igbt", "IGBT"], ["transformer", "变压器"], ["coupled", "耦合电感"], ["pmsm", "永磁同步电机（PMSM）"]];
 function addFromLibrary(kind, at = null) {
   let cx = r4(snap(at ? at[0] : view.x0 + view.w / 2)), cy = r4(snap(at ? at[1] : view.y0 + view.h / 2));
@@ -3881,7 +4092,7 @@ function addFromLibrary(kind, at = null) {
       cx = r4(cx + PASTE_STEP[0]); cy = r4(cy + PASTE_STEP[1]);
     }
   }
-  const prefix = {nmos: "S", pmos: "S", igbt: "S", scr: "T", transformer: "T", coupled: "L", pmsm: "M", vac: "V", battery: "E", zener: "Dz", port: "P"}[kind] || kind;
+  const prefix = {nmos: "S", pmos: "S", igbt: "S", scr: "T", transformer: "T", coupled: "L", pmsm: "M", vac: "V", battery: "E", pv: "PV", zener: "Dz", port: "P"}[kind] || kind;
   const id = nextId(prefix), n = id.slice(prefix.length);
   let e;
   if (kind === "pmos") e = {id, kind, pins: {s: [cx, r4(cy + 0.5)], d: [cx, r4(cy - 0.5)]}, label: `$S_${n}$`};
@@ -3892,6 +4103,7 @@ function addFromLibrary(kind, at = null) {
     s1: [r4(cx + 0.35), r4(cy + 0.6)], s2: [r4(cx + 0.35), r4(cy - 0.6)]}, opts: kind === "coupled" ? {dots: "same", core: false} : {dots: "same"}};
   else if (kind === "V" || kind === "I") e = {id, kind, pins: {a: [cx, r4(cy - 0.5)], b: [cx, r4(cy + 0.5)]}, label: `$${kind === "V" ? "V" : "I"}_${n}$`, label_pos: "left"};
   else if (kind === "battery") e = {id, kind: "V", pins: {a: [cx, r4(cy - 0.5)], b: [cx, r4(cy + 0.5)]}, label: `$E_${n}$`, label_pos: "left", opts: {battery: true}};
+  else if (kind === "pv") e = {id, kind: "I", pins: {a: [cx, r4(cy - 0.5)], b: [cx, r4(cy + 0.5)]}, label: `$PV_${n}$`, label_pos: "left", opts: {pv: true}};
   else if (kind === "zener") e = {id, kind: "D", pins: {a: [r4(cx - 0.5), cy], b: [r4(cx + 0.5), cy]}, label: `$D_{z${n}}$`, opts: {zener: true}};
   else if (kind === "port") e = {id, kind, pins: {p: [cx, cy]}, label: `$${n}$`, label_pos: "left"};
   else if (kind === "vac") e = {id, kind, pins: {a: [cx, r4(cy - 0.5)], b: [cx, r4(cy + 0.5)]}, label: `$v_${n}$`, label_pos: "left"};
@@ -3910,7 +4122,7 @@ function threePhaseSection(devices) {
   const pick = (id, k) => `<label>${"ABC"[k]} 相<select id="${id}">${ac.map((v, i) =>
     `<option value="${esc(v)}"${i === k ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
   return `<details id="threePhaseBox"><summary>三相统一设置（可选）</summary>
-    <p class="hint">按线电压有效值统一填三个交流电源的正弦参数：峰值 = 线电压 × √2 / √3，相位依次相差 120°，偏置和延迟为 0。只改下面选中的三个源，填完仍可逐个修改；点“保存参数”才写入。</p>
+    <p class="hint">按线电压有效值统一填三个源：峰值 = 线电压 × √2 / √3，相位依次差 120°。填完仍可逐个修改。</p>
     <div class="spice-fields">${pick("tpA", 0)}${pick("tpB", 1)}${pick("tpC", 2)}
       <label>线电压有效值 (V)<input id="tpVll" value="380"></label><label>频率 (Hz)<input id="tpF" value="50"></label>
       <label>A 相初相 (°)<input id="tpPhase" value="0"></label>
@@ -4153,6 +4365,7 @@ window.addEventListener("pointerup", async () => {
     return;
   }
   if (drag && !drag.pan) {
+    if (drag.viewScale) { drag.viewScale = null; applyView(); }
     if (drag.guides) drag.guides = null;
     if ((drag.wire !== undefined || drag.label) && !drag.moved) { drag = null; return; }
     if (drag.wire !== undefined && !drag.keepEnds) { const notes = fixLeadLandings(drag.wire); if (notes.length) flash(notes.join("；")); drag.followHops(); }
@@ -4309,8 +4522,8 @@ function nudgeSelection(key, fast) {
       } else if (nextSegment !== undefined) selected.segment = nextSegment;
       followHops();
     };
-  } else if (["ann", "wave_symbols"].includes(selected.type)) {
-    const item = (selected.type === "ann" ? layout.annotations : list("wave_symbols"))[selected.index];
+  } else if (["ann", "wave_symbols", "meters"].includes(selected.type)) {
+    const item = (selected.type === "ann" ? layout.annotations : list(selected.type))[selected.index];
     if (!item?.at) return false;
     apply = () => { item.at = moved(item.at); };
   } else if (["regions", "blocks", "callouts", "glyphs"].includes(selected.type)) {
@@ -4343,6 +4556,7 @@ function delSelected() {
   if (selected.type === "node") { history.pop(); return; }
   if (selected.type === "ann") layout.annotations.splice(selected.index, 1);
   if (selected.type === "wave_symbols") list("wave_symbols").splice(selected.index, 1);
+  if (selected.type === "meters") list("meters").splice(selected.index, 1);
   if (selected.type === "blocks") {
     if (layout.control_view?.block === list("blocks")[selected.index]?.id) delete layout.control_view;
     list("blocks").splice(selected.index, 1);
@@ -4369,7 +4583,7 @@ document.getElementById("saveAs").onclick = () => {
   showDialog("另存为", `<form id="saveAsForm">
     <p>保存文件夹：<span id="saveAsFolder" style="overflow-wrap:anywhere"></span></p>
     <p><label for="saveAsName">新文件名</label><br><input id="saveAsName" style="width:100%" autocomplete="off"></p>
-    <p class="hint">保存在当前文件夹，自动补 .json；空格等符号替换为下划线，同名时加 _2、_3 等序号。保存成功后继续编辑新文件。</p>
+    <p class="hint">保存在当前文件夹，自动补 .json，同名时加序号。</p>
     <p><button id="saveAsGo" class="primary" type="submit">另存并切换</button> <button id="saveAsCancel" type="button">取消</button></p>
     <p id="saveAsState" role="status" class="hint"></p></form>`);
   const form = document.getElementById("saveAsForm"), name = form.querySelector("#saveAsName");
@@ -4446,24 +4660,19 @@ function motorProbeName(element, quantity, probes) {
 }
 function simulationExportOptions(inputId) {
   return `<details><summary>外部仿真导出说明与近似设置</summary>
-    <p>共用当前接线和仿真参数。Simulink 导出 MATLAB 建模脚本，需要 MATLAB、Simulink 和 Simscape；含 PMSM 时另需 Simscape Electrical（蓝库），普通电路不新增此依赖。PLECS 导出独立版 .plecs 文件。
-      本编辑器只导出文件，在对应软件内运行。每份导出都附带接线清单和使用说明。</p>
-    <p>PSIM 导出 Python 建模脚本，需 PSIM 2026 及官方 Python API。运行脚本生成 .psimsch，加 --run 可仿真并保存 CSV。支持开环 RLC、二极管、双向开关及理想变压器；闭环、折叠模块、IGBT、晶闸管和 PMSM 暂不支持。</p>
-    <p>二极管由 SPICE 指数模型改为 27 °C 下的分段线性近似；参考电流会影响结果。
-      Simscape 另保留 1e-12 S 数值电导。LEVEL=1 开关导出需要勾选下方近似选项。不能用这些简化模型判断损耗或 ZVS。</p>
-    <label><input id="${inputId}ApproximateMosfet" type="checkbox"> 按导通电阻近似 LEVEL=1 开关</label>
-    <p class="hint">勾选后，LEVEL=1 通道按每个开关上方填写的导通电阻 Ron、关断电阻 Roff 和逻辑 PWM 导出。
-      请按工作点核对 Ron。VTO、KP、gate_voltage 的非线性通道和内部体结由上述近似替代，独立体二极管沿用现有设置。
-      此确认只用于本次导出，重新打开窗口时需要重新勾选。</p>
-    <label>二极管线性化参考电流 (A)<input id="${inputId}" value="1" type="text"></label>
-    <label>PLECS 数值稳定电容串联电阻 (Ω)<input id="${inputId}Resistance" value="1m" type="text"></label>
-    <label>闭环控制器（启用闭环控制时）<select id="${inputId}Control">
+    <table class="export-targets"><thead><tr><th>导出到</th><th>需要的软件</th><th>导出内容</th><th>暂不支持</th></tr></thead><tbody>
+      <tr><td>Simulink</td><td>MATLAB、Simulink、Simscape（含电机时另需 Simscape Electrical）</td><td>MATLAB 建模脚本</td><td>—</td></tr>
+      <tr><td>PLECS</td><td>PLECS 独立版</td><td>.plecs 模型文件</td><td>—</td></tr>
+      <tr><td>PSIM</td><td>PSIM 2026 及其 Python 接口</td><td>Python 建模脚本，运行后生成 .psimsch</td><td>闭环、折叠模块、IGBT、晶闸管、PMSM</td></tr></tbody></table>
+    <p class="hint">每份导出都附接线清单和使用说明，在对应软件里打开运行。</p>
+    <p><b>近似设置（只影响导出文件）</b></p><div class="export-approx">
+    <label title="外部软件里二极管用折线近似，按这个电流取斜率，填典型工作电流。">二极管线性化参考电流 (A)<input id="${inputId}" value="1" type="text"></label>
+    <label title="外部软件没有 SPICE 的 MOSFET 模型。请按工作点核对 Ron，每次导出需重新勾选。"><input id="${inputId}ApproximateMosfet" type="checkbox"> 按导通电阻近似 LEVEL=1 开关</label>
+    <label title="只在设置了数值稳定电容时使用，一般不用改。">PLECS 数值稳定电容串联电阻 (Ω)<input id="${inputId}Resistance" value="1m" type="text"></label>
+    <label title="导出为目标软件的原生控制方块，放在电路下方。">闭环控制器（启用闭环控制时）<select id="${inputId}Control">
       <option value="continuous">连续时间：原生传递函数 / PID 方块，与 ngspice 闭环对照</option>
-      <option value="discrete">离散：按控制表 code.fs 与离散化方法，与生成的 DSP 代码一致</option></select></label>
-    <p class="hint">闭环控制器导出为目标软件的原生控制方块（传递函数、限幅 PI、Park 变换、载波比较 PWM），排在电路下方的控制面板。</p>
-    <p>仅在已启用数值稳定电容时，PLECS 为其串联此电阻，避免理想源与电容状态冲突；实际器件电容不会自动加电阻。
-      Simscape 数值电容的初值服从电源约束。应比较不同设置及积分步长。</p>
-    <p class="hint">上述近似选项只用于本次外部仿真导出，不修改原有 SPICE 模型。</p></details>`;
+      <option value="discrete">离散：按控制表 code.fs 与离散化方法，与生成的 DSP 代码一致</option></select></label></div>
+    <p class="hint">简化模型适合看波形和控制，不适合算损耗或判断 ZVS。详见用户指南“Simulink 与 PLECS 导出”。</p></details>`;
 }
 let lastSpiceRunFile;
 function openSpice(info) {
@@ -4490,11 +4699,11 @@ function openSpice(info) {
     : base.elements.filter(e => e.kind !== "port");
   const unsupported = (mod ? mod.devices.map(d => ({id: d.name, kind: d.kind})) : devices).filter(e => !info.fields[e.kind]);
   if (unsupported.length) {
-    showDialog("SPICE 仿真", `<p>支持 R、L、C、电压/电流源（直流、阶跃、脉冲）、二极管、MOSFET 简化模型和理想变压器（含中心抽头）。</p>
-      <p>当前尚不支持：${unsupported.map(e => esc(e.id + " (" + e.kind + ")")).join("、")}</p>`);
+    showDialog("SPICE 仿真", `<p>以下元件暂不支持仿真：${unsupported.map(e => esc(e.id + " (" + e.kind + ")")).join("、")}</p>`);
     return;
   }
   const input = (key, title, value="") => `<label>${esc(title)}<input data-field="${esc(key)}" value="${esc(String(value))}" required></label>`;
+  const requiredTiming = ["step", "stop", "max_step"];
   const pins = mod ? Object.keys(mod.pins) : base.elements.flatMap(e => Object.keys(e.pins).map(p => `${e.id}.${p}`));
   const pinNet = p => (mod ? mod.pins[p] : base.netlist[p]) || "未声明";
   const motors = (mod ? mod.devices.map(d=>({id:d.name,kind:d.kind})) : devices).filter(e=>e.kind==="pmsm");
@@ -4509,8 +4718,8 @@ function openSpice(info) {
         <button type="submit" data-action="simulink">导出 Simulink</button>
         <button type="submit" data-action="plecs">导出 PLECS 独立版</button>
         <button type="submit" data-action="psim">导出 PSIM</button></div></div>
-    <div class="help-row"><span class="hint">本次导出 ${mod ? mod.devices.length : devices.length} 个实际元件</span><details class="help-tip"><summary aria-label="模型说明" title="模型说明">?</summary><div class="help-body"><ol><li>${esc(info.note)}</li><li>本次导出 ${mod ? mod.devices.length : devices.length} 个实际元件；叠层不增加电气器件。完整性检查不验证工况。</li><li>数值支持 500u、50k 等，兆用 Meg，m / M 均为毫。</li>${mod ? "" : "<li>示例按钮会核对拓扑，并替换本窗口参数；保存后才写入电路文件。</li>"}</ol></div></details></div>
-    <div class="export-row" ${mod ? "hidden" : ""}><button type="button" id="spiceBuck" title="单相 Buck，或 N 相交错 Buck（各相 PWM 依次错开 1/N 周期）">载入 Buck 示例参数（含多相交错）</button>
+    <div class="help-row"><span class="hint">本次导出 ${mod ? mod.devices.length : devices.length} 个实际元件</span>${spiceModelTip(mod ? mod.devices : devices)}</div>
+    <div class="export-row" ${mod ? "hidden" : ""}><button type="button" id="spiceBuck" title="单相或 N 相交错 Buck。核对拓扑后替换本窗口参数，保存后才写入。">载入 Buck 示例参数（含多相交错）</button>
       <button type="button" id="spiceBoost" title="核对拓扑后替换本窗口参数，保存后才写入电路文件">载入 Boost 示例参数</button></div>
       <div class="spice-fields"><label>参考地（引脚）<select id="spiceGround" required><option value="">请选择</option>
         ${pins.map(p => `<option value="${esc(p)}">${esc(p)} · ${esc(pinNet(p))}</option>`).join("")}</select></label></div>
@@ -4518,41 +4727,45 @@ function openSpice(info) {
       <div id="spiceWorkspace"><div class="spice-device-nav"><label>搜索器件<input type="search" id="spiceDeviceSearch" aria-describedby="hint-spiceDevices"></label>
         <select size="7" id="spiceDeviceList" aria-label="选择器件"></select><button type="button" id="spiceResetLayout">恢复布局</button></div>
         <span id="spiceListDivider"></span><div class="spice-device-edit"><div id="spiceComponents"></div><div id="spiceModules"></div></div></div>
-      <div class="help-row"><b>二、瞬态设置</b><details class="help-tip"><summary aria-label="瞬态设置说明" title="瞬态设置说明">?</summary><div class="help-body"><ol><li>从 0 秒启动，使用电感/电容初始条件。PWM 为 0/1 控制信号；占空比按 50% 阈值计算。</li><li>数值稳定电容默认关闭。设为非零后，会在每个电气网络与仿真地之间加入该电容，可能改变快速瞬态；
-        它不是器件 Coss，不能用其判断 ZVS。应比较不同取值及积分步长，核对关注的指标是否稳定。</li></ol></div></details></div><div class="spice-fields" id="spiceTransient"></div>
+      <div class="help-row"><b>二、瞬态设置</b>${helpTip("瞬态设置说明", ["从 0 s 开始，电感电流和电容电压用各自的初始值。", "PWM 是 0/1 信号，占空比按 50% 阈值计算。",
+        "数值稳定电容默认关闭。只在仿真不收敛时设一个小值，改完对比关键波形有没有变。"])}</div><div class="spice-fields" id="spiceTransient"></div>
       <details><summary>三、测量通道（可修改 JSON）</summary>
-        <div class="help-row"><span class="hint">每个通道写一项：电压（voltage）、电流（current）或驱动信号（drive）。</span><details class="help-tip"><summary aria-label="测量通道写法" title="测量通道写法">?</summary><div class="help-body"><p>voltage：positive / negative 引脚；current：D、L、V、vac、IGBT、晶闸管或变压器的 element；drive：MOSFET / IGBT / 晶闸管的 element。
-          变压器电流还要填 winding：primary，普通副边 secondary，中心抽头 upper / lower，附加绕组 w3～w6（a→b）。
-          二极管、稳压管、电感电流 a→b（稳压管反向击穿时为负），电压源电流 b→a，IGBT 总端口电流 c→e（反向二极管电流为负）；每个 name 使用不同的英文名称。CSV 列名包含单位。</p></div></details></div>
+        <div class="help-row"><span class="hint">每个通道写一项：电压、电流或驱动信号。</span>${helpTip("测量通道写法", [
+          "电压 voltage：填正端 positive、负端 negative 两个引脚。",
+          "电流 current：填元件 element；变压器另填绕组 winding，如 primary、secondary。",
+          "驱动信号 drive：填 MOSFET、IGBT 或晶闸管的 element。",
+          "电流正方向：二极管和电感 a→b，电压源 b→a，IGBT c→e。",
+          "每个通道的 name 用不同的英文名，CSV 列名自动带单位。"])}</div>
         ${motors.length ? `<div class="spice-fields"><label>电机<select id="spiceMotorElement">${motors.map(e=>`<option>${esc(e.id)}</option>`).join("")}</select></label>
           <label>测量量<select id="spiceMotorQuantity">${Object.entries(info.motor_quantities).map(([k,v])=>`<option value="${esc(k)}">${esc(v.label)} · ${esc(v.unit)}</option>`).join("")}</select></label>
           <button type="button" id="spiceMotorAdd">添加电机测量</button></div>
-          <p class="hint">motor：element 为电机编号，quantity 为上方测量量。转速是机械 rad/s，转角是电角度 rad（= 极对数 × 机械角），可直接绑定 FOC 反馈；a、b、c 电流以流入电机为正。</p>` : ""}
+          <p class="hint">电机：element 填电机编号，quantity 填测量量。转速为机械 rad/s，转角为电角度 rad，abc 电流以流入电机为正。</p>` : ""}
         ${mod ? '<p class="hint">模块内的元件按上面“模块实例”里显示的名称填写，如 M1/L1、M1/S1.d。</p>' : ""}
         <textarea id="spiceProbes" rows="10" style="width:100%;font-family:monospace" required></textarea></details>
       <details id="loopBox"><summary>四、闭环控制（可选）</summary>
-        <p class="hint">控制框图计算占空比或频率。数字控制按采样周期更新，并计入延迟、采样量化与定点舍入；PWM 量化仅用于占空比输出。</p>
+        <p class="hint">由控制框图实时计算占空比或频率。</p>
         <label><input type="checkbox" id="loopOn"> 启用闭环控制</label>
         <div class="export-row"><input id="loopControl" type="text" placeholder="控制表路径，相对于当前电路文件" aria-label="控制表路径">
           <button type="button" id="loopRead">读取控制表</button></div>
         <p id="loopState" class="hint" role="status"></p><div id="loopMap"></div></details>
-      <div class="help-row"><label for="spiceDir"><b>五、输出文件夹</b></label><details class="help-tip"><summary aria-label="输出文件说明" title="输出文件说明">?</summary><div class="help-body"><ol><li>相对路径以当前电路文件所在目录为起点。只导出：.cir；导出并仿真：.cir、CSV、日志；启用晶闸管 dv/dt 检查时另有 .ratings.json。同名文件会覆盖，仿真失败保留旧结果。</li></ol></div></details></div>
+      <div class="help-row"><label for="spiceDir"><b>五、输出文件夹</b></label>${helpTip("输出文件说明", ["相对路径从电路文件所在文件夹算起。", "只导出 → .cir 网表；导出并仿真 → 网表、波形 CSV 和日志。",
+        "同名文件直接覆盖；仿真失败时保留上次结果。", ...(devices.some(e => e.kind === "scr") ? ["填了晶闸管 dv/dt 额定值时，另存 .ratings.json 检查结果。"] : [])])}</div>
       <div class="export-row"><input id="spiceDir" type="text" value="${esc(joinPath(defaultExportDir, 'spice'))}" required>
         <button type="button" id="spiceBrowse">浏览文件夹…</button></div>
       <div id="spiceFolders" hidden></div>
       ${simulationExportOptions("spiceDiodeCurrent")}
-      ${info.available ? "" : '<p class="hint">未检测到 ngspice。可先导出；安装后设置 CIRCUIT_DRAWER_NGSPICE 为可执行文件路径，再重启编辑器。</p>'}
+      ${info.available ? "" : '<p class="hint">未检测到 ngspice，仍可导出网表。安装并加入 PATH 后重启编辑器。</p>'}
     </fieldset></form><details id="spiceRecommendation"></details><details id="spiceParameterSearch"></details><p id="spiceState" role="status" aria-live="polite"></p><div id="spiceResult"></div>`);
   const $ = id => document.getElementById(id);
   const form = $("spiceForm"), state = $("spiceState");
-  // SPICE reads "M" as milli: point it out where it is typed instead of a standing note.
+  // SPICE reads "M" as milli and the server refuses it: point it out where it is typed.
   form.addEventListener("input", ev => {
     const field = ev.target.closest("input[data-field], input[data-wave-field]"); if (!field) return;
     const milli = /^\s*[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?\s*M\s*$/.test(field.value);
     let note = field.parentElement.querySelector(".field-error");
     if (milli && !note) {
       note = document.createElement("span"); note.className = "field-error"; note.setAttribute("role", "alert");
-      note.textContent = "M 表示毫（10⁻³）；兆请写 Meg"; field.after(note);
+      note.textContent = "M 在 SPICE 里是毫（10⁻³），不接受：兆请写 Meg，毫写 m"; field.after(note);
     }
     if (!milli) note?.remove();
   });
@@ -4570,6 +4783,29 @@ function openSpice(info) {
         input(key,title,sim.components?.[e.id]?.[key] ?? (key.startsWith('ratio_w') ? '' : def))).join("")}</div></div>`).join("");
     for (const row of $("spiceComponents").children) {
       const e=devices.find(e=>e.id===row.dataset.id);
+      if (["nmos", "pmos", "igbt"].includes(e.kind)) {
+        const cfg=sim.components?.[e.id] || {}, wrap=document.createElement("div"), raw=cfg.state ?? "pwm";
+        const kind=["pwm","on","off"].includes(raw) ? raw : "schedule";
+        const text=Array.isArray(raw) ? raw.map(p=>p.join(" ")).join("; ") : (kind==="schedule" ? String(raw) : "0 on; 3m off");
+        wrap.className="spice-fields";
+        wrap.innerHTML=`<label>开关状态<select class="switch-state"><option value="pwm">PWM 开关</option><option value="on">常通</option>
+          <option value="off">常断</option><option value="schedule">按时刻切换</option></select></label>
+          <label class="switch-schedule">切换表（时刻 on/off; …）<input type="text" class="switch-schedule-text" value="${esc(text)}"></label>
+          ${helpTip("开关状态说明", ["常通、常断的开关不用 PWM，频率和占空比不再使用。",
+            "按时刻切换从 0 时刻写起，如 0 on; 3m off; 1.003 on：3 ms 断开、1.003 s 再接通，用来模拟拔掉和插回输入。",
+            "切换的过渡时间沿用上升、下降时间，没填时为 1 µs。", "接了控制器输出的开关不能再设状态。"])}`;
+        wrap.querySelector(".switch-state").value=kind;
+        const paint=()=>{
+          const mode=wrap.querySelector(".switch-state").value;
+          wrap.querySelector(".switch-schedule").hidden=mode!=="schedule";
+          for (const key of ["frequency","duty","delay","phase_shift","phase_ramp"]) {
+            const field=row.querySelector(`input[data-field="${key}"]`);
+            if (field) field.disabled=mode!=="pwm" || field.dataset.gateOff==="1";
+            if (field) field.dataset.stateOff=mode!=="pwm" ? "1" : "";
+          }
+        };
+        wrap.querySelector(".switch-state").onchange=paint; row.append(wrap); paint();
+      }
       if (["nmos", "pmos", "igbt"].includes(e.kind) && e.pins.g) {
         const cfg=sim.components?.[e.id] || {}, wrap=document.createElement("div");
         wrap.className="spice-fields";
@@ -4582,7 +4818,7 @@ function openSpice(info) {
           wrap.querySelector(".gate-source").disabled=external;
           for (const key of info.pwm_fields) {
             const field=row.querySelector(`input[data-field="${key}"]`);
-            if (field) field.disabled=external;
+            if (field) { field.dataset.gateOff=external ? "1" : ""; field.disabled=external || field.dataset.stateOff==="1"; }
           }
         };
         wrap.querySelector(".gate-drive").onchange=update; update(); row.append(wrap);
@@ -4591,38 +4827,44 @@ function openSpice(info) {
         const wrap=document.createElement("div"), cfg=sim.components?.[e.id] || {};
         wrap.innerHTML=`<div class="help-row"><label>变压器极性 <select class="transformer-polarity" required><option value="">请选择并核对同名端</option>
           <option value="same">same：p1 与 s1 同名端</option><option value="opposite">opposite：p1 与 s2 同名端</option></select></label>
-          <details class="help-tip"><summary aria-label="变压器模型说明" title="变压器模型说明">?</summary><div class="help-body"><p>无损理想变压器。Ns/Np 指 s1 到 s2 的全绕组匝比；中心抽头每半边为一半。
-          可选填折算到原边的励磁电感（并在原边）和漏感（串在 p1），0 表示不建模；原边电流通道测的是 p1 端子电流，含励磁电流。
-          耦合电感按 L1、L2、耦合系数 k 换算：Ns/Np = √(L2/L1)/k，励磁电感 = k²·L1，漏感 = (1−k²)·L1，与耦合电感完全等效。
-          参考电阻从 sct（无抽头则 s2）接 p2，至少 1G，常用 1T；它只是显式数值参考。</p>
-          ${Object.keys(e.pins).some(k => /^w\d[ab]$/.test(k)) ? `<p class="hint">多绕组：每个附加绕组 w3～w6 按自己的匝比 N/Np 与原边耦合，同名端固定在 a 端，与副边极性选择无关；每个附加绕组的 b 端也经同一参考电阻接 p2。</p>` : ""}</div></details></div>`;
+          ${helpTip("变压器模型说明", ["理想无损变压器；匝比 Ns/Np 按副边全绕组算，中心抽头每半边各一半。",
+            "励磁电感、漏感可选，都折算到原边；填 0 表示不考虑。", "原边电流测的是 p1 端电流，包含励磁电流。",
+            "由耦合电感换算：Ns/Np = √(L2/L1) / k，励磁电感 = k²L1，漏感 = (1 − k²)L1。",
+            "参考电阻只为给副边一个直流通路，保持默认 1T 即可。",
+            ...(Object.keys(e.pins).some(k => /^w\d[ab]$/.test(k)) ? ["附加绕组 w3–w6 各按自己的匝比与原边耦合，同名端在 a 端。"] : [])])}</div>`;
         row.appendChild(wrap); wrap.querySelector("select").value=cfg.polarity || "";
       }
       if (e.kind==="igbt") {
         // the model limits sit behind a "?" beside the device name
         const title=row.querySelector("b"), head=document.createElement("div"); head.className="help-row";
         title.replaceWith(head); head.append(title);
-        head.insertAdjacentHTML("beforeend",`<details class="help-tip"><summary aria-label="IGBT 模型说明" title="IGBT 模型说明">?</summary><div class="help-body"><p>简化 IGBT：通道仅 c→e 导通，正向压降约 Vce0 + Ron×电流；反向由独立 e→c 二极管承担。图上关闭反并联二极管时仿真也不添加。含有限 Roff 漏电，可选线性输出电容；不含尾电流、电压相关电容和反向恢复，不能用于损耗计算。</p></div></details>`);
+        head.insertAdjacentHTML("beforeend",helpTip("IGBT 模型说明", ["通道只能 c→e 导通，压降约 Vce0 + Ron × 电流。",
+          "反向电流走独立的 e→c 二极管；图上关掉反并联二极管时，仿真里也没有。", "含有限 Roff 漏电流，可选线性输出电容。",
+          "不含尾电流、随电压变化的电容和反向恢复，不能用来算损耗。"]));
       }
       if (!["V","vac","I"].includes(e.kind)) continue;
       const cfg=sim.components?.[e.id] || {}, wrap=document.createElement("div");
       wrap.innerHTML=`<div class="help-row"><label>瞬态激励 <select class="source-excitation" required>
-        ${e.kind==="vac"?"":'<option value="dc">直流</option><option value="step">阶跃（可上升或下降）</option><option value="pulse">重复脉冲</option>'}
+        ${e.kind==="vac"?"":'<option value="dc">直流</option><option value="step">阶跃（可上升或下降）</option><option value="pulse">重复脉冲</option><option value="steps">分段阶跃（多次跳变）</option>'}
         <option value="sine">正弦交流</option></select></label>
-        <details class="help-tip"><summary aria-label="激励说明" title="激励说明">?</summary><div class="help-body"><p>正弦幅值填写峰值，非 RMS；相位单位为度，三相可填 0 / −120 / 120。延迟前保持“偏置 + 峰值 × sin(初相位)”（初相位按度计算），不一定等于偏置。这是瞬态正弦，不是小信号 AC 扫频。阶跃/脉冲使用有限过渡时间；源旁图形在画布中独立选择。</p></div></details></div>
+        ${helpTip("激励说明", ["正弦幅值填峰值，不是有效值；相位单位为度，三相可填 0 / −120 / 120。",
+          "延迟时间内输出保持“偏置 + 峰值 × sin(初相位)”。", "这是时域正弦激励，不是小信号 AC 扫频。",
+          "阶跃和脉冲有有限的上升、下降时间。", "分段阶跃按“时刻 新值”逐次跳变，如 3m 0; 1.003 12 表示 3 ms 掉到 0、1.003 s 回到 12。",
+          "源旁的波形符号在画布上单独设置。"])}</div>
         <div class="spice-fields source-wave-fields"></div>`;
       row.appendChild(wrap);
       const sel=wrap.querySelector("select"), fields=wrap.querySelector(".source-wave-fields");
       let draft={...cfg.wave};
       function paintFields() {
         fields.innerHTML=(info.source_wave_fields[sel.value]||[]).map(([k,t,example])=>
-          input(k,t.replace("V / A",e.kind==="I"?"A":"V"),draft[k]??example).replace('data-field=','data-wave-field=')).join("");
+          input(k,t.replace("V / A",e.kind==="I"?"A":"V"),Array.isArray(draft[k]) ? draft[k].map(p=>p.join(" ")).join("; ") : (draft[k]??example)).replace('data-field=','data-wave-field=')).join("");
       }
       sel.value=cfg.wave?.kind || (e.kind==="vac"?"sine":"dc");
       sel.onchange=()=>{for(const i of fields.querySelectorAll("input"))draft[i.dataset.waveField]=i.value;paintFields();};
       paintFields();
     }
-    $("spiceTransient").innerHTML = info.transient_fields.map(([key,title]) => input(key,title,sim.transient?.[key] ?? (key==="node_capacitance"?"0":""))).join("");
+    $("spiceTransient").innerHTML = info.transient_fields.map(([key,title,def]) =>
+      input(key,title,sim.transient?.[key] ?? (requiredTiming.includes(key) ? "" : def))).join("");
     $("spiceProbes").value = JSON.stringify(sim.probes || [], null, 2);
     workspace?.refresh();
   }
@@ -4683,13 +4925,24 @@ function openSpice(info) {
         <label>最大相移（rad）<input class="loop-sps-max" value="${esc(String(cfg.phase_max ?? ''))}"></label>
         <label>每周期时间格数（4的倍数）<input class="loop-sps-samples" value="${esc(String(cfg.samples_per_cycle ?? 200))}"></label>
         <label>SPS 死区（s）<input class="loop-sps-dead" value="${esc(String(cfg.dead_time ?? ''))}"></label>
-        <p class="hint">正相移表示副桥滞后；首周期全关断，边界采样用于下一周期，变化限为每周期 pi/2。上下管须按实际端子逐桥臂绑定，变压器方向须人工核对。死区向上取整至时间格。支持 PLECS／Simulink 原生导出；ngspice 仅限受限连续控制实验，不支持数字或混合采样控制，须按 SPS 文档核对条件。</p>
+        <div class="help-row"><span class="hint">正相移表示副桥滞后。</span>${helpTip("移相控制说明", [
+          "相移每周期最多变化 π/2，第一个周期全部关断。",
+          "上下管按实际端子逐桥臂绑定，变压器同名端请人工核对。",
+          "死区向上取整到时间格。",
+          "PLECS / Simulink 可完整导出；ngspice 只支持连续控制，不支持数字或混合采样。"])}</div>
         </div>
         <label class="loop-frequency-field">最低频率（Hz）<input class="loop-frequency-min" value="${esc(String(cfg.frequency_min ?? ''))}"></label>
         <label class="loop-frequency-field">最高频率（Hz）<input class="loop-frequency-max" value="${esc(String(cfg.frequency_max ?? ''))}"></label>
         ${lower.length ? `<label class="loop-legacy-field">死区（s）<input class="loop-dead-time" value="${esc(String(cfg.dead_time ?? 0))}"></label>` : ''}</div>
-        <p class="hint loop-frequency-field">VCO 将控制器输出按 Hz 限幅并积分为连续相位，互补组共享频率；名义频率和占空比不参与驱动。各开关 delay 须相同。支持 ngspice 逐开关仿真及 PLECS／Simulink 导出，死区按秒保持。</p>
-        <p class="hint loop-gate-field">直接门极：控制器输出大于 0.5 时所选开关导通，取反开关关断，死区延迟每次开通。需要 C 代码方块或数字控制设置；门极只在采样时刻切换，第一拍之前关断。开关自身的频率和占空比不参与驱动。支持 ngspice 及 PLECS／Simulink 离散导出。</p>`;
+        <div class="help-row loop-frequency-field"><span class="hint">控制器输出作为开关频率（Hz）。</span>${helpTip("变频控制说明", [
+          "输出按最低、最高频率限幅，互补的一组开关共用频率。",
+          "开关自身的频率和占空比不参与驱动，各开关延时须相同。",
+          "支持 ngspice 逐开关仿真和 PLECS / Simulink 导出，死区按秒保持。"])}</div>
+        <div class="help-row loop-gate-field"><span class="hint">控制器输出 &gt; 0.5 时开关导通。</span>${helpTip("直接门极说明", [
+          "取反开关同时关断，每次开通都加死区延时。",
+          "需要 C 代码方块或数字控制设置，门极只在采样时刻切换。",
+          "第一拍之前全部关断，开关自身的频率和占空比不参与驱动。",
+          "支持 ngspice 和 PLECS / Simulink 离散导出。"])}</div>`;
       const modulation = row.querySelector('.loop-modulation'); modulation.value = cfg.modulation || 'pwm';
       const showModulation = () => {
         for (const field of row.querySelectorAll('.loop-sps-field')) field.hidden = modulation.value !== 'sps';
@@ -4705,6 +4958,7 @@ function openSpice(info) {
       const control = typeof saved?.control === "object" ? saved.control : loopInfo.table;
       digitalForm = CircuitDrawerDigital.create(control, loopInfo.inputs);
       const details = document.createElement("details"), summary = document.createElement("summary");
+      details.className = "digital-control-section";
       summary.textContent = "数字控制延迟与量化";
       details.append(summary, digitalForm.element);
       details.open = !!control.digital;
@@ -4860,6 +5114,11 @@ function openSpice(info) {
         if(e.kind==="D") cfg.model ??= "generic_diode";
         if(["nmos","pmos"].includes(e.kind)) cfg.model ??= "ideal_switch";
         if(e.kind==="igbt") cfg.model ??= "simplified_igbt";
+        if(row.querySelector(".switch-state")) {
+          const mode=row.querySelector(".switch-state").value;
+          if (mode==="pwm") delete cfg.state;
+          else cfg.state=mode==="schedule" ? row.querySelector(".switch-schedule-text").value.trim() : mode;
+        }
         if(row.querySelector(".gate-drive")) {
           const mode=row.querySelector(".gate-drive").value;
           if (cfg.gate_drive !== undefined || mode !== "external") cfg.gate_drive=mode;
@@ -4874,7 +5133,7 @@ function openSpice(info) {
       }
       const candidate=clone(base);
       candidate.simulation={...base.simulation,version:base.simulation?.version ?? 1,ground:$("spiceGround").value,components,
-        transient:values($("spiceTransient"),base.simulation?.transient,["step","stop","max_step"])};
+        transient:values($("spiceTransient"),base.simulation?.transient,requiredTiming)};
       try {
         candidate.simulation.probes=JSON.parse($("spiceProbes").value);
       } catch (error) {
@@ -4921,7 +5180,7 @@ function openSpice(info) {
         (drawingUnsaved ? "（图纸上未保存的修改也一并保存到了文件）" : "") +
         (result.rating_checks?.length ? "；请查看下方额定值检查，关闭本窗口后可查看波形" : "");
       $("spiceResult").textContent=(result.files || [result.saved]).join("\n") +
-        (externalTarget ? "\n" + result.notes.join("\n") :
+        (externalTarget ? "\n" + result.notes.map(note => window.cdI18n?.translate(note) ?? note).join("\n") :
           (result.rating_checks || []).map(r => "\n" + r.message).join(""));
       if (result.ran) lastSpiceRunFile = editorFilePath;
       if (result.ran) form.querySelector('[data-action="run"]').textContent = window.cdI18n?.translate('复跑仿真') || '复跑仿真';
@@ -4939,8 +5198,7 @@ function moduleSpiceSection(box, mod, info, source=layout) {
   const groups = {};
   for (const d of mod.devices.filter(d => d.instance)) (groups[d.instance] ??= []).push(d);
   const title = (kind, key) => [...(info.fields[kind] || []), ...(info.optional_fields[kind] || [])].find(f => f[0] === key)?.[1] || key;
-  box.innerHTML = `<p class="hint">模块内元件的参数来自模块定义（各实例共用）和实例差异，这里只读显示，标 * 的是本实例单独设定的值。
-    第一份实例沿用封装前的元件名（如 S1），网表、测量通道与封装前一致；其余实例名为“实例/元件”（如 M1/S1）。</p>` +
+  box.innerHTML = `<p class="hint">这里只读显示，标 * 的是本实例单独设定的值。第一份实例沿用原元件名（如 S1），其余为“实例/元件”（如 M1/S1）。</p>` +
     Object.entries(groups).map(([id, list]) => {
       const inst = source.modules.instances.find(i => i.id === id), def = source.modules.definitions?.[inst?.definition];
       const local = d => d.id.slice(id.length + 1);
@@ -4965,9 +5223,9 @@ function openExport(modes) {
   const key = "circuitDrawer.export:" + editorFilePath;
   let pref = exportPreferences[key] || {};
   try { pref = JSON.parse(localStorage.getItem(key) || "null") || pref; } catch (e) { /* storage blocked */ }
-  const choices = ["pdf", "svg", "png", "tex"];
+  const choices = ["pdf", "svg", "svg-text", "png", "tex"];
   const remembered = Array.isArray(pref.formats) ? choices.filter(f => pref.formats.includes(f)) : [];
-  const formats = remembered.length ? remembered : choices;
+  const formats = remembered.length ? remembered : choices.filter(f => f !== "svg-text");
   const folder = typeof pref.out_dir === "string" ? pref.out_dir : defaultExportDir;
   showDialog(modes ? "导出全部模态" : "导出电路图", `
     <label><input type="checkbox" id="exportNodeLabels"> 包含节点标号</label>
@@ -4975,7 +5233,7 @@ function openExport(modes) {
       <p><label for="exportDir"><b>目标文件夹</b></label></p>
       <div class="export-row"><input type="text" id="exportDir" value="${esc(folder)}" required>
         <button type="button" id="browseExportDir">浏览文件夹…</button></div>
-      <p class="hint">可以直接填写路径；相对路径从当前 JSON 所在文件夹算起，新文件夹会在导出时创建。</p>
+      <p class="hint">相对路径从电路文件所在文件夹算起，新文件夹在导出时创建。</p>
       <div id="folderBrowser" hidden>
         <div class="export-row"><button type="button" id="folderUp">上一级</button>
           <label for="folderRoots">快速位置</label><select id="folderRoots"></select></div>
@@ -4986,7 +5244,7 @@ function openExport(modes) {
       </div>
       <p><b>导出格式</b></p>
       <div class="export-row">${choices.map(f => `<label><input type="checkbox" name="exportFormat"
-        value="${f}" ${formats.includes(f) ? "checked" : ""}> ${f === "tex" ? "TeX" : f.toUpperCase()}</label>`).join("")}</div>
+        value="${f}" ${formats.includes(f) ? "checked" : ""}> ${f === "tex" ? "TeX" : f === "svg-text" ? "SVG（可编辑文字）" : f.toUpperCase()}</label>`).join("")}</div>
       <p class="hint">只输出勾选的格式，同名文件会覆盖。文件夹和格式会在导出成功后记住。
         ${modes ? "TeX 为每个模态的源文件；总览随 PDF / SVG / PNG 导出。" : ""}</p>
       <button id="exportGo" type="submit" class="primary">开始导出</button>
@@ -5134,6 +5392,24 @@ window.addEventListener("keydown", ev => {
     document.getElementById("drawWire").classList.remove("on"); render(); }
 });
 function esc(t) { return String(t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+// One line per simplified model, listed only for device kinds present in this circuit.
+const SPICE_MODEL_NOTES = [
+  [["nmos", "pmos"], "MOSFET：简化沟道加通用体二极管；可选常数 Coss，只能定性看 ZVS。"],
+  [["igbt"], "IGBT：压降 Vce0 + Ron × 电流，反向走独立二极管；不含尾电流。"],
+  [["scr"], "晶闸管：门极脉冲触发，电流过零关断；不模拟 dv/dt 误触发。"],
+  [["D", "zener"], "二极管：不含反向恢复。"],
+  [["L", "coupled"], "电感：线性，不含磁饱和。"],
+  [["transformer"], "变压器：理想变比，励磁电感和漏感可选；不含磁饱和。"],
+  [["pmsm"], "永磁同步电机：dq 模型，Ld、Lq 恒定；不含铁耗、饱和和齿槽转矩。"],
+];
+function spiceModelTip(parts) {
+  const kinds = new Set(parts.map(part => part.kind));
+  const notes = SPICE_MODEL_NOTES.filter(([group]) => group.some(kind => kinds.has(kind))).map(([, note]) => note);
+  return helpTip("模型说明", [`本次导出 ${parts.length} 个元件（叠层模块不另算）。`, "数值可写 500u、50k；兆写 Meg，毫写 m；大写 M 有歧义，不接受。",
+    "检查只看接线和参数格式，不判断工况是否合理。",
+    ...(notes.length ? [`本电路用到的简化模型：<ul>${notes.map(note => `<li>${esc(note)}</li>`).join("")}</ul>`] : []),
+    "简化模型适合看波形和控制，不适合算损耗或判断 ZVS。"]);
+}
 // The "?" beside a heading: rules and assumptions, shown only when opened. Items are HTML.
 function helpTip(label, items) {
   return `<details class="help-tip"><summary aria-label="${esc(label)}" title="${esc(label)}">?</summary><div class="help-body"><ol>${items.map(item => `<li>${item}</li>`).join("")}</ol></div></details>`;
@@ -5147,13 +5423,19 @@ function useLayout(lay) {
 // ---------- describe a new topology (model writes the table) ----------
 // Keep each AI form and its job alive when another dialog replaces dlgBody.
 let describeForm = null, tweakForm = null;
+const AI_JOB_NOTE = "关闭窗口不会取消任务，重新打开可看进度。刷新网页前请先下载或采用结果。";
+const AI_REVIEW_TITLE = "校验通过后让模型看一次成图，连接不变才保留修改。会多花时间。";
+const AI_PROBLEMS = {no_key: "还没有填写 API Key。", no_model: "还没有填写模型 ID。"};
 function showAIForm(title, form, html) {
   if (!form) { form = document.createElement('div'); form.innerHTML = html; }
   showDialog(title, ''); document.getElementById('dlgBody').append(form);
   const infoBox = form.querySelector('[data-ai-info]');
   api('/api/ai-status').then(info => {
-    infoBox.innerHTML = info.problem ? `<span class="bad">${esc(info.problem).replace(/\n/g, '<br>')}</span>`
+    infoBox.innerHTML = AI_PROBLEMS[info.problem_code]
+      ? `<span class="bad">${AI_PROBLEMS[info.problem_code]}</span> <button type="button" data-ai-settings>打开 AI 接口设置…</button>`
+      : info.problem ? `<span class="bad">${esc(info.problem).replace(/\n/g, '<br>')}</span>`
       : `模型：${esc(info.provider)} / ${esc(info.model)}，接口 ${esc(info.base_url)}，单次请求最长等待 ${info.timeout_s} 秒<br>${fmtEfforts(info)}`;
+    infoBox.querySelector('[data-ai-settings]')?.addEventListener('click', () => document.getElementById('aiSettings').click());
   }).catch(e => { infoBox.textContent = e.message; });
   return form;
 }
@@ -5169,9 +5451,12 @@ document.getElementById("describe").onclick = () => {
   const existing = !!describeForm;
   describeForm = showAIForm("描述新拓扑", describeForm, `
     <p id="aiInfo" data-ai-info class="hint">正在读取模型设置…</p>
-    <p class="hint">写清楚是哪种拓扑（例如“二极管钳位型”还是“飞跨电容型”）、开关和二极管、无源元件怎么连、输出接什么。
-      只写名字也可以，但建议先点<b>先看结构</b>：模型列出它理解的元件和连接，你改对了再画。确认采用后另存为新文件，不会覆盖原文件。</p>
-    <p class="hint">关闭或切换窗口不会取消任务；在本页重新打开本窗口可查看进度和结果。刷新网页前请先下载或采用结果。</p>
+    <div class="help-row"><span class="hint">写清拓扑类型、器件怎么连、输出接什么。</span>${helpTip("描述写法", [
+      "类型要写具体，例如“二极管钳位型”或“飞跨电容型”。",
+      "只写拓扑名也可以，模型会按最常见的画法补全。",
+      "建议先点“先看结构”：模型列出元件和连接，改对后再画。",
+      "采用结果时另存为新文件，不覆盖原文件。",
+      AI_JOB_NOTE])}</div>
     <textarea id="descText" rows="4" style="width:100%;box-sizing:border-box"
       placeholder="例：五电平逆变器，两个二极管钳位型三电平桥臂组成全桥，直流侧四个串联电容，交流输出接 L 和 R 负载"></textarea>
     <p id="descWarn" class="hint bad"></p>
@@ -5183,8 +5468,7 @@ document.getElementById("describe").onclick = () => {
     <div id="planBox" style="display:none"><b>模型理解的结构</b>（可以直接修改，按这个画）
       <textarea id="planText" rows="10" style="width:100%;box-sizing:border-box"></textarea></div>
     <p id="planNotice" class="hint"></p>
-    <p><label><input id="descReview" type="checkbox"> 出图后自查</label></p>
-    <p class="hint">校验通过后发送当前图给模型看图，最多再修改一次；连接不变才保留修改。会增加出图与模型请求时间，默认关闭。</p>
+    <p><label title="${AI_REVIEW_TITLE}"><input id="descReview" type="checkbox"> 出图后自查</label></p>
     <p>最多 <input id="descRounds" type="number" min="1" max="8" value="4" style="width:4em"> 轮
       <button id="planGo">先看结构</button>
       <button id="descGo" class="primary">直接生成</button>
@@ -5232,7 +5516,7 @@ document.getElementById("describe").onclick = () => {
       if ($("descText").value.trim() !== t) return;
       if (!m.template) { $("tplHit").style.display = "none"; return; }
       $("tplHit").style.display = "";
-      $("tplHit").innerHTML = `已有手画模板 <b>${esc(m.title)}</b>（<code>${esc(m.template)}</code>），是标准画法，不需要调用模型。
+      $("tplHit").innerHTML = `已有手画模板 <b>${esc(templateTitle(m.title))}</b>（<code>${esc(m.template)}</code>），是标准画法，不需要调用模型。
         <button id="useTpl" class="primary">直接载入模板</button>`;
       $("useTpl").onclick = async () => {
         try {
@@ -5329,7 +5613,7 @@ document.getElementById("describe").onclick = () => {
       ${r.selected_round ? `<p class="hint">候选为第 ${r.selected_round} 轮的坐标表。</p>` : ""}
       ${r.notes && r.notes.length ? `<p class="hint">${r.notes.map(esc).join("<br>")}</p>` : ""}
       ${r.passes_double ? `<p>${r.ok ? "" : "单栏放不下，但"}这张图在双栏下校验通过${r.ok ? "" : "，所以没有继续返工"}。<button id="toDouble">切到双栏</button></p>` : ""}
-      <p class="hint">请对照“模型的说明”核对拓扑本身：校验器只保证画得规整、与模型自己写的网表一致，管不了电路选得对不对。</p>
+      <p class="hint">校验只查画法和接线是否一致，拓扑选得对不对请对照“模型的说明”核对。</p>
       <button id="descApply">采用为当前图并另存…</button>
       <a download="ai-candidate.json" href="data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(r.layout, null, 2))}">下载候选 JSON</a>
       <p id="descSaved"></p>`;
@@ -5366,14 +5650,16 @@ document.getElementById("tweak").onclick = () => {
   const existing = !!tweakForm;
   tweakForm = showAIForm("AI 修改当前图", tweakForm, `
     <p id="twInfo" data-ai-info class="hint">正在读取模型设置…</p>
-    <p class="hint">说清楚要改哪里、哪些位置必须保留。校验和返工后先核对“实际改动”，确认采用后才替换并另存；不满意可撤销。</p>
-    <p class="hint">关闭或切换窗口不会取消任务；在本页重新打开本窗口可查看进度和结果。刷新网页前请先下载或采用结果。</p>
+    <div class="help-row"><span class="hint">说清要改哪里、哪些位置必须保留。</span>${helpTip("修改写法", [
+      "一条要求只改一处，例如“RL 右移 0.5 格”。",
+      "生成后先核对“实际改动”，确认采用才替换当前图并另存。",
+      "采用后不满意，可用撤销恢复。",
+      AI_JOB_NOTE])}</div>
     <div id="twWidth" class="hint"></div>
     <textarea id="twText" rows="3" style="width:100%;box-sizing:border-box"
       placeholder="例：把 v_sw 标签放到开关节点上方；输入侧加一个电容 Cin；RL 右移 0.5 格"></textarea>
     <div data-reference-images></div>
-    <p><label><input id="twReview" type="checkbox"> 出图后自查</label></p>
-    <p class="hint">校验通过后发送当前图给模型看图，最多再修改一次；连接不变才保留修改。会增加出图与模型请求时间，默认关闭。</p>
+    <p><label title="${AI_REVIEW_TITLE}"><input id="twReview" type="checkbox"> 出图后自查</label></p>
     <p>最多 <input id="twRounds" type="number" min="1" max="8" value="3" style="width:4em"> 轮
       <button id="twGo" class="primary">修改</button> <button id="twCancel" style="display:none">取消</button></p>
     <div id="twState"></div>`);
@@ -5465,7 +5751,7 @@ document.getElementById("tweak").onclick = () => {
       ${changedSinceRequest() ? '<p class="bad">当前图已发生变化，保留了你后续的修改；替换会覆盖这些修改。</p>' : ''}
       <p><b>本次要求</b></p><pre style="white-space:pre-wrap">${esc(instruction)}</pre>
       ${placementChanges.length ? `<p class="bad"><b>发现排版变化，请核对是否与你的保留要求冲突：</b></p><ul>${placementChanges.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
-      <p class="hint">校验通过不代表满足所有保留要求。发现不符请修改上方要求后重新请求，或下载候选另行查看。</p>
+      <p class="hint">校验不检查你的保留要求，请逐条核对下面的实际改动。</p>
       ${last.note ? `<p><b>模型的说明</b></p><pre style="white-space:pre-wrap">${esc(last.note)}</pre>` : ''}
       <p><b>实际改动</b>（相对请求前图纸）</p><ul>${(r.changes || []).map(c => `<li>${esc(c)}</li>`).join('')}</ul>
       ${(r.notes || []).map(n => `<p class="hint">${esc(n)}</p>`).join('')}
@@ -5527,6 +5813,7 @@ function flash(msg, bad) { const st = document.getElementById("status"); const o
 async function initializeEditor() {
   const st = await api("/api/state");
   layout = st.layout; profile = st.profile; TWO_TERMINAL = st.two_terminal;
+  window.cdVersion = st.version;
   fileSections = new Set(Object.keys(st.layout));
   window.moduleSymbolChoices = st.module_symbols;
   defaultExportDir = st.out_dir;
@@ -5567,10 +5854,14 @@ async function initializeEditor() {
 <script src="/simulation-workspace.js"></script>
 <script src="/simulation-recommendations.js"></script>
 <script src="/parameter-search.js"></script>
+<script src="/stress-table.js"></script>
+<script src="/magnetics-design.js"></script>
+<script src="/test-steps.js"></script>
 <script src="/emi.js"></script>
 <script src="/impedance.js"></script>
 <script src="/impedance-ratio.js"></script>
 <script src="/ai-settings.js"></script>
+<script src="/update-check.js"></script>
 <script src="/digital-control.js"></script>
 <script src="/auto-modes.js"></script>
 <script src="/reference-images.js"></script>

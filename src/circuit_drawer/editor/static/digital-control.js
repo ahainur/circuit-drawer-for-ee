@@ -44,7 +44,7 @@ window.CircuitDrawerDigital = {
     }
     const hint = document.createElement("p");
     hint.className = "hint";
-    hint.textContent = "ADC 量程按绑定输入的物理数值填写。定点设置作用于方块输出和存储状态，字长支持 8–24 位。";
+    hint.textContent = "ADC 量程按输入的物理量填写。定点字长 8–24 位，作用于输出和状态。";
     box.append(hint);
     enabled.onchange = () => { settings.disabled = !enabled.checked; };
     enabled.onchange();

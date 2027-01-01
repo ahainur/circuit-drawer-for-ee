@@ -1,0 +1,110 @@
+{
+ "format": "circuit-drawer.data-figure/1",
+ "kind": "waterfall",
+ "x": {
+  "column": "simulation.components.RL.value",
+  "label": "R_L",
+  "unit": "Ω",
+  "factor": 1,
+  "scale": "log"
+ },
+ "z": {
+  "column": "ripple_pct",
+  "label": "Output ripple"
+ },
+ "depth": {
+  "label": "Duty ratio"
+ },
+ "traces": [
+  {
+   "at": 0.2,
+   "where": {
+    "simulation.components.S1.duty": {
+     "min": 0.1998,
+     "max": 0.2002
+    }
+   },
+   "data": "scan"
+  },
+  {
+   "at": 0.3,
+   "where": {
+    "simulation.components.S1.duty": {
+     "min": 0.29969999999999997,
+     "max": 0.30029999999999996
+    }
+   },
+   "data": "scan"
+  },
+  {
+   "at": 0.4,
+   "where": {
+    "simulation.components.S1.duty": {
+     "min": 0.3996,
+     "max": 0.4004
+    }
+   },
+   "data": "scan"
+  },
+  {
+   "at": 0.5,
+   "where": {
+    "simulation.components.S1.duty": {
+     "min": 0.4995,
+     "max": 0.5005
+    }
+   },
+   "data": "scan"
+  },
+  {
+   "at": 0.6,
+   "where": {
+    "simulation.components.S1.duty": {
+     "min": 0.5993999999999999,
+     "max": 0.6005999999999999
+    }
+   },
+   "data": "scan"
+  }
+ ],
+ "mark": "line+points",
+ "color": {
+  "column": "mean_v",
+  "label": "V_o"
+ },
+ "data": {
+  "scan": {
+   "source": "data/scan_847362f9ee28275f.csv",
+   "sha256": "847362f9ee28275fdefa9730c9d172f46ccbce7ce8d83f129c024b0cddba0197",
+   "units": {
+    "simulation.components.S1.duty": "1",
+    "simulation.components.RL.value": null,
+    "mean_v": "V",
+    "ripple_pct": "%"
+   },
+   "flags": {
+    "mean_v": {
+     "58": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ]
+    },
+    "ripple_pct": {
+     "58": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ]
+    }
+   },
+   "origin": {
+    "path": "ibb.json",
+    "sha256": "20b7e3269b03688f485e108b76524e5b2fdd086f478b3f063562ad07a6f45df5",
+    "kind": "parameter-search"
+   }
+  }
+ },
+ "print": {
+  "profile": "ieee-single",
+  "style": "slate-trio"
+ }
+}

@@ -1,5 +1,19 @@
 {
   "name": "single_stage_sst_modules",
+  "figure": {
+    "compositions": [
+      {
+        "id": "SST-details",
+        "preset": "main_plus_two",
+        "align": "height",
+        "subfigures": [
+          {"kind": "circuit", "caption": "Single-stage SST"},
+          {"kind": "detail", "instance": "SM1", "caption": "SM cell"},
+          {"kind": "detail", "instance": "IDC", "caption": "Isolated converter"}
+        ]
+      }
+    ]
+  },
   "elements": [
     {
       "id": "Vx",
@@ -829,23 +843,15 @@
                 1.4
               ],
               [
-                0.7,
-                1.4
-              ],
-              [
-                0.7,
-                1.8
-              ],
-              [
                 2.8,
-                1.8
+                1.4
               ]
             ]
           ],
           "hops": [
             [
               1.2,
-              1.8
+              1.4
             ]
           ],
           "annotations": [],

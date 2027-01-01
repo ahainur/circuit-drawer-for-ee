@@ -15,14 +15,15 @@ from itertools import combinations
 
 from .geometry import (WINDING_GAP, BODY_FRAC, symbol_kind, EPS, MIN_LEAD, SW_HALF_SPAN, SW_LEFT, Box, sw_k, Footprint,
                        COIL_HALF_W, CORE_GAP, Scale, annotation_box, axis_sizes,
-                       footprint, is_diagonal, scaled, transformer_frame, unscaled,
+                       footprint, is_diagonal, scaled, stacked_port_segment, transformer_frame, unscaled,
                        callout_box, callout_gap, callout_label_box, callout_shape, region_label_box,
                        region_rect, block_rect, block_text_box, isolation_bars, isolation_gap,
                        text_clearance)
 from .layout import (EXTRA_WINDINGS, MAX_WINDINGS, OPTIONAL_PINS, PIN_NAMES, SWITCHES, TWO_TERMINAL,
                      Layout, Point, windings)
 from .profiles import Profile
-from .regions import ink_problems, problems as region_problems, safe_regions
+from .regions import (ink_problems, outline_area, outline_holes, outline_rects, point_in_outline,
+                      problems as region_problems, safe_regions)
 from .schema import element_problems
 from .glyphs import problems as glyph_problems
 from .blocks import TEXT_PAD as BLOCK_TEXT_PAD, problems as block_problems, safe_blocks
@@ -141,6 +142,19 @@ def _cross_point(a: Seg, b: Seg) -> Point | None:
     return (a.p[0] + t * d1[0], a.p[1] + t * d1[1])
 
 
+def _segments_cross(a: Seg, b: Seg) -> bool:
+    """True when two segments meet anywhere, ends included, or run on top of
+    each other."""
+    def within(pt: Point, g: Seg) -> bool:
+        return (min(g.p[0], g.q[0]) - EPS <= pt[0] <= max(g.p[0], g.q[0]) + EPS
+                and min(g.p[1], g.q[1]) - EPS <= pt[1] <= max(g.p[1], g.q[1]) + EPS)
+    x = _cross_point(a, b)
+    if x is not None:
+        return within(x, a) and within(x, b)
+    gap, overlap = _parallel(a, b)
+    return gap < EPS and overlap > -EPS
+
+
 def _parallel(a: Seg, b: Seg) -> tuple[float, float]:
     """Gap between two parallel lines and how far they run side by side."""
     dx, dy = a.q[0] - a.p[0], a.q[1] - a.p[1]
@@ -177,7 +191,18 @@ def footprints(layout: Layout, s: Scale, prof: Profile) -> dict[str, Footprint]:
     return {el.id: footprint(el, s, prof) for el in layout.elements}
 
 
+def port_joins(layout: Layout) -> list[list[str]]:
+    """Net labels: top-level terminals sharing a join name are one net (module copies excluded)."""
+    groups: dict[str, list[str]] = {}
+    for el in layout.elements:
+        name = el.opts.get("join") if el.kind == "port" else None
+        if isinstance(name, str) and name.strip() and "/" not in el.id:
+            groups.setdefault(name.strip(), []).append(f"{el.id}.p")
+    return [refs for refs in groups.values() if len(refs) > 1]
+
+
 def validate(layout: Layout, s: Scale, prof: Profile, *, connections=(), reserve_label_space=False) -> Report:
+    connections = [*connections, *port_joins(layout)]
     rep = Report(scale=s)
     rep.checked_stages.append("geometry")
 
@@ -248,6 +273,9 @@ def validate(layout: Layout, s: Scale, prof: Profile, *, connections=(), reserve
         add(Issue("bad-source-wave", msg))
     for msg in glyph_problems(layout):
         add(Issue("bad-glyph", msg))
+    from .meters import problems as meter_problems
+    for msg in meter_problems(layout):
+        add(Issue("bad-meter", msg))
     for msg in block_problems(layout):
         add(Issue("bad-block", msg))
     if not schema_ok:
@@ -317,13 +345,17 @@ def validate(layout: Layout, s: Scale, prof: Profile, *, connections=(), reserve
             along, across = (s.y, s.x) if axis[0] == 0 else (s.x, s.y)
             xp, xs = P["p1"][0], P["s1"][0]
             sec = ["s1"] + (["sct"] if "sct" in P else []) + ["s2"]
-            lo = max(WINDING_GAP[0], 2 * (COIL_HALF_W + CORE_GAP) * width + 0.04 + MIN_LEAD)
+            # Coils, core lines and a visible gap on each side: anything
+            # narrower really overlaps on paper. WINDING_GAP is only the
+            # recommended look, so 0.46-0.50 cm is accepted without an issue.
+            fit = 2 * (COIL_HALF_W + CORE_GAP) * width + 0.04 + MIN_LEAD
+            lo = max(WINDING_GAP[0], fit)
             hi = max(WINDING_GAP[1], lo)
             if abs(P["p2"][0] - xp) > EPS or any(abs(P[k][0] - xs) > EPS for k in sec):
                 add(Issue("not-orthogonal", f"{el.id}: windings must be parallel and horizontal or vertical"))
-            elif xs - xp < lo - EPS:
+            elif xs - xp < fit - EPS:
                 add(Issue("winding-gap", f"{el.id}: secondary must sit "
-                          f"{lo / across:.2f}-{hi / across:.2f} units from the primary "
+                          f"{fit / across:.2f}-{hi / across:.2f} units from the primary "
                           f"along its local right axis (now {(xs - xp) / across:.2f})"))
             elif xs - xp > hi + EPS:
                 add(Issue("winding-wide", f"{el.id}: winding spacing on paper is {xs - xp:.3f} cm "
@@ -362,7 +394,7 @@ def validate(layout: Layout, s: Scale, prof: Profile, *, connections=(), reserve
 
     # ---- 2. wires ---------------------------------------------------------
     segs: list[Seg] = []
-    # a 45-degree wire may only continue a 45-degree part along its own line
+    # A 45-degree lead follows its device or spans matched taps on stacked sheets.
     diag_axes = [Seg(scaled(e.pins["a"], s), scaled(e.pins["b"], s), e.id, "lead")
                  for e in layout.elements if e.kind in TWO_TERMINAL
                  and is_diagonal(e.pins["a"], e.pins["b"])]
@@ -373,6 +405,12 @@ def validate(layout: Layout, s: Scale, prof: Profile, *, connections=(), reserve
             return abs((pt[0] - g.p[0]) * dy - (pt[1] - g.p[1]) * dx) / (dx * dx + dy * dy) ** 0.5 < EPS
         return any(on_line(p, g) and on_line(q, g) for g in diag_axes)
 
+    def valid_diagonal(p, q):
+        a, b = _key(unscaled(p, s)), _key(unscaled(q, s))
+        if not is_diagonal(a, b):
+            return False
+        return on_diag_axis(p, q) or (abs(s.x-s.y) < EPS and stacked_port_segment(layout, a, b))
+
     for i, w in enumerate(layout.wires):
         if len(w) < 2:
             add(Issue("short-wire", f"wire[{i}] needs at least two points"))
@@ -381,12 +419,10 @@ def validate(layout: Layout, s: Scale, prof: Profile, *, connections=(), reserve
         for p, q in zip(pts, pts[1:]):
             if _same_point(p, q):
                 add(Issue("zero-length", f"wire[{i}] repeats point {_fmt(p, s)}"))
-            elif abs(p[0] - q[0]) > EPS and abs(p[1] - q[1]) > EPS and \
-                    not (is_diagonal(unscaled(p, s), unscaled(q, s))
-                         and on_diag_axis(p, q)):
+            elif abs(p[0] - q[0]) > EPS and abs(p[1] - q[1]) > EPS and not valid_diagonal(p, q):
                 add(Issue("not-orthogonal", f"wire[{i}] segment {_fmt(p, s)} -> "
                           f"{_fmt(q, s)} is diagonal; insert a corner point (a 45-degree "
-                          f"wire is allowed only on the line of a 45-degree part)"))
+                          f"wire must follow a 45-degree part or verified stacked port taps)"))
             else:
                 segs.append(Seg(p, q, f"wire[{i}]", "wire"))
     for el in layout.elements:
@@ -398,12 +434,33 @@ def validate(layout: Layout, s: Scale, prof: Profile, *, connections=(), reserve
         return rep
 
     rep.checked_stages.append("connections")
+    # measurement marks sit on a wire; their arrow is checked as a line
+    from .meters import crowded, meters, out_problem, resolved, shape as meter_shape, wire_axis
+    meter_at: dict[str, Point] = {}
+    meter_marks = []
+    for i, m in enumerate(meters(layout)):
+        if m is None:
+            continue
+        axis, why = wire_axis(layout, m["at"], s)
+        if axis is not None and (near := crowded(layout, m, axis, s)):
+            axis, why = None, near
+        if axis is None:
+            add(Issue("meter-off-wire", f"meters[{i}] ({m['kind']}) at "
+                      f"{_fmt(scaled(m['at'], s), s)} {why}"))
+            continue
+        m = resolved(m, axis)
+        if (msg := out_problem(m, axis)):
+            add(Issue("bad-meter", f"meters[{i}]: {msg}"))
+            continue
+        meter_at[f"meters[{i}]"] = scaled(m["at"], s)
+        meter_marks.append((f"meters[{i}]", meter_shape(m, axis, s, prof)))
     # ---- 3. symbol bodies -------------------------------------------------
     bodies = [(el.id, b) for el in layout.elements for b in fps[el.id].bodies]
     bodies += [(f"wave of {eid}", fp.extra["source_wave"]["box"])
                for eid, fp in fps.items() if "source_wave" in fp.extra]
     bodies += [(f"wave_symbols[{i}]", wave_symbol(scaled(w["at"], s), w["wave"], w["scale"])[1])
                for i, w in enumerate(wave_symbols(layout)) if w is not None]
+    bodies += [(eid, b) for eid, sh in meter_marks for b in sh.bodies]
     for (ia, ba), (ib, bb) in combinations(bodies, 2):
         if ia != ib and ba.overlaps(bb, BODY_CLEARANCE):
             add(Issue("body-overlap", f"{ia} and {ib} symbols overlap or are "
@@ -413,6 +470,10 @@ def validate(layout: Layout, s: Scale, prof: Profile, *, connections=(), reserve
     for seg in segs:
         for eid, b in bodies:
             if seg.owner != eid and b.hits_segment(seg.p, seg.q):
+                host = meter_at.get(eid)
+                if host is not None and (_on_interior(host, seg) or _same_point(host, seg.p)
+                                         or _same_point(host, seg.q)):
+                    continue        # the wire the mark sits on
                 if eid in on_wire:
                     crossed.add(eid)
                     continue
@@ -421,6 +482,17 @@ def validate(layout: Layout, s: Scale, prof: Profile, *, connections=(), reserve
     for eid in sorted(crossed):
         add(Issue("on-wire-allowed", f"{eid} sits on a wire on purpose (on_wire); the wire "
                   f"under it is hidden in the drawing and stays connected", "note"))
+    meter_lines = [Seg(*sh.arrow, eid, "meter") for eid, sh in meter_marks if sh.arrow]
+    for g in meter_lines:
+        for eid, b in bodies:
+            if eid != g.owner and b.hits_segment(g.p, g.q):
+                add(Issue("line-through-body", f"the arrow of {g.owner} runs through the symbol "
+                          f"of {eid}; shorten it or turn it to the other side"))
+        for w in segs:
+            if w.kind == "wire" and _segments_cross(g, w):
+                add(Issue("meter-arrow-crosses", f"the arrow of {g.owner} crosses {w.owner}; "
+                          f"shorten it or turn it to the other side", "warning"))
+                break
 
     # ---- 4. line against line --------------------------------------------
     hops = [scaled(h, s) for h in layout.hops]
@@ -596,8 +668,13 @@ def validate(layout: Layout, s: Scale, prof: Profile, *, connections=(), reserve
     # ---- 7. regions and callouts ------------------------------------------
     regions, callouts = safe_regions(layout, s, prof)
     _check_regions(regions, callouts, bodies, s, add)
+    _check_region_frames(regions, [g for g in segs if g.kind == "wire"],
+                         [scaled(j, s) for j in rep.junctions], s, prof, add,
+                         [scaled(e.pins["p"], s) for e in layout.elements if e.kind == "port" and "p" in e.pins])
     _check_details(regions, callouts, [g for g in segs if g.kind == "wire"], s, add)
     _check_members(regions, fps, s, add)
+    _check_frame_leads(layout, regions, s, add, fps, prof)
+    _check_frame_overlap(regions, s, prof, add)
     blocks = safe_blocks(layout)
     _check_blocks(blocks, callouts, bodies, segs, s, prof, add)
 
@@ -614,7 +691,7 @@ def validate(layout: Layout, s: Scale, prof: Profile, *, connections=(), reserve
         labels = [fp.extra["ink_label"]] if "ink_label" in fp.extra and not reserve_label_space else fp.labels
         texts += [(f"label of {el.id}", b, text_clearance(el.opts.get("label_size"), prof)) for b in labels]
     for r in regions:
-        if (box := region_label_box(r, s, prof)) is not None:
+        if (box := region_label_box(r, s, prof, ink=not reserve_label_space)) is not None:
             texts.append((f"label of {r.name}", box, text_clearance(r.size, prof)))
     callout_lines = []
     for c in callouts:
@@ -633,6 +710,8 @@ def validate(layout: Layout, s: Scale, prof: Profile, *, connections=(), reserve
     for b in blocks:
         if (box := block_text_box(b, s, prof)) is not None:
             texts.append((f"text of {b.name}", box, text_clearance(b.size, prof)))
+    texts += [(f"label of {eid}", sh.label, text_clearance(sh.font_pt, prof))
+              for eid, sh in meter_marks if sh.label is not None]
     for a in layout.annotations:
         texts.append((f"text {a.text!r}", annotation_box(a, s, prof), text_clearance(a.size, prof)))
         if ARROW_TEXT.fullmatch(a.text.strip()):
@@ -649,7 +728,16 @@ def validate(layout: Layout, s: Scale, prof: Profile, *, connections=(), reserve
             if label.blocked:
                 add(Issue("electrical-label-space", f"{label.ref}: no clear space for {label.text}; "
                           "move nearby elements/text or shorten the network name in the editor"))
+    sheets = [(_region_areas(r, s), _frame_edges(r, s)) for r in regions]
     for name, box, clearance in texts:
+        ink = Box(box.x0 + LEAD_STUB/2, box.y0 + LEAD_STUB/2, box.x1 - LEAD_STUB/2, box.y1 - LEAD_STUB/2)
+        for k, (r, (_, edges)) in enumerate(zip(regions, sheets)):
+            # of the frames the program fits; an edge under a later frame that holds the whole text is not seen
+            if (r.fitted and name != f"label of {r.name}" and any(ink.hits_segment(p, q) for p, q in edges)
+                    and not any(regions[j].fill != "none" and any(_contains(a, box) for a in sheets[j][0])
+                                for j in range(k + 1, len(regions)))):
+                label_issue("region-cuts-text", f"the edge of {r.name} runs through {name}; move the text or its "
+                            f"part, or put the text on another side of its part", box)
         for eid, b in bodies:
             target = b if reserve_label_space else ink_bodies.get(eid, b)
             if name.endswith(f"of {eid}") or not box.overlaps(target, clearance):
@@ -658,7 +746,7 @@ def validate(layout: Layout, s: Scale, prof: Profile, *, connections=(), reserve
                 label_issue("text-on-symbol", f"{name} overlaps the symbol of {eid}", box)
             else:
                 label_issue("text-clearance", f"{name} is close to the symbol of {eid}", box)
-        for g in segs:
+        for g in segs + meter_lines:
             if box.hits_segment(g.p, g.q):
                 label_issue("text-on-line", f"{name} is crossed by {g.owner} "
                             f"{_fmt(g.p, s)} -> {_fmt(g.q, s)}", box)
@@ -689,20 +777,45 @@ def _contains(outer: Box, inner: Box) -> bool:
             and outer.y0 - EPS <= inner.y0 and inner.y1 <= outer.y1 + EPS)
 
 
+def _core(b: Box) -> Box:
+    """A symbol or label box less FRAME_SLIP: a frame edge on its very rim does not cut it."""
+    return Box(b.x0 + FRAME_SLIP, b.y0 + FRAME_SLIP, b.x1 - FRAME_SLIP, b.y1 - FRAME_SLIP)
+
+
+def _region_areas(region, scale):
+    """Rectangles that cover the front sheet exactly: the sheet itself, or the largest
+    rectangles inside an L or U (a box inside the sheet lies wholly in one of them)."""
+    box = region_rect(region, scale)
+    outline = region.outline((box.x0, box.y0, box.x1, box.y1))
+    if not outline:
+        return (box,)
+    return tuple(Box(*r) for r in outline_rects(outline))
+
+
+def _region_holes(region, scale):
+    """The cut corners of a front sheet: parts of its rectangle it leaves out."""
+    box = region_rect(region, scale)
+    outline = region.outline((box.x0, box.y0, box.x1, box.y1))
+    return [Box(*r) for r in outline_holes(outline)] if outline else []
+
+
 def _check_regions(regions, callouts, bodies, s: Scale, add) -> None:
     """A region's edge (or a panel behind it) must not cut a symbol in two,
     and a callout arrow must not cover one."""
-    for r in regions:
-        front = region_rect(r, s)
+    opaque = [(_region_areas(r, s) if r.fill != "none" else ()) for r in regions]
+    for index, r in enumerate(regions):
         hit: set[str] = set()
         for k in range(len(r.layers) + 1):
             rect = region_rect(r, s, k)
+            outline = r.outline((rect.x0,rect.y0,rect.x1,rect.y1))
+            edges = list(zip(outline,outline[1:]+outline[:1])) if outline else list(_edges(rect))
             for eid, b in bodies:
                 if eid in hit:
                     continue
-                if k and r.fill != "none" and _contains(front, b):
-                    continue            # the opaque front panel hides that edge
-                if any(b.hits_segment(p, q) for p, q in _edges(rect)):
+                covers = opaque[index if k else index+1:]
+                if any(_contains(area, b) for group in covers for area in group):
+                    continue
+                if any(_core(b).hits_segment(p, q) for p, q in edges):
                     hit.add(eid)
                     where = "edge" if k == 0 else f"stacked panel {k}"
                     add(Issue("region-cuts-symbol", f"the {where} of {r.name} runs through "
@@ -717,6 +830,236 @@ def _check_regions(regions, callouts, bodies, s: Scale, add) -> None:
             if not c.over_parts and (covered or any(b.hits_segment(p, q) for p, q in segs)):
                 add(Issue("callout-on-symbol", f"{c.name} covers the symbol of {eid}; "
                           f"end the arrow before the part"))
+
+
+REGION_WIRE_CLEAR = 0.06   # cm: a frame closer than this to a parallel wire looks stuck to it
+REGION_DOT_CLEAR = 0.15    # cm from a frame to a junction dot's centre (dot radius plus a gap)
+FRAME_SLIP = 0.005         # cm, a quarter of a line: symbols keep their printed size when a figure is refitted to
+                           # the column by a few parts in a thousand, and an edge set on a symbol's rim slips
+TITLE_ROW_SLACK = 0.3      # cm: titles closer than this in height read as one row
+TITLE_OVERHANG = 0.15      # cm a title may stick out past either side of its frame
+FRAME_ADVICE = ("region-title-wide", "region-touches-wire", "region-titles-uneven")
+
+
+def _frame_edges(r, s: Scale):
+    rect = region_rect(r, s)
+    outline = r.outline((rect.x0, rect.y0, rect.x1, rect.y1))
+    return list(zip(outline, outline[1:] + outline[:1])) if outline else list(_edges(rect))
+
+
+def _along(edge, g: Seg, clear: float) -> bool:
+    """A wire running beside a frame edge, closer than clear, over more than clear."""
+    (ax, ay), (bx, by) = edge
+    if abs(ay - by) < EPS and g.horizontal:
+        lo, hi = max(min(ax, bx), min(g.p[0], g.q[0])), min(max(ax, bx), max(g.p[0], g.q[0]))
+        return abs(ay - g.p[1]) < clear - EPS and hi - lo > clear
+    if abs(ax - bx) < EPS and g.vertical:
+        lo, hi = max(min(ay, by), min(g.p[1], g.q[1])), min(max(ay, by), max(g.p[1], g.q[1]))
+        return abs(ax - g.p[0]) < clear - EPS and hi - lo > clear
+    return False
+
+
+def _near(edge, point, clear: float) -> bool:
+    (ax, ay), (bx, by) = edge
+    x = min(max(point[0], min(ax, bx)), max(ax, bx))
+    y = min(max(point[1], min(ay, by)), max(ay, by))
+    return math.hypot(point[0] - x, point[1] - y) < clear
+
+
+def _check_region_frames(regions, wires, junctions, s: Scale, prof: Profile, add, ports=()) -> None:
+    """Printed-figure advice on stage frames (warnings only): a title sticking
+    out well past its frame, a frame drawn along a wire or past a junction dot, and
+    titles of side-by-side frames at slightly different heights.  A frame with
+    terminals on its outline is a block the wiring connects to (a module box),
+    so wires meeting it there are expected."""
+    titles = []
+    for r in regions:
+        rect = region_rect(r, s)
+        label = region_label_box(r, s, prof, ink=True)
+        if label is not None and r.label_pos in ("above", "below", "inside") \
+                and max(rect.x0 - label.x0, label.x1 - rect.x1) > TITLE_OVERHANG:
+            add(Issue("region-title-wide", f"the title of {r.name} is wider than its frame; "
+                      f"widen the frame or shorten the title", "warning"))
+        if label is not None and r.label_pos in ("above", "below"):
+            titles.append((r, rect, label))
+        edges = _frame_edges(r, s)
+        if any(_near(e, p, EPS) for e in edges for p in ports):
+            continue
+        touching = list(dict.fromkeys(g.owner for g in wires
+                                      if any(_along(e, g, REGION_WIRE_CLEAR) for e in edges)))
+        dots = [j for j in junctions if any(_near(e, j, REGION_DOT_CLEAR) for e in edges)]
+        if touching or dots:
+            what = [f"runs along {', '.join(touching[:3])}{' ...' if len(touching) > 3 else ''}"] if touching else []
+            what += [f"passes the junction dot at {_fmt(dots[0], s)}"] if dots else []
+            if getattr(r, "fitted", False):
+                # The program fits this frame; its edge found no place between the
+                # members and that wire (the parts stand too close to it).
+                from .frame_fit import MIN_PAD, WIRE_CLEAR
+                fix = (f"the program fits this frame to its members, so move that wire, or the group's "
+                       f"parts with their wires, about {math.ceil((MIN_PAD + WIRE_CLEAR)*10)/10:.1f} cm "
+                       f"further apart")
+            else:
+                fix = "move the frame edge clear so the frame and the wiring read apart"
+            add(Issue("region-touches-wire", f"the frame of {r.name} {' and '.join(what)}; {fix}", "warning"))
+    for (a, ra, la), (b, rb, lb) in combinations(titles, 2):
+        side = min(ra.y1, rb.y1) - max(ra.y0, rb.y0) > .5 * min(ra.y1 - ra.y0, rb.y1 - rb.y0)
+        dy = abs((la.y0 + la.y1) - (lb.y0 + lb.y1)) / 2
+        if a.label_pos == b.label_pos and side and EPS < dy < TITLE_ROW_SLACK:
+            add(Issue("region-titles-uneven", f"the titles of {a.name} and {b.name} sit "
+                      f"{dy:.2f} cm apart in height; align the frame edges they hang from", "warning"))
+
+
+LEAD_STUB = 0.05   # cm of a member's lead outside its frame that a reader sees as a stub
+# Printed cm: a lead cut within this of another group's frame was left out to keep the
+# frames apart (the frame pad plus the gap between frames, frame_fit.PAD + FRAME_GAP).
+FRAME_REACH = 0.3
+
+
+def _check_frame_leads(layout, regions, s: Scale, add, fps=None, prof: Profile | None = None) -> None:
+    """A frame around parts takes in each member's short lead up to its first bend or
+    junction (the rule the program fits frames by, frame_fit.Wiring.leads): an edge
+    that cuts such a lead leaves a stub of wire sticking out, often into the next
+    frame (trial run 2026-12-02: low-side source to the return line, C_IN to ground).
+    A lead the frame leaves out names what stands in its way (review of PR #366:
+    the I_IN meter beside the precharge switch)."""
+    from .frame_fit import LEAD_PAD, PART_CLEAR, Wiring
+    elements = {e.id: e for e in layout.elements}
+    framed = [r for r in regions if r.members and all(m in elements for m in r.members)]
+    if not framed:
+        return
+    wiring = Wiring(layout, s)
+    # What a fitted frame keeps out: other parts and their labels, free text, meters.
+    things = [(eid, eid, [*fp.bodies, *fp.labels]) for eid, fp in (fps or {}).items()]
+    if prof is not None:
+        from .geometry import annotation_box
+        for i, ann in enumerate(getattr(layout, "annotations", None) or []):
+            try:
+                things.append((None, f"annotations[{i}]", [annotation_box(ann, s, prof)]))
+            except (KeyError, ValueError, TypeError):
+                continue
+        try:
+            from . import meters as meter_marks
+            for item in meter_marks.placed(layout, s, prof):
+                if item is not None:
+                    things.append((None, f"meters[{item[0]}]", [meter_marks.extent(item[3], label=True)]))
+        except (KeyError, ValueError, TypeError):
+            pass
+    leads = {id(r): wiring.leads([(p[0] * s.x, p[1] * s.y) for m in r.members for p in elements[m].pins.values()],
+                                 set(r.members)) for r in framed}
+    for r in framed:
+        rect = region_rect(r, s)
+        outline = (r.outline((rect.x0, rect.y0, rect.x1, rect.y1))
+                   or [(rect.x0, rect.y0), (rect.x1, rect.y0), (rect.x1, rect.y1), (rect.x0, rect.y1)])
+        # A lead that ends where a wire from another frame's members ends (the leg of
+        # the next stage) links the two stages: it has to cross from one into the other.
+        linked = {path[-1] for o in framed if o is not r for path, _, _ in leads[id(o)]}
+        # Frames of other groups (not one holding this one): a lead cut where one of
+        # them stands close was left out to keep the two frames apart.
+        others = [(o, _region_areas(o, s)) for o in framed
+                  if o is not r and not set(r.members) <= set(o.members) and not set(o.members) <= set(r.members)]
+        cut, crowded, room, blocking, moves = [], [], 0.0, [], []
+        for path, kind, take in leads[id(r)]:
+            if not take or not point_in_outline(path[0], outline) or path[-1] in linked:
+                continue
+            out, outside = 0.0, []
+            for p, q in zip(path, path[1:]):
+                n = max(1, math.ceil(math.dist(p, q) / 0.02))
+                for k in range(n):
+                    m = (p[0] + (q[0] - p[0]) * (k + .5) / n, p[1] + (q[1] - p[1]) * (k + .5) / n)
+                    if not point_in_outline(m, outline):
+                        out += math.dist(p, q) / n
+                        outside.append(m)
+            if out > LEAD_STUB:
+                owner = next((f"{e}.{pin}" for e, pin in wiring.pins_at.get(path[0], ()) if e in r.members), "a member")
+                cut.append(f"{owner} ({out:.2f} cm outside)")
+                near = [o.name for o, areas in others if any(
+                    a.x0 - FRAME_REACH <= x <= a.x1 + FRAME_REACH and a.y0 - FRAME_REACH <= y <= a.y1 + FRAME_REACH
+                    for a in areas for x, y in outside)]
+                if near:
+                    crowded += [n for n in near if n not in crowded]
+                    room = max(room, out)
+                # Where the frame has to reach to hold the lead with its pad: what
+                # stands there and how far into it.
+                xs, ys = [x for x, _ in path], [y for _, y in path]
+                need = Box(min(rect.x0, min(xs) - LEAD_PAD), min(rect.y0, min(ys) - LEAD_PAD),
+                           max(rect.x1, max(xs) + LEAD_PAD), max(rect.y1, max(ys) + LEAD_PAD))
+                for eid, name, boxes in things:
+                    if eid in r.members:
+                        continue
+                    for b in boxes:
+                        g = Box(b.x0 - PART_CLEAR, b.y0 - PART_CLEAR, b.x1 + PART_CLEAR, b.y1 + PART_CLEAR)
+                        if not g.overlaps(need):
+                            continue
+                        meet = Box(max(g.x0, need.x0), max(g.y0, need.y0), min(g.x1, need.x1), min(g.y1, need.y1))
+                        if (meet.x0 >= rect.x0 - EPS and meet.x1 <= rect.x1 + EPS
+                                and meet.y0 >= rect.y0 - EPS and meet.y1 <= rect.y1 + EPS):
+                            continue    # not where the frame would have to grow
+                        # the shortest way out of the area the frame needs
+                        way = min((g.x1 - need.x0, "left"), (need.x1 - g.x0, "right"),
+                                  (g.y1 - need.y0, "down"), (need.y1 - g.y0, "up"))
+                        if name not in blocking:
+                            blocking.append(name)
+                            moves.append((name, way, need))
+        if cut:
+            if crowded:
+                from .frame_fit import FRAME_GAP
+                fix = (f"the frame of {', '.join(crowded)} stands too close to leave it room: move the two "
+                       f"groups of parts about {room + FRAME_GAP:.2f} cm further apart")
+            elif r.fitted and blocking:
+                name, (dist, way), need = moves[0]
+                fix = (f"the program fits this frame to its members and would take the lead in, but "
+                       f"{', '.join(blocking[:3])} stands where the frame would have to reach (x "
+                       f"{need.x0/s.x:.2f} to {need.x1/s.x:.2f}, y {need.y0/s.y:.2f} to {need.y1/s.y:.2f} "
+                       f"in layout units): move {name} out of that area, the shortest way about "
+                       f"{(dist + 0.02)/(s.x if way in ('left', 'right') else s.y):.2f} {way}, or shorten "
+                       f"the lead")
+            elif r.fitted:
+                fix = ("the program fits this frame to its members and takes the lead in unless a part, "
+                       "label or meter outside the frame stands in the way: move that clear of the lead")
+            else:
+                fix = ('write the frame as fit: "members" so the program takes the lead in, or move its '
+                       'fixed edge past the bend')
+            add(Issue("region-cuts-lead", f"the frame of {r.name} cuts the lead from "
+                      f"{', '.join(cut[:3])}{' ...' if len(cut) > 3 else ''} before its first bend or "
+                      f"junction; {fix}", "warning"))
+
+
+def _check_frame_overlap(regions, s: Scale, prof: Profile, add) -> None:
+    """Frames around two different groups of parts neither overlap nor nearly touch,
+    and neither sits on the other's title (review of PR #366: modules set close
+    and an LLC bridge beside its tank overlapped; a stage title lay on the top edge of
+    the frame below). Frames that share members (one holding the other) are exempt."""
+    from .frame_fit import FRAME_GAP
+    framed = [(r, set(r.members), _region_areas(r, s)) for r in regions if r.members]
+    # The program's own stage frames (paper_stages) keep a smaller gap and place their
+    # titles themselves: the gap and title rules here are those of fitted frames.
+    for a, ma, pa in framed:
+        title = region_label_box(a, s, prof) if a.fitted and a.label_pos != "inside" else None
+        if title is None:
+            continue
+        inner = Box(title.x0 + LEAD_STUB, title.y0 + LEAD_STUB/2, title.x1 - LEAD_STUB, title.y1 - LEAD_STUB/2)
+        for b, mb, pb in framed:
+            if b is not a and b.fitted and not ma & mb and any(x.overlaps(inner) for x in pb):
+                add(Issue("region-overlap", f"the title of {a.name} sits on the frame of {b.name}: "
+                          f"set the title on the free side (label_pos) or move the two groups of "
+                          f"parts further apart", "warning"))
+    for k, (a, ma, pa) in enumerate(framed):
+        for b, mb, pb in framed[k + 1:]:
+            if ma & mb:
+                continue
+            # Separation of the nearest pieces: the gap on the axis they stand apart
+            # on, or minus the overlap where they overlap on both.
+            sep = min(max(max(y.x0 - x.x1, x.x0 - y.x1), max(y.y0 - x.y1, x.y0 - y.y1)) for x in pa for y in pb)
+            if sep < -LEAD_STUB:
+                add(Issue("region-overlap", f"the frames of {a.name} and {b.name} overlap by "
+                          f"{-sep:.2f} cm: their parts stand too close for two frames; move one "
+                          f"group about {FRAME_GAP - sep:.2f} cm away from the other, or frame "
+                          f"the parts together", "warning"))
+            elif a.fitted and b.fitted and sep < FRAME_GAP/2 - EPS:
+                add(Issue("region-overlap", f"the frames of {a.name} and {b.name} stand only "
+                          f"{max(sep, 0):.2f} cm apart: their parts are set too close; move one group "
+                          f"about {FRAME_GAP - max(sep, 0):.2f} cm away from the other, or frame the "
+                          f"parts together", "warning"))
 
 
 def _check_blocks(blocks, callouts, bodies, segs, s: Scale, prof: Profile, add) -> None:
@@ -779,14 +1122,22 @@ def _check_details(regions, callouts, wires, s: Scale, add) -> None:
     circuit it magnifies."""
     for c in callouts:
         a, b = scaled(c.start, s), scaled(c.end, s)
-        targets = [(rect, r) for r in regions
-                   if _inside(rect := region_rect(r, s), b, DETAIL_REACH)
-                   and not _inside(rect, a)]
+        targets = []
+        for r in regions:
+            areas = _region_areas(r, s)
+            if any(_inside(box, b, DETAIL_REACH) for box in areas) and not any(_inside(box, a) for box in areas):
+                targets.append((areas, r))
         if not targets:
             continue
-        rect, r = min(targets, key=lambda t: (t[0].x1 - t[0].x0) * (t[0].y1 - t[0].y0))
-        crossing = sorted({g.owner for g in wires if rect.hits_segment(g.p, g.q)
-                           and not (_inside(rect, g.p) and _inside(rect, g.q))})
+        def area(target):
+            r = target[1]
+            outline = r.outline((0, 0, 1, 1))
+            return (r.x1-r.x0)*(r.y1-r.y0)*(outline_area(outline) if outline else 1)
+        areas, r = min(targets, key=area)
+        holes = _region_holes(r, s)
+        crossing = sorted({g.owner for g in wires if any(box.hits_segment(g.p, g.q) for box in areas)
+                           and (not all(any(_inside(box, p) for box in areas) for p in (g.p, g.q))
+                                or any(hole.hits_segment(g.p, g.q) for hole in holes))})
         if crossing and c.detail is False:
             add(Issue("detail-off", f"{c.name} only points at {r.name} (detail: false); the "
                       f"parts in it are the real circuit, so {', '.join(crossing)} may wire them", "note"))
@@ -808,15 +1159,15 @@ def _check_members(regions, fps, s: Scale, add) -> None:
     for r in regions:
         if not r.members:
             continue
-        front = region_rect(r, s)
+        areas = _region_areas(r, s)
         for m in r.members:
             if m not in fps:
                 add(Issue("bad-region", f"{r.name}: member {m} is not an element of the table"))
-            elif not all(_contains(front, b) for b in fps[m].bodies + fps[m].labels):
+            elif not all(any(_contains(box, _core(b)) for box in areas) for b in fps[m].bodies + fps[m].labels):
                 add(Issue("member-outside", f"{m} is listed in {r.name} but is not wholly "
                           f"inside it; move the region's corners or the part"))
         for eid, fp in fps.items():
-            if eid not in r.members and fp.bodies and all(_contains(front, b) for b in fp.bodies):
+            if eid not in r.members and fp.bodies and all(any(_contains(box, b) for box in areas) for b in fp.bodies):
                 add(Issue("unlisted-member", f"{eid} sits inside {r.name} but is not in its "
                           f"members", "warning"))
 
@@ -906,6 +1257,8 @@ def extent(layout: Layout, s: Scale, prof: Profile) -> Box:
     for glyph in glyphs(layout):
         a, b = scaled(glyph["from"], s), scaled(glyph["to"], s)
         boxes.append(Box(min(a[0],b[0]),min(a[1],b[1]),max(a[0],b[0]),max(a[1],b[1])))
+    from .meters import extent as meter_extent, placed
+    boxes += [meter_extent(p[3], label=True) for p in placed(layout, s, prof) if p is not None]
     return Box(min(b.x0 for b in boxes), min(b.y0 for b in boxes),
                max(b.x1 for b in boxes), max(b.y1 for b in boxes))
 
@@ -932,7 +1285,8 @@ def fit_scale(layout: Layout, prof: Profile, *, connections=()) -> Scale:
         else:
             lo = mid
     diagonal = any(e.kind in TWO_TERMINAL and is_diagonal(e.pins["a"], e.pins["b"])
-                   for e in layout.elements)
+                   for e in layout.elements) or any(is_diagonal(a, b) and stacked_port_segment(layout, a, b)
+                     for w in layout.wires for a,b in zip(w, w[1:]))
 
     def at(x):
         if diagonal:

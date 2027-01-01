@@ -39,6 +39,14 @@ def problems(layout):
                     if (element.kind == "L" and isinstance(component, dict)
                             and number(component.get("series_resistance", 0), "series_resistance") > 0):
                         raise ValueError(f"{element.id}: 器件 series_resistance 与全图 L 寄生模型不能同时启用；请选择一种串联电阻设置")
+            if kind == "C" and cfg["model"] == "parasitic":
+                simulation = layout.extra.get("simulation", {})
+                components = simulation.get("components", {}) if isinstance(simulation, dict) else {}
+                for element in layout.elements:
+                    component = components.get(element.id, {}) if isinstance(components, dict) else {}
+                    if element.kind == "C" and isinstance(component, dict) and any(
+                            number(component.get(key, 0), key) > 0 for key in ("series_resistance", "series_inductance")):
+                        raise ValueError(f"{element.id}: 器件 ESR/ESL（series_resistance、series_inductance）与全图 C 寄生模型不能同时启用；请选择一种设置")
         except (ValueError, TypeError) as exc:
             yield "bad-model-mapping", f"model_mapping.{kind}: {exc}"
 
@@ -64,13 +72,13 @@ def passive_lines(kind, cfg, name, a, b, value, initial, *, sense=False):
 
 def switch_lines(cfg, e, name, positive, negative, val, body="IS=1e-9 N=1 RS=0.01", *, gate=None):
     """Common sensed input permits current probes regardless of mapped model."""
-    from .spice import number
+    from .spice import contact_weight, continuous_contact, number
     s = lambda key: f"{val[key]:.15g}"
     channel = f"cd_{name}_channel"
     out = [f"Vsense_{name} {positive} {channel} 0"]
     if cfg["model"] == "ideal_switch":
-        if gate is not None:
-            on = f"min(max(v(ctl_{name}),0),1)"
+        if gate is not None or continuous_contact(val.get("state"), val.get("transition")):
+            on = f"min(max(v(ctl_{name}),0),1)" if gate is not None else contact_weight(name)
             out.append(f"Bmap_{name} {channel} {negative} I = v({channel},{negative})*"
                        f"(({on})/{s('ron')}+(1-({on}))/{s('roff')})")
         else:
@@ -87,7 +95,7 @@ def switch_lines(cfg, e, name, positive, negative, val, body="IS=1e-9 N=1 RS=0.0
     else:
         vce = f"v({channel},{negative})"
         forward = f"max({vce}-{number(cfg['vce0'], 'vce0'):.15g},0)/{s('ron')}"
-        on = f"min(max(v(ctl_{name}),0),1)*({forward})" if gate is not None else f"(v(ctl_{name}) > 0.5 ? {forward} : 0)"
+        on = f"min(max(v(ctl_{name}),0),1)*({forward})"
         out += [f"Bchannel_{name} {channel} {negative} I = {vce}/{s('roff')} + {on}"]
     if e.opts.get("diode", True) is not False:
         # Match the terminal-current convention: all parallel branches sit

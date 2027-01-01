@@ -294,6 +294,7 @@
  "waveform": {
   "version": 1,
   "source": "waveforms-data/boost_load_sweep.csv",
+  "run_source": {"kind": "external"},
   "sha256": "1308c8b3a28dcf05c69839480f7927a3a489dab0e98904188b776e2d6c2e8f20",
   "time_column": "time_s",
   "time_unit": "s",

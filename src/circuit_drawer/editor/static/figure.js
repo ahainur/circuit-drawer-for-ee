@@ -31,7 +31,7 @@
       <label>字号 <input id="figureFont" type="number" min="5" max="24" step="0.5" value="8"> pt</label>
       <label>线宽 <input id="figureLine" type="number" min="0.1" max="3" step="0.05" value="0.55"> pt</label></div>${button('figureTrim','去留白','partial')}<small>版式</small></div>
     <div class="figure-group">${button('figureFold','折叠','fold')}${button('figureExpand','展开','expand')}${button('figurePartial','部分折叠','partial')}${button('figureRepeat','重复省略 ✦','partial')}<small>模块显示</small></div>
-    <div class="figure-group">${button('figureColor','加色块','color')}${button('figurePartition','按模块分区 ✦','color')}${button('figureMono','黑白预览','mono')}<small>色块与配色</small></div>
+    <div class="figure-group"><div class="figure-settings"><label>风格预设 <select id="figureStyle" title="一键换整套论文配色：主电路、控制图、模态和波形一起换，接线、参数、数据和文字不变"><option value="">原配色</option></select></label><span id="figureSwatch" aria-hidden="true"></span></div>${button('figureColor','加色块','color')}${button('figurePartition','按模块分区 ✦','color')}${button('figureMono','黑白预览','mono')}<small>色块与配色</small></div>
     <div class="figure-group">${button('figureLabel','标签位置','label')}${button('figureArrange','整理标签 ✦','label')}${button('figureNumber','统一编号 ✦','label')}${button('figureCurrent','电流方向','arrow')}${button('figureCallout','说明箭头','arrow')}<small>标注整理</small></div>
     <div class="figure-group" id="figurePreviewGroup">${button('figureSymbols','系统图标库','partial')}${button('figureWaveforms','波形出图','preview')}${button('figureCompose','组合出图','color')}${button('figureFit','适应窗口','preview')}${button('figureExport','导出检查','check')}<small>预览与导出</small></div>
     <details id="figureMore"><summary>更多 ▾</summary><div></div></details>`;
@@ -56,7 +56,7 @@
   document.querySelector('.document-tabs').append(badge);
   const workspace = document.createElement('main'); workspace.id = 'figureWorkspace'; workspace.hidden = true;
   workspace.innerHTML = `<aside id="figureLeft" aria-label="纸面与投稿检查">
-    <section class="figure-section"><h3>纸面</h3><dl class="figure-stats" id="figureStats"></dl></section>
+    <section class="figure-section"><h3>纸面</h3><dl class="figure-stats" id="figureStats"></dl><p id="figureStyleNote" hidden></p></section>
     <section class="figure-section"><h3>投稿检查</h3><div id="figureChecks"></div>
       <details><summary>调整投稿建议</summary><div id="figureAdvice"></div></details></section>
     <section class="figure-section"><h3>操作记录（每条一步撤销）</h3><ol id="figureHistory"></ol></section></aside>
@@ -208,6 +208,9 @@
   }
   get('figureSymbol').onchange = () => transaction('/api/symbol-style', {style:get('figureSymbol').value}, '符号风格');
   get('figureMono').onclick = () => { mono = !mono; get('figureMono').setAttribute('aria-pressed', String(mono)); refresh(); };
+  get('figureStyle').onchange = async () => {
+    if (!await transaction('/api/figure-output', {action:'preset',style:get('figureStyle').value}, '风格预设')) stylePresetMenu(data.figure);
+  };
   get('figureFit').onclick = get('figureFitSmall').onclick = () => { zoom = 'fit'; sizePaper(); };
   get('figureActual').onclick = () => { zoom = 1; sizePaper(); message('纸面按已保存的尺寸校准显示'); };
   get('figureDouble').onclick = () => { zoom = 2; sizePaper(); };
@@ -251,7 +254,8 @@
     get('figureProfile').disabled = get('figureSymbol').disabled = working;
     get('figureFont').disabled = get('figureLine').disabled = working;
     get('figureBack').disabled = working;
-    get('figureCallout').disabled = working || !paperBounds || !data?.report.ok;
+    // a drag on the paper is dropped until the preview shows the current drawing (pointerdown below)
+    get('figureCallout').disabled = working || !paperBounds || !data?.report.ok || renderedKey !== paperKey(snapshot());
     get('figureExport').disabled = working || !data?.report.ok;
     const definitions = (layout.modules?.instances || []).map(instance => instance.definition);
     get('figureRepeat').disabled = definitions.length === new Set(definitions).size;
@@ -273,6 +277,7 @@
     const f = data.figure, size = f.size_cm, limits = f.advice;
     get('figureFont').value = layout.figure?.font_pt ?? f.profiles[f.profile].font_pt;
     get('figureLine').value = f.line_pt;
+    stylePresetMenu(f);
     get('figureStats').replaceChildren();
     for (const [name, value] of [['图宽',size ? fmt(size[0]) + ' cm' : '—'],['图高',size ? fmt(size[1]) + ' cm' : '—'],['最小正文字号',fmt(f.font_pt) + ' pt'],['线宽',fmt(f.line_pt) + ' pt']]) {
       const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = tr(name); dd.textContent = value; get('figureStats').append(dt,dd);
@@ -286,7 +291,7 @@
       [!f.gray_checked ? 'unknown' : f.same_colors.length ? 'warn' : 'pass', '相邻色块颜色可区分'],
       [!f.gray_checked ? 'unknown' : f.gray_pairs.length ? 'warn' : 'pass', !f.gray_checked ? '暂无相邻色块可比对' : f.gray_pairs.length ? tr('相邻色块灰度接近') + ' · ' + f.gray_pairs.length : '相邻色块灰度差符合建议'],
       [!data.report.ok ? 'unknown' : data.report.issues.some(i=> /label|text|overlap/.test(i.code) && i.level !== 'note') ? 'warn' : 'pass', '标签与重叠检查'],
-      [f.simulation_matches === null ? 'unknown' : f.simulation_matches ? 'pass' : 'warn', f.simulation_matches === null ? '尚无已关联仿真可比对' : f.simulation_matches ? '电路与已关联仿真一致' : '电路与已关联仿真不同']
+      [f.simulation_matches === null ? 'unknown' : f.simulation_matches ? 'pass' : 'warn', f.simulation_note || (f.simulation_matches === null ? '尚无已关联仿真可比对' : f.simulation_matches ? '电路与已关联仿真一致' : '电路与已关联仿真不同')]
     ];
     get('figureChecks').replaceChildren();
     for (const [state, text] of lines) {
@@ -454,7 +459,7 @@
       if (!open || request.before !== snapshot() || request.profile !== profile || request.mono !== mono || request.file !== editorFilePath) return;
       renderedKey = request.key; paperBounds = result.bounds_cm;
       get('figureImage').src = 'data:image/png;base64,' + result.png; get('figurePaper').hidden = false;
-      sizePaper(); message('纸面预览已更新');
+      sizePaper(); controls(); message('纸面预览已更新');
     } catch (error) {
       if (open && request.before === snapshot() && request.profile === profile && request.file === editorFilePath && request.mono === mono) {
         get('figurePaper').hidden = true;

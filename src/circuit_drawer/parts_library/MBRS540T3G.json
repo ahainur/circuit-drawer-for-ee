@@ -1,0 +1,95 @@
+{
+ "format": "powerdesignkit.device/1",
+ "kind": "diode",
+ "part": "MBRS540T3G",
+ "manufacturer": "onsemi",
+ "technology": "schottky",
+ "source": {
+  "file": "mbrs540t3-d.pdf",
+  "sha256": "c3c1b895113ffe30ed24a4b9803d2782228f80c440b995480e0c420e1df36198",
+  "pages": 7,
+  "url": "https://www.onsemi.com/download/data-sheet/pdf/mbrs540t3-d.pdf"
+ },
+ "notes": [
+  "数值按手册第 2 页表格逐项录入（manual），每项注明页码和印刷原文。",
+  "正向压降只录表格最大值；手册的 VF-IF 曲线是对数坐标小图，读点误差大，没有录入。损耗按 V_F × I_avg 计，工作电流低于测试电流、结温高于 25 °C 时实际压降更低，所以导通损耗偏大、效率偏保守。",
+  "肖特基二极管没有反向恢复电荷（schottky 技术不计 Qrr）。",
+  "rth_jc 录的是手册的结到引脚热阻 RθJL（SMC 封装没有结到壳）。",
+  "正向压降的测试条件手册写 TC = 25 °C（脉冲测试，300 µs、2 %），按结温 25 °C 录入。"
+ ],
+ "params": {
+  "vrrm": [
+   {
+    "value": 40.0,
+    "stat": "max",
+    "page": 2,
+    "printed": "40 V",
+    "quote": "Peak Repetitive Reverse Voltage | VRRM | 40 | V",
+    "method": "manual",
+    "source_check": "found"
+   }
+  ],
+  "if_avg": [
+   {
+    "value": 5.0,
+    "stat": "max",
+    "page": 2,
+    "printed": "5 A",
+    "quote": "Average Rectified Forward Current (At Rated VR, TC = 105 °C) | IF(AV) | 5 | A",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tc": 105.0
+    }
+   }
+  ],
+  "vf": [
+   {
+    "value": 0.5,
+    "stat": "max",
+    "page": 2,
+    "printed": "0.50 V",
+    "quote": "Maximum Instantaneous Forward Voltage (Note 4) (iF = 5.0 A, TC= 25 °C) | VF | 0.50 | V",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "if": 5.0,
+     "tj": 25.0
+    }
+   }
+  ],
+  "rth_jc": [
+   {
+    "value": 12.0,
+    "stat": "max",
+    "page": 2,
+    "printed": "12 °C/W",
+    "quote": "Thermal Resistance, Junction-to-Lead (Note 2) | RθJL | 12 | °C/W",
+    "method": "manual",
+    "source_check": "found"
+   }
+  ],
+  "rth_ja": [
+   {
+    "value": 64.0,
+    "stat": "max",
+    "page": 2,
+    "printed": "64 °C/W",
+    "quote": "Junction-to-Ambient (Note 3) | RθJA | 64 | °C/W; 3. Mounted to a 700 mm2, 2 ounce copper pad.",
+    "method": "manual",
+    "source_check": "found"
+   }
+  ],
+  "tj_max": [
+   {
+    "value": 150.0,
+    "stat": "max",
+    "page": 2,
+    "printed": "150 °C",
+    "quote": "Operating Junction Temperature (Note 1) | TJ | −65 to +150 | °C",
+    "method": "manual",
+    "source_check": "found"
+   }
+  ]
+ }
+}

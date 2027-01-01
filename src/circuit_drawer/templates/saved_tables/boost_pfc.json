@@ -1,0 +1,408 @@
+{
+ "template": {
+  "name": "boost_pfc",
+  "title": "Boost PFC (diode bridge)",
+  "aliases": [
+   "boost pfc",
+   "boost型pfc",
+   "升压型pfc",
+   "单相boost pfc",
+   "有桥boost pfc"
+  ],
+  "description": "Single-phase diode bridge followed by a Boost stage: inductor, low-side switch, output diode, output capacitor and R load. Topology only; no control or modes.",
+  "default_profile": "ieee-single",
+  "references": [],
+  "simulation_note": "36 Vrms 50 Hz, fixed duty 0.3 at 20 kHz (no current shaping until a controller is added)."
+ },
+ "layout": {
+  "name": "boost_pfc",
+  "elements": [
+   {
+    "id": "Vs",
+    "kind": "vac",
+    "pins": {
+     "a": [
+      0.0,
+      1.6
+     ],
+     "b": [
+      0.0,
+      3.2
+     ]
+    },
+    "label": "$u_\\mathrm{s}$",
+    "label_pos": "left"
+   },
+   {
+    "id": "D1",
+    "kind": "D",
+    "pins": {
+     "a": [
+      2.0,
+      3.5
+     ],
+     "b": [
+      2.0,
+      4.5
+     ]
+    },
+    "label": "$D_1$",
+    "label_pos": "right"
+   },
+   {
+    "id": "D2",
+    "kind": "D",
+    "pins": {
+     "a": [
+      2.0,
+      0.0
+     ],
+     "b": [
+      2.0,
+      1.0
+     ]
+    },
+    "label": "$D_2$",
+    "label_pos": "right"
+   },
+   {
+    "id": "D3",
+    "kind": "D",
+    "pins": {
+     "a": [
+      4.0,
+      3.5
+     ],
+     "b": [
+      4.0,
+      4.5
+     ]
+    },
+    "label": "$D_3$",
+    "label_pos": "right"
+   },
+   {
+    "id": "D4",
+    "kind": "D",
+    "pins": {
+     "a": [
+      4.0,
+      0.0
+     ],
+     "b": [
+      4.0,
+      1.0
+     ]
+    },
+    "label": "$D_4$",
+    "label_pos": "right"
+   },
+   {
+    "id": "Lb",
+    "kind": "L",
+    "pins": {
+     "a": [
+      4.8,
+      4.5
+     ],
+     "b": [
+      6.2,
+      4.5
+     ]
+    },
+    "label": "$L_\\mathrm{b}$",
+    "label_pos": "above"
+   },
+   {
+    "id": "S1",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      7.0,
+      2.9
+     ],
+     "s": [
+      7.0,
+      1.7
+     ]
+    },
+    "label": "$S$"
+   },
+   {
+    "id": "Do",
+    "kind": "D",
+    "pins": {
+     "a": [
+      7.6,
+      4.5
+     ],
+     "b": [
+      8.6,
+      4.5
+     ]
+    },
+    "label": "$D_\\mathrm{o}$",
+    "label_pos": "above"
+   },
+   {
+    "id": "Co",
+    "kind": "C",
+    "pins": {
+     "a": [
+      9.4,
+      4.5
+     ],
+     "b": [
+      9.4,
+      0.0
+     ]
+    },
+    "label": "$C_\\mathrm{o}$",
+    "label_pos": "left"
+   },
+   {
+    "id": "RL",
+    "kind": "R",
+    "pins": {
+     "a": [
+      10.6,
+      4.5
+     ],
+     "b": [
+      10.6,
+      0.0
+     ]
+    },
+    "label": "$R_\\mathrm{L}$",
+    "label_pos": "left"
+   }
+  ],
+  "wires": [
+   [
+    [
+     0.0,
+     3.2
+    ],
+    [
+     2.0,
+     3.2
+    ]
+   ],
+   [
+    [
+     0.0,
+     1.6
+    ],
+    [
+     4.0,
+     1.6
+    ]
+   ],
+   [
+    [
+     2.0,
+     1.0
+    ],
+    [
+     2.0,
+     3.5
+    ]
+   ],
+   [
+    [
+     4.0,
+     1.0
+    ],
+    [
+     4.0,
+     3.5
+    ]
+   ],
+   [
+    [
+     2.0,
+     4.5
+    ],
+    [
+     4.8,
+     4.5
+    ]
+   ],
+   [
+    [
+     6.2,
+     4.5
+    ],
+    [
+     7.6,
+     4.5
+    ]
+   ],
+   [
+    [
+     7.0,
+     4.5
+    ],
+    [
+     7.0,
+     2.9
+    ]
+   ],
+   [
+    [
+     7.0,
+     1.7
+    ],
+    [
+     7.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     8.6,
+     4.5
+    ],
+    [
+     10.6,
+     4.5
+    ]
+   ],
+   [
+    [
+     2.0,
+     0.0
+    ],
+    [
+     10.6,
+     0.0
+    ]
+   ]
+  ],
+  "hops": [
+   [
+    2.0,
+    1.6
+   ]
+  ],
+  "annotations": [],
+  "netlist": {
+   "Vs.a": "AC_N",
+   "Vs.b": "AC_L",
+   "D1.a": "AC_L",
+   "D1.b": "REC",
+   "D2.a": "GND",
+   "D2.b": "AC_L",
+   "D3.a": "AC_N",
+   "D3.b": "REC",
+   "D4.a": "GND",
+   "D4.b": "AC_N",
+   "Lb.a": "REC",
+   "Lb.b": "SW",
+   "S1.d": "SW",
+   "S1.s": "GND",
+   "Do.a": "SW",
+   "Do.b": "OUT",
+   "Co.a": "OUT",
+   "Co.b": "GND",
+   "RL.a": "OUT",
+   "RL.b": "GND"
+  },
+  "simulation": {
+   "version": 1,
+   "ground": "S1.s",
+   "components": {
+    "Vs": {
+     "dc": "0",
+     "wave": {
+      "kind": "sine",
+      "offset": "0",
+      "amplitude": "50.91",
+      "frequency": "50",
+      "delay": "0",
+      "phase": "0"
+     }
+    },
+    "D1": {
+     "model": "generic_diode",
+     "is": "1n",
+     "n": "1",
+     "rs": "0.01"
+    },
+    "D2": {
+     "model": "generic_diode",
+     "is": "1n",
+     "n": "1",
+     "rs": "0.01"
+    },
+    "D3": {
+     "model": "generic_diode",
+     "is": "1n",
+     "n": "1",
+     "rs": "0.01"
+    },
+    "D4": {
+     "model": "generic_diode",
+     "is": "1n",
+     "n": "1",
+     "rs": "0.01"
+    },
+    "Do": {
+     "model": "generic_diode",
+     "is": "1n",
+     "n": "1",
+     "rs": "0.01"
+    },
+    "Lb": {
+     "value": "1m",
+     "initial": "0"
+    },
+    "S1": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "20k",
+     "duty": "0.3",
+     "delay": "0",
+     "rise": "20n",
+     "fall": "20n",
+     "model": "ideal_switch"
+    },
+    "Co": {
+     "value": "1000u",
+     "initial": "55"
+    },
+    "RL": {
+     "value": "50"
+    }
+   },
+   "transient": {
+    "step": "500n",
+    "stop": "100m",
+    "max_step": "500n"
+   },
+   "probes": [
+    {
+     "name": "v_dc",
+     "kind": "voltage",
+     "positive": "Co.a",
+     "negative": "Co.b"
+    },
+    {
+     "name": "i_s",
+     "kind": "current",
+     "element": "Vs"
+    },
+    {
+     "name": "i_Lb",
+     "kind": "current",
+     "element": "Lb"
+    },
+    {
+     "name": "pwm",
+     "kind": "drive",
+     "element": "S1"
+    }
+   ]
+  }
+ }
+}

@@ -27,6 +27,8 @@ class ModeScene:
             self.view, self.view_report = assembly.view, report
             if "electrical" in source.extra:
                 self.view = replace(self.view, extra={**self.view.extra, "electrical": source.extra["electrical"]})
+            if "figure" in source.extra:
+                self.view = replace(self.view, extra={**self.view.extra, "figure": source.extra["figure"]})
             self.graph = WireGraph(self.layout, assembly.sheet_links)
             self.view_graph = WireGraph(self.view, _view_links(assembly))
             self.points, self.boxes = self._projection(source)
@@ -117,6 +119,8 @@ class ModeScene:
             lit.edges |= tree
             if trace.loop is None:
                 continue
+            if lit.loop_colors:
+                lit.traces.append(replace(trace, edges=tree))
 
             def frontier(terminals):
                 result, seen, todo = set(), set(), list(map(_k, terminals))
@@ -137,6 +141,10 @@ class ModeScene:
                 oriented[edge] = sign
                 loops[trace.loop][edge] = sign
         lit.regions = {ref: bool(members & physical.parts.keys()) for ref, members in self.boxes.items()}
+        if lit.loop_colors:
+            for ref, members in self.boxes.items():
+                lit.region_loops[ref] = {i for (eid, _), owners in physical.part_loops.items()
+                                         if eid in members for i in owners}
         for i, glyph in enumerate(self.view.extra.get("glyphs", [])):
             for region in self.view.extra.get("regions", []):
                 ref = region.get("id")
@@ -144,6 +152,7 @@ class ModeScene:
                     continue
                 if all(Box(*_box(region)).contains(p) for p in (glyph["from"], glyph["to"])):
                     lit.glyphs[i] = lit.regions[ref]
+                    lit.glyph_regions[i] = ref
         if mode.arrows is None and max_arrows:
             placed = _place_arrows(self.view, self.view_graph, self.view_report, self.prof, loops, clash, max_arrows)
             lit.arrows = [(p, angle) for p, angle, _ in placed]

@@ -146,6 +146,64 @@ def nudge(layout: Layout, prof: Profile) -> tuple[Layout, list[str]]:
     return lay, notes
 
 
+def fit_inset_labels(lay, prof, width, height):
+    """Place labels in a live inset without moving its pins or growing beyond its paper budget."""
+    from ..geometry import footprint
+    from ..validate import extent
+    def score(report):
+        box = extent(lay, report.scale, prof)
+        overflow = max(0, box.x1-box.x0-width) + max(0, box.y1-box.y0-height)
+        return (len(report.errors), sum(i.code in _LABEL_COLLISIONS for i in report.issues),
+                round(overflow, 2), sum(i.code == "text-clearance" for i in report.issues))
+
+    report = check(lay, prof)
+    # A label must continue to identify its own device, even when the neighbouring
+    # switch or terminal admits an empty patch of paper on the far side.
+    centres = {}
+    for e in lay.elements:
+        coords = list(e.pins.values())
+        centres[e.id] = (sum(x for x, _ in coords)*report.scale.x/len(coords),
+                         sum(y for _, y in coords)*report.scale.y/len(coords))
+    for _ in range(len(lay.elements)):
+        owners = dict.fromkeys(ref for i in report.issues if i.code in _LABEL_COLLISIONS | {"text-clearance"}
+                               for ref in _OWNER.findall(i.message))
+        winner, best = None, score(report)
+        for ref in owners:
+            part = lay.element(ref)
+            if not part.label or part.kind == "transformer":
+                continue
+            old_side, old_opts = part.label_pos, part.opts
+            # A half-line shift parallel to the device clears neighbouring gates without
+            # pulling the label across a rail or far from its owner.
+            line = prof.font_pt*2.54/72
+            for side in dict.fromkeys([old_side or "above", "left", "right", "above", "below"]):
+                for along, away in ((0,0), (-.45,0), (.45,0), (0,.45)):
+                    part.label_pos, part.opts = side, dict(old_opts)
+                    part.opts.pop("label_offset", None)
+                    if along or away:
+                        dx,dy = {"left": (-away,along), "right": (away,along),
+                                 "below": (along,-away), "above": (along,away)}[side]
+                        part.opts["label_offset"] = [round(dx*line/report.scale.x,3), round(dy*line/report.scale.y,3)]
+                    labels = footprint(part, report.scale, prof).labels
+                    if not labels:
+                        continue
+                    box = labels[0]
+                    centre = ((box.x0+box.x1)/2, (box.y0+box.y1)/2)
+                    distance = math.dist(centre, centres[part.id])
+                    if any(math.dist(centre, centres[e.id]) < distance-.01 for e in lay.elements
+                           if e != part and e.kind == part.kind):
+                        continue
+                    trial = check(lay, prof)
+                    quality = score(trial)
+                    if quality < best:
+                        best, winner = quality, (part, side, part.opts, trial)
+            part.label_pos, part.opts = old_side, old_opts
+        if winner is None:
+            break
+        part, side, opts, report = winner
+        part.label_pos, part.opts = side, opts
+
+
 def fit_candidate_labels(source, prof):
     """Offer a checked paper variant. Only label positions on flat source elements may change."""
     from ..geometry import footprint

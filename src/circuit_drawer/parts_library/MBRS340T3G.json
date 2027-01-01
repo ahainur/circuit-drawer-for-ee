@@ -1,0 +1,109 @@
+{
+ "format": "powerdesignkit.device/1",
+ "kind": "diode",
+ "part": "MBRS340T3G",
+ "manufacturer": "onsemi",
+ "technology": "schottky",
+ "source": {
+  "file": "mbrs340t3-d.pdf",
+  "sha256": "dc59a5ba9dde7e17dd26591d9278210eb48f7a4c121aa94959294e263e484ceb",
+  "pages": 5,
+  "url": "https://www.onsemi.com/download/data-sheet/pdf/mbrs340t3-d.pdf"
+ },
+ "notes": [
+  "数值按手册第 2 页表格逐项录入（manual），每项注明页码和印刷原文。",
+  "正向压降只录表格最大值；手册的 VF-IF 曲线是对数坐标小图，读点误差大，没有录入。损耗按 V_F × I_avg 计，工作电流低于测试电流、结温高于 25 °C 时实际压降更低，所以导通损耗偏大、效率偏保守。",
+  "肖特基二极管没有反向恢复电荷（schottky 技术不计 Qrr）。",
+  "rth_jc 录的是手册的结到引脚热阻 RθJL（SMC 封装没有结到壳）；if_avg 的温度条件手册写引脚温度 TL，按 tc 录入。"
+ ],
+ "params": {
+  "vrrm": [
+   {
+    "value": 40.0,
+    "stat": "max",
+    "page": 2,
+    "printed": "40 V",
+    "quote": "Peak Repetitive Reverse Voltage | VRRM | MBRS340T3G, SBRS8340T3G | 40 | V",
+    "method": "manual",
+    "source_check": "found"
+   }
+  ],
+  "if_avg": [
+   {
+    "value": 3.0,
+    "stat": "max",
+    "page": 2,
+    "printed": "3.0 A",
+    "quote": "Average Rectified Forward Current | IF(AV) | 3.0 @ TL = 110°C 4.0 @ TL = 105°C | A",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tc": 110.0
+    }
+   },
+   {
+    "value": 4.0,
+    "stat": "max",
+    "page": 2,
+    "printed": "4.0 A",
+    "quote": "Average Rectified Forward Current | IF(AV) | 3.0 @ TL = 110°C 4.0 @ TL = 105°C | A",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "tc": 105.0
+    }
+   }
+  ],
+  "vf": [
+   {
+    "value": 0.5,
+    "stat": "max",
+    "page": 2,
+    "printed": "0.50 V",
+    "quote": "Maximum Instantaneous Forward Voltage (Note 1) (iF = 3.0 A, TJ = 25°C) | VF | 0.50 | V",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "if": 3.0,
+     "tj": 25.0
+    }
+   }
+  ],
+  "cj": [
+   {
+    "value": 6.58e-10,
+    "stat": "typ",
+    "page": 3,
+    "printed": "658 pF",
+    "quote": "Figure 7. Typical Capacitance: TYPICAL CAPACITANCE AT 0 V = 658 pF, TJ = 25°C",
+    "method": "manual",
+    "source_check": "found",
+    "cond": {
+     "vr": 0.0
+    }
+   }
+  ],
+  "rth_jc": [
+   {
+    "value": 11.0,
+    "stat": "max",
+    "page": 2,
+    "printed": "11 °C/W",
+    "quote": "Thermal Resistance, Junction−to−Lead | RθJL | 11 | °C/W",
+    "method": "manual",
+    "source_check": "found"
+   }
+  ],
+  "tj_max": [
+   {
+    "value": 150.0,
+    "stat": "max",
+    "page": 2,
+    "printed": "150 °C",
+    "quote": "Operating Junction Temperature | TJ | − 65 to +150 | °C",
+    "method": "manual",
+    "source_check": "found"
+   }
+  ]
+ }
+}

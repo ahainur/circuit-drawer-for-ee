@@ -1,0 +1,613 @@
+{
+ "kind": "control",
+ "name": "supercap_ups",
+ "title": "超级电容母线双环控制与两桥臂 PWM",
+ "profile": "ieee-double",
+ "blocks": [
+  {
+   "id": "ref",
+   "type": "tag",
+   "style": "ref",
+   "at": [
+    0.7,
+    0.0
+   ],
+   "size": [
+    1.0,
+    0.5
+   ],
+   "text": "$V_{\\mathrm{bus}}^{*}$"
+  },
+  {
+   "id": "e1",
+   "type": "sum",
+   "at": [
+    2.0,
+    0.0
+   ],
+   "signs": {
+    "w": "+",
+    "s": "-"
+   }
+  },
+  {
+   "id": "gv",
+   "type": "block",
+   "at": [
+    3.5,
+    0.0
+   ],
+   "size": [
+    1.75,
+    0.83
+   ],
+   "text": "$\\mathrm{PI}_v$",
+   "label": "电压外环"
+  },
+  {
+   "id": "mxa",
+   "type": "block",
+   "at": [
+    5.3,
+    0.0
+   ],
+   "size": [
+    1.0,
+    0.8
+   ],
+   "text": "取大"
+  },
+  {
+   "id": "mxb",
+   "type": "block",
+   "at": [
+    6.9,
+    0.0
+   ],
+   "size": [
+    1.0,
+    0.8
+   ],
+   "text": "取大"
+  },
+  {
+   "id": "e2",
+   "type": "sum",
+   "at": [
+    8.3,
+    0.0
+   ],
+   "signs": {
+    "w": "+",
+    "s": "+"
+   }
+  },
+  {
+   "id": "gi",
+   "type": "block",
+   "at": [
+    9.7,
+    0.0
+   ],
+   "size": [
+    1.65,
+    0.83
+   ],
+   "text": "$\\mathrm{PI}_i$",
+   "label": "电流内环"
+  },
+  {
+   "id": "pwm_sum",
+   "type": "sum",
+   "at": [
+    12.3,
+    0.0
+   ],
+   "signs": {
+    "w": "+",
+    "n": "+"
+   }
+  },
+  {
+   "id": "vbus",
+   "type": "tag",
+   "style": "meas",
+   "at": [
+    2.0,
+    -0.78
+   ],
+   "size": [
+    1.0,
+    0.5
+   ],
+   "text": "$v_{\\mathrm{bus}}$"
+  },
+  {
+   "id": "iL",
+   "type": "tag",
+   "style": "meas",
+   "at": [
+    8.3,
+    -0.78
+   ],
+   "size": [
+    1.0,
+    0.5
+   ],
+   "text": "$i_{L}$"
+  },
+  {
+   "id": "bias",
+   "type": "tag",
+   "style": "ref",
+   "at": [
+    12.3,
+    0.78
+   ],
+   "size": [
+    1.0,
+    0.5
+   ],
+   "text": "$D_{S0}$"
+  },
+  {
+   "id": "iin",
+   "type": "tag",
+   "style": "meas",
+   "at": [
+    0.7,
+    -1.44
+   ],
+   "size": [
+    1.0,
+    0.5
+   ],
+   "text": "$i_V$"
+  },
+  {
+   "id": "e3",
+   "type": "sum",
+   "at": [
+    2.0,
+    -1.44
+   ],
+   "signs": {
+    "w": "-",
+    "s": "-"
+   }
+  },
+  {
+   "id": "iinmax",
+   "type": "tag",
+   "style": "ref",
+   "at": [
+    2.0,
+    -2.22
+   ],
+   "size": [
+    1.3,
+    0.5
+   ],
+   "text": "$I_{\\mathrm{in,max}}$"
+  },
+  {
+   "id": "gin",
+   "type": "block",
+   "at": [
+    3.5,
+    -1.44
+   ],
+   "size": [
+    1.75,
+    0.83
+   ],
+   "text": "$\\mathrm{PI}_{in}$",
+   "label": "输入限流"
+  },
+  {
+   "id": "vsc",
+   "type": "tag",
+   "style": "meas",
+   "at": [
+    0.7,
+    -3.0
+   ],
+   "size": [
+    1.0,
+    0.5
+   ],
+   "text": "$v_{\\mathrm{sc}}$"
+  },
+  {
+   "id": "e4",
+   "type": "sum",
+   "at": [
+    2.0,
+    -3.0
+   ],
+   "signs": {
+    "w": "+",
+    "s": "-"
+   }
+  },
+  {
+   "id": "vmax",
+   "type": "tag",
+   "style": "ref",
+   "at": [
+    2.0,
+    -3.78
+   ],
+   "size": [
+    1.3,
+    0.5
+   ],
+   "text": "$V_{\\mathrm{sc,max}}$"
+  },
+  {
+   "id": "gcv",
+   "type": "block",
+   "at": [
+    3.5,
+    -3.0
+   ],
+   "size": [
+    1.75,
+    0.83
+   ],
+   "text": "$K_{cv}$",
+   "label": "储能限压"
+  },
+  {
+   "id": "biasL",
+   "type": "tag",
+   "style": "ref",
+   "at": [
+    12.3,
+    2.28
+   ],
+   "size": [
+    1.0,
+    0.5
+   ],
+   "text": "$D_{B0}$"
+  },
+  {
+   "id": "pwm_bus_sum",
+   "type": "sum",
+   "at": [
+    12.3,
+    1.5
+   ],
+   "signs": {
+    "w": "-",
+    "n": "+"
+   }
+  },
+  {
+   "id": "pwm",
+   "type": "block",
+   "at": [
+    13.950000000000001,
+    0.0
+   ],
+   "size": [
+    2.05,
+    0.65
+   ],
+   "text": "储能桥 PWM"
+  },
+  {
+   "id": "pwm_bus",
+   "type": "block",
+   "at": [
+    13.950000000000001,
+    1.5
+   ],
+   "size": [
+    2.05,
+    0.65
+   ],
+   "text": "母线桥 PWM"
+  },
+  {
+   "id": "vff",
+   "type": "block",
+   "at": [
+    8.5,
+    -2.15
+   ],
+   "size": [
+    1.75,
+    0.83
+   ],
+   "text": "$K_{ff}$",
+   "label": "电压前馈"
+  },
+  {
+   "id": "trim",
+   "type": "sum",
+   "at": [
+    11.01,
+    0.0
+   ],
+   "signs": {
+    "w": "+",
+    "s": "+"
+   }
+  }
+ ],
+ "links": [
+  {
+   "from": "ref.e",
+   "to": "e1.w"
+  },
+  {
+   "from": "e1.e",
+   "to": "gv.w"
+  },
+  {
+   "from": "gv.e",
+   "to": "mxa.w"
+  },
+  {
+   "from": "mxa.e",
+   "to": "mxb.w"
+  },
+  {
+   "from": "mxb.e",
+   "to": "e2.w",
+   "label": "$i_{L}^{*}$",
+   "label_at": 0.35
+  },
+  {
+   "from": "e2.e",
+   "to": "gi.w"
+  },
+  {
+   "from": "trim.e",
+   "to": "pwm_sum.w"
+  },
+  {
+   "from": "pwm.e",
+   "to": [
+    16.55,
+    0.0
+   ],
+   "label": "$S_3, S_4$",
+   "open": true
+  },
+  {
+   "from": "vbus.n",
+   "to": "e1.s"
+  },
+  {
+   "from": "iL.n",
+   "to": "e2.s"
+  },
+  {
+   "from": "bias.s",
+   "to": "pwm_sum.n"
+  },
+  {
+   "from": "iin.e",
+   "to": "e3.w"
+  },
+  {
+   "from": "iinmax.n",
+   "to": "e3.s"
+  },
+  {
+   "from": "e3.e",
+   "to": "gin.w"
+  },
+  {
+   "from": "gin.e",
+   "via": [
+    [
+     5.3,
+     -1.44
+    ]
+   ],
+   "to": "mxa.s"
+  },
+  {
+   "from": "vsc.e",
+   "to": "e4.w"
+  },
+  {
+   "from": "vmax.n",
+   "to": "e4.s"
+  },
+  {
+   "from": "e4.e",
+   "to": "gcv.w"
+  },
+  {
+   "from": "gcv.e",
+   "via": [
+    [
+     6.9,
+     -3.0
+    ]
+   ],
+   "to": "mxb.s"
+  },
+  {
+   "from": "biasL.s",
+   "to": "pwm_bus_sum.n"
+  },
+  {
+   "from": [
+    11.57,
+    0.0
+   ],
+   "via": [
+    [
+     11.57,
+     1.5
+    ]
+   ],
+   "to": "pwm_bus_sum.w"
+  },
+  {
+   "from": "pwm_bus.e",
+   "to": [
+    16.55,
+    1.5
+   ],
+   "open": true,
+   "label": "$S_1, S_2$"
+  },
+  {
+   "from": "pwm_sum.e",
+   "to": "pwm.w"
+  },
+  {
+   "from": "pwm_bus_sum.e",
+   "to": "pwm_bus.w"
+  },
+  {
+   "from": "gi.e",
+   "to": "trim.w"
+  },
+  {
+   "from": [
+    2.48,
+    -3.0
+   ],
+   "via": [
+    [
+     2.48,
+     -3.45
+    ],
+    [
+     7.35,
+     -3.45
+    ],
+    [
+     7.35,
+     -2.15
+    ]
+   ],
+   "to": "vff.w"
+  },
+  {
+   "from": "vff.e",
+   "via": [
+    [
+     11.01,
+     -2.15
+    ]
+   ],
+   "to": "trim.s"
+  }
+ ],
+ "texts": [],
+ "regions": [],
+ "functions": {
+  "mxa": {
+   "fn": "max",
+   "in": {
+    "a": "w",
+    "b": "s"
+   },
+   "out": {
+    "y": "e"
+   }
+  },
+  "mxb": {
+   "fn": "max",
+   "in": {
+    "a": "w",
+    "b": "s"
+   },
+   "out": {
+    "y": "e"
+   }
+  }
+ },
+ "loop": {
+  "params": {
+   "Kpv": 48,
+   "Kiv": 44000,
+   "Kpi": 0.08,
+   "Kii": 900,
+   "Kpin": 1.6,
+   "Kiin": 14000,
+   "Kcv": 30.0,
+   "Kff": -0.0375
+  },
+  "tf": {
+   "gv": {
+    "pi": {
+     "kp": "Kpv",
+     "ki": "Kiv"
+    }
+   },
+   "gi": {
+    "pi": {
+     "kp": "Kpi",
+     "ki": "Kii"
+    }
+   },
+   "gin": {
+    "pi": {
+     "kp": "Kpin",
+     "ki": "Kiin"
+    }
+   },
+   "gcv": {
+    "gain": "Kcv"
+   },
+   "pwm": {
+    "gain": 1
+   },
+   "pwm_bus": {
+    "gain": 1
+   },
+   "vff": {
+    "gain": "Kff"
+   }
+  }
+ },
+ "code": {
+  "fs": 100000.0,
+  "method": "tustin",
+  "arith": "float",
+  "outputs": [
+   "pwm",
+   "pwm_bus"
+  ],
+  "blocks": {
+   "gv": {
+    "min": -0.79,
+    "max": 20
+   },
+   "gin": {
+    "min": -0.79,
+    "max": 20
+   },
+   "gcv": {
+    "min": -0.79,
+    "max": 0
+   },
+   "gi": {
+    "min": -0.035,
+    "max": 0.45
+   },
+   "pwm": {
+    "min": 0.1,
+    "max": 0.95
+   },
+   "pwm_bus": {
+    "min": 0.1,
+    "max": 0.95
+   },
+   "vff": {
+    "min": -0.05,
+    "max": 0.24
+   }
+  }
+ }
+}

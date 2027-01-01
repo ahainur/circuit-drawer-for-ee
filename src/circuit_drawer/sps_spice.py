@@ -45,7 +45,7 @@ def sources(gates):
     return [f'Vsps_{g} {g} 0 PWL(0 0 1 0)' for g in gates]
 
 
-def commands(t: Timing, phase_node: str, gates, stop: float):
+def commands(t: Timing, phase_node: str, gates, stop: float, *, saved_vectors=0):
     """Control commands for ONE continuous-controller SPS group.
 
     This intentionally is not a generic digital-controller/mixed-rate adapter.
@@ -123,8 +123,11 @@ def commands(t: Timing, phase_node: str, gates, stop: float):
         nominal=(i//n)/t.frequency+(i%n)*t.ts
         guard=max(4*t.ts*MIN_BREAK_FRACTION,16*math.ulp(nominal))
         stops.append(f'stop when time ge {_number(nominal+guard)}')
+    delete_stop = ([f'let {c("break")} = {c("i")}+{saved_vectors}', f'delete $&{c("break")}']
+                   if saved_vectors else [f'delete $&{c("i")}'])
     return ['set numdgt=16',f'option minbreak={_number(t.ts*MIN_BREAK_FRACTION)}',*init,*stops,'run','set cd_sps_plot = $curplot',
-            f'let {c("i")} = 1',f'while {c("i")} le {count}',f'delete $&{c("i")}',
+            f'let {c("i")} = 1',f'while {c("i")} le {count}',
+            *delete_stop,
             *body,'resume',f'let {c("i")} = {c("i")}+1','end',
             'setplot const','setscale cd_sps_trace_time','set wr_singlescale','set wr_vecnames',
             'wrdata sps_samples.dat '+' '.join('cd_sps_trace_'+k for k in columns[1:]),

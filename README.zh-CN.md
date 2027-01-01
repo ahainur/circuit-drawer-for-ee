@@ -5,20 +5,20 @@
 Circuit Drawer 是面向电力电子的电路与控制框图编辑器。支持手工绘图、模板编辑，以及让 AI Agent 从空白画布生成图纸、配置参数、运行 ngspice、查看波形与模态。图纸以可编辑 JSON 保存，可输出论文用的 CircuiTikZ 图形，并关联功率电路与控制框图，导出完整闭环仿真模型。
 
 <p align="center">
-  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v2.2.0/CircuitDrawer-Setup-2.2.0.exe"><img alt="下载 Windows 一键安装包 — 离线安装程序 v2.2.0" src="https://img.shields.io/badge/Windows%20%E4%B8%80%E9%94%AE%E5%AE%89%E8%A3%85-v2.2.0-7CB342?style=for-the-badge&amp;labelColor=151515"></a>
+  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/CircuitDrawer-Setup-3.0.0.exe"><img alt="下载 Windows 一键安装包 — 离线安装程序 v3.0.0" src="https://img.shields.io/badge/Windows%20%E4%B8%80%E9%94%AE%E5%AE%89%E8%A3%85-v3.0.0-7CB342?style=for-the-badge&amp;labelColor=151515"></a>
   <br>
-  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v2.2.0/circuit_drawer_for_ee-2.2.0-py3-none-any.whl"><img alt="下载 macOS Apple 芯片版 — Python 安装包 v2.2.0" src="https://img.shields.io/badge/Download%20for%20Mac%20%28Apple%20Silicon%29-v2.2.0-168BFF?style=for-the-badge&amp;labelColor=151515"></a>
-  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v2.2.0/circuit_drawer_for_ee-2.2.0-py3-none-any.whl"><img alt="下载 macOS Intel 版 — Python 安装包 v2.2.0" src="https://img.shields.io/badge/Download%20for%20Mac%20%28Intel%29-v2.2.0-269C91?style=for-the-badge&amp;labelColor=151515"></a>
+  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/circuit_drawer_for_ee-3.0.0-py3-none-any.whl"><img alt="下载 macOS Apple 芯片版 — Python 安装包 v3.0.0" src="https://img.shields.io/badge/Download%20for%20Mac%20%28Apple%20Silicon%29-v3.0.0-168BFF?style=for-the-badge&amp;labelColor=151515"></a>
+  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/circuit_drawer_for_ee-3.0.0-py3-none-any.whl"><img alt="下载 macOS Intel 版 — Python 安装包 v3.0.0" src="https://img.shields.io/badge/Download%20for%20Mac%20%28Intel%29-v3.0.0-269C91?style=for-the-badge&amp;labelColor=151515"></a>
   <br>
-  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v2.2.0/CircuitDrawer-Setup-2.2.0.exe"><img alt="下载 Windows 版 — 离线安装程序 v2.2.0" src="https://img.shields.io/badge/Download%20for%20Windows-v2.2.0-36ADEF?style=for-the-badge&amp;labelColor=151515"></a>
-  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v2.2.0/circuit_drawer_for_ee-2.2.0-py3-none-any.whl"><img alt="下载 Linux 版 — Python 安装包 v2.2.0" src="https://img.shields.io/badge/Download%20for%20Linux-v2.2.0-E95420?style=for-the-badge&amp;labelColor=151515"></a>
+  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/CircuitDrawer-Setup-3.0.0.exe"><img alt="下载 Windows 版 — 离线安装程序 v3.0.0" src="https://img.shields.io/badge/Download%20for%20Windows-v3.0.0-36ADEF?style=for-the-badge&amp;labelColor=151515"></a>
+  <a href="https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/circuit_drawer_for_ee-3.0.0-py3-none-any.whl"><img alt="下载 Linux 版 — Python 安装包 v3.0.0" src="https://img.shields.io/badge/Download%20for%20Linux-v3.0.0-E95420?style=for-the-badge&amp;labelColor=151515"></a>
 </p>
 
 Windows 按钮下载离线安装程序。macOS 和 Linux 按钮下载通用 Python 安装包（`.whl`，需要 Python 3.10+），当前为预览支持。安装步骤见下方。
 
-[新版说明](https://github.com/ahainur/circuit-drawer-for-ee/releases/tag/v2.2.0) / [含示例的试用包](https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v2.2.0/circuit-drawer-trial-2.2.0.zip) / [离线三语说明书](https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v2.2.0/circuit-drawer-manuals-2.2.0.zip) / [完整源码](https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v2.2.0/circuit-drawer-public-source-2.2.0.zip)
+[新版说明](https://github.com/ahainur/circuit-drawer-for-ee/releases/tag/v3.0.0) / [含示例的试用包](https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/circuit-drawer-trial-3.0.0.zip) / [离线三语说明书](https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/circuit-drawer-manuals-3.0.0.zip) / [完整源码](https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/circuit-drawer-public-source-3.0.0.zip)
 
-[从空白画布开始](#四快速上手) · [控制图关联与闭环导出](#关联控制图并导出完整闭环) · [Agent 与 MCP 使用说明](docs/AGENT_MCP.md)
+**[使用操作流程：从一句话需求到仿真、出图和论文初稿](docs/WORKFLOW.zh-CN.md)** · [从空白画布开始](#四快速上手) · [控制图关联与闭环导出](#关联控制图并导出完整闭环) · [Agent 与 MCP 使用说明](docs/AGENT_MCP.md)
 
 ![全桥 LLC 变换器，IEEE 单栏](docs/images/manual/example-llc-fullbridge.png)
 
@@ -36,7 +36,7 @@ Windows 按钮下载离线安装程序。macOS 和 Linux 按钮下载通用 Pyth
 
 6、**模块化。** 一个变换器单元定义一次，可从库中拖入画布、放置多份，用普通导线连接端口，也可折叠成带 IEC 符号的方框。仿真使用完整电路，原生导出可将折叠模块表示为子系统。
 
-7、**模态图与波形。** 按开关状态高亮导通回路，导出整组模态图。固定频率内部 PWM 工况可从 ngspice 波形识别模态，结果页展示取样区间、输出均值、纹波及周期检查。仿真或实测波形还可与 t₀、t₁… 分界和模态图一起排版。
+7、**模态图与波形。** 按开关状态高亮导通回路，导出整组模态图。开环或闭环的开关变换器可从 ngspice 波形识别模态，结果页展示取样区间、输出均值、纹波及周期检查。仿真或实测波形还可与 t₀、t₁… 分界和模态图一起排版。
 
 7a、**美化出图与个人图标。** 在纸面拖动图标、文字和说明箭头，或选中对象交给出图 Agent。系统图标可调外框和填色。“系统图标库 → 图片与个人图标”可选择用绘图模型生成简洁线稿，或用专用图像模型生成设备插画。也可把算法流程图、拓扑和带标注的波形组合为一张图。
 
@@ -54,7 +54,7 @@ Windows 按钮下载离线安装程序。macOS 和 Linux 按钮下载通用 Pyth
 | --- | --- |
 | ![两个折叠成方框的 DAB 模块](docs/images/manual/example-modules-folded.png) | ![永磁同步电机磁场定向控制框图](docs/images/manual/example-control-foc.png) |
 
-在 2.2 电路编辑器中，画布显示 Boost 电路，右侧提示词库可选择任务方式。
+电路编辑器的画布显示 Boost 电路，右侧提示词库可选择任务方式。
 
 ![Boost 电路与 Agent 的示例仿真选项](docs/images/manual/editor-agent-2.png)
 
@@ -62,7 +62,7 @@ Windows 按钮下载离线安装程序。macOS 和 Linux 按钮下载通用 Pyth
 
 ### 64 位 Windows 10 和 11
 
-1、下载并双击 `CircuitDrawer-Setup-2.2.0.exe`，选择安装语言，按向导完成当前用户安装。[发布下载页](https://github.com/ahainur/circuit-drawer-for-ee/releases)
+1、下载并双击 `CircuitDrawer-Setup-3.0.0.exe`，选择安装语言，按向导完成当前用户安装。[发布下载页](https://github.com/ahainur/circuit-drawer-for-ee/releases)
 
 2、安装目录使用 ASCII 字符，允许空格。图纸、导出目录和 Windows 用户名可使用中文。
 
@@ -71,7 +71,7 @@ Windows 按钮下载离线安装程序。macOS 和 Linux 按钮下载通用 Pyth
 4、安装包尚未签名，Windows 可能显示“未知发布者”或“Windows 已保护你的电脑”。核对下载来源及 SHA256 后，可在提供该选项的界面选择“更多信息 → 仍要运行”。在 PowerShell 运行下面的命令，将结果与同一发布页 `SHA256SUMS.txt` 中的对应条目比较。
 
 ```powershell
-Get-FileHash .\CircuitDrawer-Setup-2.2.0.exe -Algorithm SHA256
+Get-FileHash .\CircuitDrawer-Setup-3.0.0.exe -Algorithm SHA256
 ```
 
 5、升级或卸载前先保存图纸，关闭启动器和正在运行的 Circuit Drawer 命令行任务。升级时运行新版安装程序。卸载入口在 Windows“设置 → 应用 → Circuit Drawer → 卸载”，用户图纸和设置会保留。图纸请保存到自己的文档目录。
@@ -85,7 +85,7 @@ Get-FileHash .\CircuitDrawer-Setup-2.2.0.exe -Algorithm SHA256
 Windows：
 
 ```powershell
-python -m pip install circuit_drawer_for_ee-2.2.0-py3-none-any.whl
+python -m pip install circuit_drawer_for_ee-3.0.0-py3-none-any.whl
 ```
 
 macOS 或 Linux：在虚拟环境中安装。
@@ -93,7 +93,7 @@ macOS 或 Linux：在虚拟环境中安装。
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install circuit_drawer_for_ee-2.2.0-py3-none-any.whl
+python -m pip install circuit_drawer_for_ee-3.0.0-py3-none-any.whl
 ```
 
 运行后文命令时保持此环境已激活。Debian／Ubuntu 若提示缺少 `venv` 模块，先安装 `python3-venv`。
@@ -115,7 +115,7 @@ Python 安装方式可按需要配置下列组件。Windows 安装包已包含 L
 | LaTeX（MiKTeX 或 TeX Live），含 `circuitikz` | 输出 PDF，以及编辑器的“真实预览” |
 | Poppler 的 `pdftocairo` | 输出 SVG 和 PNG |
 | LaTeX 宏包 `CJKutf8` | 图中有中文 |
-| ngspice | 运行仿真、得到 CSV 结果 |
+| ngspice 47 及以上 | 运行仿真、得到 CSV 结果。Ubuntu 软件源自带的 ngspice 42 等旧版运行数字控制会失败 |
 | MATLAB、Simulink 和 Simscape | 执行建模脚本并运行生成的 `.slx`。含 C Function 控制器时需适配的 C 编译器，PMSM 和 Clarke／Park 变换另需 Simscape Electrical |
 | PLECS Standalone | 打开导出的 `.plecs` 模型 |
 | PSIM 2026 及官方 Python API | 建立并运行导出的开环 PSIM 模型 |
@@ -127,11 +127,11 @@ Python 安装方式可按需要配置下列组件。Windows 安装包已包含 L
 
 ### 从空白画布开始
 
-1、打开桌面上的 **Circuit Drawer**，在启动器的 **API 与仿真设置…** 中填写接口、模型和 API Key。点 **新建电路… → 空白电路**，把图纸保存到自己的项目文件夹。
+1、打开 **Circuit Drawer**，点 **新建电路… → 空白电路**，把图纸保存在项目文件夹。手工绘图和本机仿真可直接开始。使用外部助手可在启动器点 **连接 Codex / DeepSeek Harness…**，沿用助手自己的模型。首次使用编辑器内置 Agent 时，可在 Agent 面板里配置模型和 API Key。[外部助手接入](docs/AGENT_MCP.md)
 
 2、点 **Agent → 提示词库**，起点选 **空白画布**，搜索 **Boost**。选 **只画图**，留空的器件值会保留为符号。选 **示例仿真**，Agent 会按电路连接匹配示例工况。点 **填入需求（仍可编辑）**，核对文字后再点 **开始**。
 
-3、示例仿真先请你采用电路图（若无法采用先排查初始拓扑和当前候选图的报错），再列出当前值、建议值和假设。确认工况后才运行 ngspice。点 **查看结果** 可看输出电压、电感电流和 PWM。点 **保存** 保留图纸与参数，运行文件位于图纸旁的 `agent-output`。[Agent 操作手册](docs/AGENT_MCP.md#四内置-agent-的使用)
+3、示例仿真先请你采用电路图（若无法采用，先排查初始拓扑和当前候选图的报错），再列出当前值、建议值和假设。确认工况后才运行 ngspice。点 **查看结果** 可看输出电压、电感电流和 PWM。点 **保存** 保留图纸与参数，运行文件位于图纸旁的 `agent-output`。[Agent 操作手册](docs/AGENT_MCP.md#四内置-agent-的使用)
 
 4、要试另一种负载，打开 **仿真 → SPICE 仿真…**。在左侧搜索 `RL`，将示例电阻从 30 Ω 改为 `12`，再搜索 `S1`，将开关频率从 50 kHz 改为 `40k`。核对顶部工况和通道，换一个输出文件夹后运行或复跑，可保留两组波形作比较。手工操作可以直接从已有的 [Boost 图纸](examples/spice/boost.json) 开始。
 
@@ -203,7 +203,7 @@ circuit-drawer simulink my_buck_sim.json -o out/simulink
 | 背景色块、叠放面板、块箭头、弯弧和波浪箭头、控制方框 | 网页编辑器 **插入** 菜单 |
 | 电源旁的阶跃 / 脉冲小图 | 网页编辑器元件属性 |
 | 可复用模块、折叠、模块库 | 网页编辑器器件库的 **模块（子系统）** 分组 |
-| 工作模态图及固定 PWM 模态识别 | 工具栏 **识别模态**、**模态** 页或 Agent，也可用 `circuit-drawer modes` |
+| 工作模态图及从仿真识别模态（开环，或用开关模型的闭环） | 工具栏 **识别模态**、**模态** 页或 Agent，也可用 `circuit-drawer modes` |
 | 波形与模态对应 | **模态与波形 → 波形与模态…**，或 `circuit-drawer waveforms` |
 | 在波形上放置图例、矢量拓扑、系统图标或个人图片（开发版） | **美化出图 → 波形出图 → 插入**，拖动摆位，设置淡色底和横纵网格线。在对象的 **外观** 中可关闭边框。悬停在设置旁的 **?** 可查看用法。[三负载 Boost 示例](examples/waveforms/boost_paper_insets.json) |
 | ngspice 仿真 | **仿真 → SPICE 仿真…**，或 `circuit-drawer spice` |
@@ -219,7 +219,7 @@ circuit-drawer simulink my_buck_sim.json -o out/simulink
 
 图纸校验检查连接、几何和文字位置，仿真与结果工具检查数值配置、求解结果和取样区间。器件额定值、损耗、效率及 ZVS 判断需要相应器件模型与工程验证。
 
-自动模态识别适用于固定频率内部 PWM。模态内部检查与结果页周期检查可能因采样方式出现差异，动态 PWM 死区采用载波阈值近似，SPS 使用单组双桥绑定。具体适用条件见本版说明和使用手册。[当前适用范围](RELEASE_NOTES.md#当前适用范围)
+自动模态识别适用于内部 PWM 驱动的开环电路和用开关模型的闭环电路。模态内部检查与结果页周期检查可能因采样方式出现差异，动态 PWM 死区采用载波阈值近似，SPS 使用单组双桥绑定。具体适用条件见本版说明和使用手册。[当前适用范围](RELEASE_NOTES.md#当前适用范围)
 
 ## 六、文档
 

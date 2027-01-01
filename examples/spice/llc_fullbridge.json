@@ -385,6 +385,7 @@
  "modes": [
   {
    "name": "Mode 1",
+   "loop_colors": ["#2457bc", "#c8102e"],
    "condition": "$f_s = f_r$",
    "caption": "$[t_{0}, t_{1}]$: $S_1$, $S_4$ on, power to the load",
    "on": [
@@ -410,6 +411,7 @@
   },
   {
    "name": "Mode 2",
+   "loop_colors": ["#2457bc", "#c8102e"],
    "condition": "$f_s = f_r$",
    "caption": "$[t_{1}, t_{2}]$: dead time, body diodes of $S_2$, $S_3$",
    "on": [
@@ -435,6 +437,7 @@
   },
   {
    "name": "Mode 3",
+   "loop_colors": ["#2457bc", "#c8102e"],
    "condition": "$f_s = f_r$",
    "caption": "$[t_{2}, t_{3}]$: $S_2$, $S_3$ on, power to the load",
    "on": [
@@ -460,6 +463,7 @@
   },
   {
    "name": "Mode 4",
+   "loop_colors": ["#2457bc", "#c8102e"],
    "condition": "$f_s = f_r$",
    "caption": "$[t_{3}, t_{4}]$: dead time, body diodes of $S_1$, $S_4$",
    "on": [

@@ -1,0 +1,334 @@
+{
+ "template": {
+  "name": "totem_pole_pfc",
+  "title": "Totem-pole bridgeless PFC",
+  "aliases": [
+   "totem pole pfc",
+   "totem-pole pfc",
+   "图腾柱pfc",
+   "图腾柱无桥pfc",
+   "无桥图腾柱pfc"
+  ],
+  "description": "Single-phase totem-pole bridgeless boost PFC: boost inductor on the fast leg S1/S2, line-frequency leg S3/S4, output capacitor and R load. Topology only; no control or modes.",
+  "default_profile": "ieee-single",
+  "references": [],
+  "simulation_note": "36 Vrms 50 Hz. The fast leg S1/S2 is held off until a controller drives it, so the stage rectifies through the body diodes; the line leg S3/S4 switches at 50 Hz in step with Vs."
+ },
+ "layout": {
+  "name": "totem_pole_pfc",
+  "elements": [
+   {
+    "id": "Vs",
+    "kind": "vac",
+    "pins": {
+     "a": [
+      0.0,
+      1.2
+     ],
+     "b": [
+      0.0,
+      2.8
+     ]
+    },
+    "label": "$u_\\mathrm{s}$",
+    "label_pos": "left"
+   },
+   {
+    "id": "Lb",
+    "kind": "L",
+    "pins": {
+     "a": [
+      0.5,
+      2.8
+     ],
+     "b": [
+      2.0,
+      2.8
+     ]
+    },
+    "label": "$L_\\mathrm{b}$",
+    "label_pos": "above",
+    "opts": {
+     "current": "$i_\\mathrm{s}$"
+    }
+   },
+   {
+    "id": "S1",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      2.8,
+      4.2
+     ],
+     "s": [
+      2.8,
+      3.2
+     ]
+    },
+    "label": "$S_{1}$"
+   },
+   {
+    "id": "S2",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      2.8,
+      1.0
+     ],
+     "s": [
+      2.8,
+      0.0
+     ]
+    },
+    "label": "$S_{2}$"
+   },
+   {
+    "id": "S3",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      4.2,
+      4.2
+     ],
+     "s": [
+      4.2,
+      3.2
+     ]
+    },
+    "label": "$S_{3}$"
+   },
+   {
+    "id": "S4",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      4.2,
+      1.0
+     ],
+     "s": [
+      4.2,
+      0.0
+     ]
+    },
+    "label": "$S_{4}$"
+   },
+   {
+    "id": "Co",
+    "kind": "C",
+    "pins": {
+     "a": [
+      5.6,
+      4.2
+     ],
+     "b": [
+      5.6,
+      0.0
+     ]
+    },
+    "label": "$C_\\mathrm{o}$",
+    "label_pos": "right"
+   },
+   {
+    "id": "RL",
+    "kind": "R",
+    "pins": {
+     "a": [
+      7.0,
+      4.2
+     ],
+     "b": [
+      7.0,
+      0.0
+     ]
+    },
+    "label": "$R_\\mathrm{L}$",
+    "label_pos": "right"
+   }
+  ],
+  "wires": [
+   [
+    [
+     0.0,
+     2.8
+    ],
+    [
+     0.5,
+     2.8
+    ]
+   ],
+   [
+    [
+     2.0,
+     2.8
+    ],
+    [
+     2.8,
+     2.8
+    ]
+   ],
+   [
+    [
+     2.8,
+     3.2
+    ],
+    [
+     2.8,
+     1.0
+    ]
+   ],
+   [
+    [
+     4.2,
+     3.2
+    ],
+    [
+     4.2,
+     1.0
+    ]
+   ],
+   [
+    [
+     0.0,
+     1.2
+    ],
+    [
+     4.2,
+     1.2
+    ]
+   ],
+   [
+    [
+     2.8,
+     4.2
+    ],
+    [
+     7.0,
+     4.2
+    ]
+   ],
+   [
+    [
+     2.8,
+     0.0
+    ],
+    [
+     7.0,
+     0.0
+    ]
+   ]
+  ],
+  "hops": [
+   [
+    2.8,
+    1.2
+   ]
+  ],
+  "annotations": [],
+  "netlist": {
+   "Vs.a": "AC_N",
+   "Vs.b": "AC_L",
+   "Lb.a": "AC_L",
+   "Lb.b": "SW",
+   "S1.d": "DCP",
+   "S1.s": "SW",
+   "S2.d": "SW",
+   "S2.s": "DCN",
+   "S3.d": "DCP",
+   "S3.s": "AC_N",
+   "S4.d": "AC_N",
+   "S4.s": "DCN",
+   "Co.a": "DCP",
+   "Co.b": "DCN",
+   "RL.a": "DCP",
+   "RL.b": "DCN"
+  },
+  "simulation": {
+   "version": 1,
+   "ground": "S2.s",
+   "components": {
+    "Vs": {
+     "dc": "0",
+     "wave": {
+      "kind": "sine",
+      "offset": "0",
+      "amplitude": "50.91",
+      "frequency": "50",
+      "delay": "0",
+      "phase": "0"
+     }
+    },
+    "Lb": {
+     "value": "1m",
+     "initial": "0"
+    },
+    "S1": {
+     "ron": "10m",
+     "roff": "1G",
+     "model": "ideal_switch",
+     "state": "off"
+    },
+    "S2": {
+     "ron": "10m",
+     "roff": "1G",
+     "model": "ideal_switch",
+     "state": "off"
+    },
+    "S3": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "50",
+     "duty": "0.49",
+     "delay": "0.01",
+     "rise": "1u",
+     "fall": "1u",
+     "model": "ideal_switch"
+    },
+    "S4": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "50",
+     "duty": "0.49",
+     "delay": "0",
+     "rise": "1u",
+     "fall": "1u",
+     "model": "ideal_switch"
+    },
+    "Co": {
+     "value": "1000u",
+     "initial": "48"
+    },
+    "RL": {
+     "value": "50"
+    }
+   },
+   "transient": {
+    "step": "1u",
+    "stop": "100m",
+    "max_step": "1u"
+   },
+   "probes": [
+    {
+     "name": "v_dc",
+     "kind": "voltage",
+     "positive": "Co.a",
+     "negative": "Co.b"
+    },
+    {
+     "name": "i_s",
+     "kind": "current",
+     "element": "Vs"
+    },
+    {
+     "name": "i_Lb",
+     "kind": "current",
+     "element": "Lb"
+    },
+    {
+     "name": "g_S4",
+     "kind": "drive",
+     "element": "S4"
+    }
+   ]
+  }
+ }
+}

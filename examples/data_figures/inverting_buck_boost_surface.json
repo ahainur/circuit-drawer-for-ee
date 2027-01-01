@@ -1,0 +1,46 @@
+{
+ "format": "circuit-drawer.data-figure/1",
+ "kind": "surface",
+ "x": {
+  "column": "simulation.components.S1.duty",
+  "label": "Duty ratio"
+ },
+ "y": {
+  "column": "simulation.components.RL.value",
+  "label": "R_L",
+  "unit": "Ω",
+  "scale": "log"
+ },
+ "z": {
+  "column": "mean_v",
+  "label": "V_o"
+ },
+ "data": {
+  "scan": {
+   "source": "data/scan_b8562cedd06a9150.csv",
+   "sha256": "b8562cedd06a91501876bfb4940ddd1854fa6b349da8e15cdc004bd549284fd2",
+   "units": {
+    "simulation.components.S1.duty": "1",
+    "simulation.components.RL.value": null,
+    "mean_v": "V"
+   },
+   "flags": {
+    "mean_v": {
+     "58": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ]
+    }
+   },
+   "origin": {
+    "path": "ibb.json",
+    "sha256": "20b7e3269b03688f485e108b76524e5b2fdd086f478b3f063562ad07a6f45df5",
+    "kind": "parameter-search"
+   }
+  }
+ },
+ "print": {
+  "profile": "ieee-single",
+  "style": "slate-trio"
+ }
+}

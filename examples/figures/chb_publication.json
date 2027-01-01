@@ -1,0 +1,360 @@
+{
+  "annotations": [],
+  "elements": [
+    {
+      "id": "R",
+      "kind": "R",
+      "label": "$R$",
+      "label_pos": "above",
+      "pins": {
+        "a": [
+          5,
+          -1
+        ],
+        "b": [
+          3,
+          -1
+        ]
+      }
+    },
+    {
+      "id": "L",
+      "kind": "L",
+      "label": "$L$",
+      "label_pos": "above",
+      "pins": {
+        "a": [
+          3,
+          -1
+        ],
+        "b": [
+          1,
+          -1
+        ]
+      }
+    }
+  ],
+  "hops": [],
+  "modules": {
+    "definitions": {
+      "HB": {
+        "layout": {
+          "annotations": [],
+          "elements": [
+            {
+              "id": "Vin",
+              "kind": "V",
+              "label": "$V_{dc}$",
+              "label_pos": "left",
+              "pins": {
+                "a": [
+                  0,
+                  0
+                ],
+                "b": [
+                  0,
+                  3.9
+                ]
+              }
+            },
+            {
+              "id": "S1",
+              "kind": "nmos",
+              "label": "$S_{1}$",
+              "pins": {
+                "d": [
+                  1,
+                  3.9
+                ],
+                "s": [
+                  1,
+                  2.9
+                ]
+              }
+            },
+            {
+              "id": "S2",
+              "kind": "nmos",
+              "label": "$S_{2}$",
+              "pins": {
+                "d": [
+                  1,
+                  1
+                ],
+                "s": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "S3",
+              "kind": "nmos",
+              "label": "$S_{3}$",
+              "pins": {
+                "d": [
+                  2.35,
+                  3.9
+                ],
+                "s": [
+                  2.35,
+                  2.9
+                ]
+              }
+            },
+            {
+              "id": "S4",
+              "kind": "nmos",
+              "label": "$S_{4}$",
+              "pins": {
+                "d": [
+                  2.35,
+                  1
+                ],
+                "s": [
+                  2.35,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "PortA",
+              "kind": "port",
+              "label": "$A$",
+              "label_pos": "right",
+              "pins": {
+                "p": [
+                  4,
+                  2.5
+                ]
+              }
+            },
+            {
+              "id": "PortB",
+              "kind": "port",
+              "label": "$B$",
+              "label_pos": "right",
+              "pins": {
+                "p": [
+                  4,
+                  1.2
+                ]
+              }
+            }
+          ],
+          "hops": [
+            [
+              2.35,
+              2.5
+            ]
+          ],
+          "name": "single_phase_full_bridge",
+          "netlist": {
+            "PortA.p": "NA",
+            "PortB.p": "NB",
+            "S1.d": "DCP",
+            "S1.s": "NA",
+            "S2.d": "NA",
+            "S2.s": "DCN",
+            "S3.d": "DCP",
+            "S3.s": "NB",
+            "S4.d": "NB",
+            "S4.s": "DCN",
+            "Vin.a": "DCN",
+            "Vin.b": "DCP"
+          },
+          "wires": [
+            [
+              [
+                0,
+                3.9
+              ],
+              [
+                2.35,
+                3.9
+              ]
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              [
+                2.35,
+                0
+              ]
+            ],
+            [
+              [
+                1,
+                2.9
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            [
+              [
+                2.35,
+                2.9
+              ],
+              [
+                2.35,
+                1
+              ]
+            ],
+            [
+              [
+                1,
+                2.5
+              ],
+              [
+                4,
+                2.5
+              ]
+            ],
+            [
+              [
+                2.35,
+                1.2
+              ],
+              [
+                4,
+                1.2
+              ]
+            ]
+          ]
+        },
+        "port_layout": {
+          "A": {
+            "order": 0,
+            "side": "left"
+          },
+          "B": {
+            "order": 1,
+            "side": "right"
+          }
+        },
+        "ports": {
+          "A": "PortA.p",
+          "B": "PortB.p"
+        },
+        "symbol": "text",
+        "title": "H-bridge"
+      }
+    },
+    "instances": [
+      {
+        "appearance": {
+          "title": "H-bridge 1"
+        },
+        "at": [
+          0,
+          2
+        ],
+        "collapsed_size": {
+          "h": 1.8,
+          "w": 2.6
+        },
+        "definition": "HB",
+        "display": "collapsed",
+        "id": "HB1"
+      },
+      {
+        "appearance": {
+          "title": "H-bridge 2"
+        },
+        "at": [
+          4,
+          2
+        ],
+        "collapsed_size": {
+          "h": 1.8,
+          "w": 2.6
+        },
+        "definition": "HB",
+        "display": "collapsed",
+        "id": "HB2"
+      },
+      {
+        "appearance": {
+          "title": "H-bridge 3"
+        },
+        "at": [
+          8.0,
+          2.0
+        ],
+        "collapsed_size": {
+          "h": 1.8,
+          "w": 2.6
+        },
+        "definition": "HB",
+        "display": "collapsed",
+        "id": "HB3"
+      }
+    ],
+    "links": [
+      [
+        "HB1.B",
+        "HB2.A"
+      ],
+      [
+        "HB1.A",
+        "L.b"
+      ],
+      [
+        "HB2.B",
+        "HB3.A"
+      ],
+      [
+        "HB3.B",
+        "R.a"
+      ]
+    ],
+    "version": 1
+  },
+  "name": "Cascaded full bridges with a series load",
+  "netlist": {
+    "L.a": "mid",
+    "L.b": "outA",
+    "R.a": "outB",
+    "R.b": "mid"
+  },
+  "profile": "ieee-double",
+  "wires": [],
+  "figure": {
+    "compositions": [
+      {
+        "preset": "paper",
+        "gap_mm": 2,
+        "align": "content",
+        "caption_position": "below",
+        "font_pt": 8.5,
+        "subfigures": [
+          {
+            "kind": "chb_principle",
+            "caption": "Cascaded H-bridge power circuit",
+            "connection_signature": "8e0d5b4eb3872ba8a3c1e143481d67f2fdc39cc225fe689b2cee9905812879b1"
+          }
+        ],
+        "id": "paper-principle"
+      },
+      {
+        "preset": "paper",
+        "gap_mm": 2,
+        "align": "content",
+        "caption_position": "below",
+        "font_pt": 8.5,
+        "subfigures": [
+          {
+            "kind": "chb_structure",
+            "caption": "Cascaded H-bridge interfaces",
+            "connection_signature": "8e0d5b4eb3872ba8a3c1e143481d67f2fdc39cc225fe689b2cee9905812879b1"
+          }
+        ],
+        "id": "paper-structure"
+      }
+    ]
+  }
+}

@@ -2,10 +2,12 @@
 function initSimulationRecommendations(info, base, profile, accept, current) {
   const host = document.getElementById("spiceRecommendation");
   host.innerHTML = `<summary>推荐仿真参数…</summary>
-    <p class="hint">基础 Buck、Boost 和交错 Buck 按公式计算；其他电路或文字需求使用现有 AI 配置。
-      留空时采用明确列出的演示工况。每项附理由，并自动做一次短 ngspice 检查。</p>
-    <p class="hint">模块和闭环使用 AI，从已有可运行工况调参：只改实例允许调整的参数和控制器已有数值。
-      调整外部控制表时，保存为本电路的内嵌副本。短检查按控制表选择连续或数字模型，结果对应所给参数与运行区间。</p>
+    <div class="help-row"><span class="hint">按工况给出参数，附理由并自动短仿真检查。</span>${helpTip("推荐说明", [
+      "基础 Buck、Boost、交错 Buck 按公式计算，其他电路和文字需求用 AI。",
+      "留空时采用列出的演示工况。",
+      "模块和闭环电路由 AI 在已有可运行工况上调参，只改允许调整的数值。",
+      "调整外部控制表时，会在本电路里存一份内嵌副本。",
+      "短仿真只核对能否运行，不代表已稳态，也不评价损耗或额定值。"])}</div>
     <fieldset id="recommendInputs" style="border:0;padding:0"><div class="spice-fields">
       ${Object.entries(info.recommendation_inputs).map(([key,label]) => `<label>${esc(label)}
         <input data-requirement="${esc(key)}" placeholder="留空使用建议工况" autocomplete="off"></label>`).join("")}</div>
@@ -16,7 +18,7 @@ function initSimulationRecommendations(info, base, profile, accept, current) {
     <p id="recommendState" class="hint" role="status" aria-live="polite"></p>
     <div id="recommendResult"></div>
     <button type="button" id="recommendApply" hidden disabled>采用到参数表</button>
-    <p class="hint">采用会替换本窗口参数；点击“保存参数”或导出后才写入电路文件。短仿真不代表稳态、损耗或额定值合格。</p>`;
+    <p class="hint">采用后点“保存参数”才写入电路文件。</p>`;
   const $ = id => host.querySelector("#" + id);
   const dialog = host.closest("dialog"), state = $("recommendState");
   let jobId = null, proposal = null, snapshot = null, draftSnapshot = null, cancelled = false, serial = 0;
@@ -64,7 +66,8 @@ function initSimulationRecommendations(info, base, profile, accept, current) {
       <ol>${result.assumptions.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
       <p>${esc(check.message)}</p>
       ${check.stop_s ? `<p>检查至 ${(check.stop_s*1000).toPrecision(4)} ms；统计窗口从 ${(check.window_start_s*1000).toPrecision(4)} ms 开始。</p>` : ""}
-      ${check.voltage_error_pct != null ? `<p>末段输出电压均值相对目标偏差：${check.voltage_error_pct.toFixed(2)}%。请核对是否已稳态，再判断是否需要调参。</p>` : ""}
+      ${check.sine_source ? `<p>正弦源 ${esc(check.sine_source)} 在 ${(check.sine_cycle_end_s*1000).toPrecision(4)} ms 完成启动后的第一个周期。</p>` : ""}
+      ${check.voltage_error_pct != null ? `<p>末段输出电压均值相对目标偏差：${check.voltage_error_pct.toFixed(2)}%。先确认已稳态，再决定是否调参。</p>` : ""}
       ${check.loop ? `<p>控制表小信号环路模型（须自行核对与功率级是否一致）：${check.loop.loops.length ?
         check.loop.loops.map(l=>`${esc(l.break)}：交越频率 ${esc(display(l.fc_hz))} Hz，相位裕度 ${esc(display(l.pm_deg))}°，${l.stable ? "模型未发现右半平面闭环极点" : "模型有不稳定闭环极点"}`).join("；") : "未配置可分析的环路，不能据此判断稳定性。"}</p>` : ""}
       ${check.loop_note ? `<p class="hint">${esc(check.loop_note)}</p>` : ""}
@@ -94,17 +97,31 @@ function initSimulationRecommendations(info, base, profile, accept, current) {
         description:$("recommendDescription").value.trim()});
       jobId = job.id;
       if (!present()) { await cancelRequest(jobId); return; }
+      let missedPolls = 0;
       while (job.state === "running") {
-        state.textContent = `正在计算或等待 AI，并做短仿真（${job.elapsed_s} 秒）…`;
-        await new Promise(resolve=>setTimeout(resolve,350));
+        state.textContent = job.checking
+          ? `ngspice 正在按原步长求解，可取消。任务已用 ${job.elapsed_s} 秒。`
+          : `正在计算或等待 AI，并做短仿真（${job.elapsed_s} 秒）…`;
+        await new Promise(resolve=>setTimeout(resolve,job.checking || missedPolls ? 1000 : 350));
         if (!present()) return;
-        job = await api("/api/job/" + jobId);
+        try {
+          job = await api("/api/job/" + jobId);
+          missedPolls = 0;
+        } catch (error) {
+          // A dropped progress read can be retried without submitting a second model request.
+          if (!(error instanceof TypeError) || ++missedPolls >= 3) throw error;
+        }
       }
       if (!present()) return;
       if (job.state === "cancelled") { state.textContent = "已取消。"; return; }
       if (job.state === "error") throw new Error(job.error);
-      if (!job.result?.ok) throw new Error("未得到通过校验的建议：\n" + (job.result?.rounds || [])
-        .map(r=>`第 ${r.round} 轮：${r.errors.join("；")}`).join("\n"));
+      if (!job.result?.ok) {
+        state.className = "bad";
+        state.innerHTML = "<span>未得到通过校验的建议：</span>" + (job.result?.rounds || []).map(r =>
+          `<br><span>第 ${esc(r.round)} 轮：</span> ${r.errors.map(error => `<span>${esc(error)}</span>`).join("；")}`
+        ).join("");
+        return;
+      }
       proposal = job.result.proposal; show(proposal);
       state.textContent = proposal.verification.status === "completed" ? "建议已生成，原参数尚未改变。请核对理由和短仿真结果。" : proposal.verification.message;
     } catch (e) {

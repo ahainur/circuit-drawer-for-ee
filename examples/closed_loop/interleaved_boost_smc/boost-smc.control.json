@@ -1,0 +1,241 @@
+{
+  "kind": "control",
+  "name": "boost_two_phase_smc",
+  "title": "Interleaved boost with boundary-layer sliding current control",
+  "profile": "ieee-double",
+  "blocks": [
+    {
+      "id": "ref",
+      "type": "tag",
+      "style": "ref",
+      "at": [0.7, 0],
+      "size": [1.25, 0.76],
+      "text": "$V_{\\rm ref}$",
+      "fill": "#ffffff",
+      "color": "#202525",
+      "border": "#4b6863"
+    },
+    {
+      "id": "vo",
+      "type": "tag",
+      "style": "meas",
+      "at": [2.25, -1.02],
+      "size": [1.1, 0.76],
+      "text": "$v_o$",
+      "fill": "#ffffff",
+      "color": "#202525",
+      "border": "#4b6863"
+    },
+    {
+      "id": "err",
+      "type": "sum",
+      "at": [2.25, 0],
+      "signs": {
+        "w": "+",
+        "s": "-"
+      }
+    },
+    {
+      "id": "outer",
+      "type": "block",
+      "at": [4.12, 0],
+      "size": [2.08, 0.85],
+      "text": "$K_p+K_i/s$",
+      "label": "Voltage PI",
+      "label_pos": "above"
+    },
+    {
+      "id": "il1",
+      "type": "tag",
+      "style": "meas",
+      "at": [7.25, 0.02],
+      "size": [1.1, 0.76],
+      "text": "$\\bar i_{L1}$",
+      "fill": "#ffffff",
+      "color": "#202525",
+      "border": "#4b6863"
+    },
+    {
+      "id": "il2",
+      "type": "tag",
+      "style": "meas",
+      "at": [7.25, -2.42],
+      "size": [1.1, 0.76],
+      "text": "$\\bar i_{L2}$",
+      "fill": "#ffffff",
+      "color": "#202525",
+      "border": "#4b6863"
+    },
+    {
+      "id": "s1",
+      "type": "sum",
+      "at": [7.25, 1.16],
+      "signs": {
+        "w": "+",
+        "s": "-"
+      }
+    },
+    {
+      "id": "s2",
+      "type": "sum",
+      "at": [7.25, -1.16],
+      "signs": {
+        "w": "+",
+        "s": "-"
+      }
+    },
+    {
+      "id": "sm1",
+      "type": "block",
+      "at": [10.72, 1.16],
+      "size": [4.55, 0.86],
+      "text": "$d_0+K_s\\,\\mathrm{sat}(s_1/\\phi)$",
+      "fill": "#ffffff"
+    },
+    {
+      "id": "sm2",
+      "type": "block",
+      "at": [10.72, -1.16],
+      "size": [4.55, 0.86],
+      "text": "$d_0+K_s\\,\\mathrm{sat}(s_2/\\phi)$",
+      "fill": "#ffffff"
+    }
+  ],
+  "links": [
+    {
+      "from": "ref.e",
+      "to": "err.w"
+    },
+    {
+      "from": "vo.n",
+      "to": "err.s"
+    },
+    {
+      "from": "err.e",
+      "to": "outer.w"
+    },
+    {
+      "from": "outer.e",
+      "via": [
+        [5.92, 0],
+        [5.92, 1.16]
+      ],
+      "to": "s1.w",
+      "label": "$i^{\\star}$",
+      "label_at": 0.12
+    },
+    {
+      "from": [5.92, 0],
+      "via": [
+        [5.92, -1.16]
+      ],
+      "to": "s2.w"
+    },
+    {
+      "from": "il1.n",
+      "to": "s1.s"
+    },
+    {
+      "from": "il2.n",
+      "to": "s2.s"
+    },
+    {
+      "from": "s1.e",
+      "to": "sm1.w",
+      "label": "$s_1$"
+    },
+    {
+      "from": "s2.e",
+      "to": "sm2.w",
+      "label": "$s_2$"
+    },
+    {
+      "from": "sm1.e",
+      "to": [14.25, 1.16],
+      "label": "$d_1$",
+      "open": true
+    },
+    {
+      "from": "sm2.e",
+      "to": [14.25, -1.16],
+      "label": "$d_2$",
+      "open": true
+    }
+  ],
+  "texts": [
+    {
+      "at": [14.35, 1.16],
+      "text": "PWM $0^\\circ$ to $S_1$",
+      "anchor": "west"
+    },
+    {
+      "at": [14.35, -1.16],
+      "text": "PWM $180^\\circ$ to $S_2$",
+      "anchor": "west"
+    }
+  ],
+  "regions": [
+    {
+      "from": [6.35, -2.87],
+      "to": [13.27, 2.45],
+      "fill": "#eaf3f0",
+      "label": "Sliding-mode current loops",
+      "label_pos": "inside"
+    }
+  ],
+  "functions": {
+    "sm1": {
+      "fn": "c",
+      "in": {
+        "surface": "w"
+      },
+      "out": {
+        "duty": "e"
+      },
+      "c": {
+        "body": "const double d0 = 1.0 / 3.0;\nconst double gain = 0.30, phi = 0.90;\nconst double reaching = fmax(-1.0, fmin(1.0, surface / phi));\nduty = fmax(0.02, fmin(0.80, d0 + gain * reaching));"
+      }
+    },
+    "sm2": {
+      "fn": "c",
+      "in": {
+        "surface": "w"
+      },
+      "out": {
+        "duty": "e"
+      },
+      "c": {
+        "body": "const double d0 = 1.0 / 3.0;\nconst double gain = 0.30, phi = 0.90;\nconst double reaching = fmax(-1.0, fmin(1.0, surface / phi));\nduty = fmax(0.02, fmin(0.80, d0 + gain * reaching));"
+      }
+    }
+  },
+  "loop": {
+    "tf": {
+      "outer": {
+        "pi": {
+          "kp": 0.4,
+          "ki": 280
+        }
+      }
+    }
+  },
+  "code": {
+    "fs": 100000,
+    "method": "tustin",
+    "arith": "double",
+    "outputs": [
+      "sm1.duty",
+      "sm2.duty"
+    ],
+    "blocks": {
+      "outer": {
+        "min": 0,
+        "max": 4.5
+      }
+    }
+  },
+  "figure": {
+    "font_pt": 11.5,
+    "line_pt": 0.55
+  }
+}

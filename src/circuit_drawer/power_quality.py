@@ -58,10 +58,7 @@ def _series(samples, harmonics, cycles):
 
 def measure(times, voltage, current, *, frequency, window, harmonics=DEFAULT_HARMONICS):
     """Measured values and conditions; ``status`` explains a result that is missing."""
-    if not (isinstance(frequency, (int, float)) and math.isfinite(frequency) and frequency > 0):
-        raise PowerQualityError("基波频率须为正数（Hz）")
-    if isinstance(harmonics, bool) or not isinstance(harmonics, int) or not 2 <= harmonics <= 200:
-        raise PowerQualityError("谐波上限须为 2 到 200 的整数")
+    _check_basis(frequency, harmonics)
     a, b = window
     period = 1 / frequency
     conditions = {"fundamental_hz": frequency, "harmonics": harmonics, "requested_window_s": [a, b],
@@ -127,9 +124,8 @@ def measure(times, voltage, current, *, frequency, window, harmonics=DEFAULT_HAR
     return result
 
 
-def metrics(data, spec, window, run_id):
-    """Shared result metrics for the channels ``spec`` names; ``data`` from waveforms.parse_csv."""
-    from .waveforms import column_defaults
+def check_spec(spec) -> None:
+    """Refuse a setting no record could be read with; told before the run as well (run_check.py)."""
     if not isinstance(spec, dict) or set(spec) - set(SPEC_KEYS) or not {"voltage", "current", "frequency"} <= set(spec):
         raise PowerQualityError(f"功率因数／THD 设置须为对象，字段 {', '.join(SPEC_KEYS)}；voltage、current、frequency 必填")
     sign = spec.get("current_sign", 1)
@@ -138,13 +134,27 @@ def metrics(data, spec, window, run_id):
     frequency = spec["frequency"]
     if isinstance(frequency, bool) or not isinstance(frequency, (int, float)):
         raise PowerQualityError("frequency 须为基波频率数值（Hz）")
+    _check_basis(frequency, spec.get("harmonics", DEFAULT_HARMONICS))
+
+
+def _check_basis(frequency, harmonics) -> None:
+    if not (isinstance(frequency, (int, float)) and math.isfinite(frequency) and frequency > 0):
+        raise PowerQualityError("基波频率须为正数（Hz）")
+    if isinstance(harmonics, bool) or not isinstance(harmonics, int) or not 2 <= harmonics <= 200:
+        raise PowerQualityError("谐波上限须为 2 到 200 的整数")
+
+
+def metrics(data, spec, window, run_id):
+    """Shared result metrics for the channels ``spec`` names; ``data`` from waveforms.parse_csv."""
+    from .waveforms import channel_of
+    check_spec(spec)
+    sign, frequency = spec.get("current_sign", 1), spec["frequency"]
     channels = list(data.columns)[1:]
 
     def resolve(name):
-        matches = [name] if name in channels else [c for c in channels if column_defaults(c)["label"] == name]
-        if len(matches) != 1:
+        if (found := channel_of(name, channels)) is None:
             raise PowerQualityError(f"波形通道 {name} 无法唯一对应；实际通道为 {', '.join(channels)}")
-        return matches[0]
+        return found
 
     v_name, i_name = resolve(spec["voltage"]), resolve(spec["current"])
     current = data.columns[i_name] if sign == 1 else [-x for x in data.columns[i_name]]

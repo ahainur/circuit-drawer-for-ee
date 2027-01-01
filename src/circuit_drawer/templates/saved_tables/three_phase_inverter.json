@@ -9,7 +9,8 @@
   ],
   "description": "Six-switch two-level bridge with antiparallel diodes, DC link capacitor and floating star-connected R load. No grid, neutral connection or prescribed PWM states.",
   "default_profile": "ieee-double",
-  "references": []
+  "references": [],
+  "simulation_note": "Vdc 100 V, open-loop six-step (180° conduction) at 50 Hz with 1% dead time; sinusoidal PWM needs a controller."
  },
  "layout": {
   "name": "three_phase_inverter",
@@ -315,6 +316,130 @@
    "Cdc.a": "DCP",
    "Vdc.a": "DCN",
    "Cdc.b": "DCN"
+  },
+  "simulation": {
+   "version": 1,
+   "ground": "Vdc.a",
+   "components": {
+    "Vdc": {
+     "dc": "100"
+    },
+    "Cdc": {
+     "value": "470u",
+     "initial": "100"
+    },
+    "S1": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "50",
+     "duty": "0.49",
+     "delay": "0",
+     "rise": "1u",
+     "fall": "1u",
+     "model": "simplified_igbt",
+     "vce0": "1"
+    },
+    "S4": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "50",
+     "duty": "0.49",
+     "delay": "0.01",
+     "rise": "1u",
+     "fall": "1u",
+     "model": "simplified_igbt",
+     "vce0": "1"
+    },
+    "S3": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "50",
+     "duty": "0.49",
+     "delay": "0.00666667",
+     "rise": "1u",
+     "fall": "1u",
+     "model": "simplified_igbt",
+     "vce0": "1"
+    },
+    "S6": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "50",
+     "duty": "0.49",
+     "delay": "0.0166667",
+     "rise": "1u",
+     "fall": "1u",
+     "model": "simplified_igbt",
+     "vce0": "1"
+    },
+    "S5": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "50",
+     "duty": "0.49",
+     "delay": "0.0133333",
+     "rise": "1u",
+     "fall": "1u",
+     "model": "simplified_igbt",
+     "vce0": "1"
+    },
+    "S2": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "50",
+     "duty": "0.49",
+     "delay": "0.00333333",
+     "rise": "1u",
+     "fall": "1u",
+     "model": "simplified_igbt",
+     "vce0": "1"
+    },
+    "Ra": {
+     "value": "10"
+    },
+    "Rb": {
+     "value": "10"
+    },
+    "Rc": {
+     "value": "10"
+    }
+   },
+   "transient": {
+    "step": "2u",
+    "stop": "60m",
+    "max_step": "2u"
+   },
+   "probes": [
+    {
+     "name": "v_ab",
+     "kind": "voltage",
+     "positive": "Ra.a",
+     "negative": "Rb.a"
+    },
+    {
+     "name": "v_an",
+     "kind": "voltage",
+     "positive": "Ra.a",
+     "negative": "Ra.b"
+    },
+    {
+     "name": "v_bn",
+     "kind": "voltage",
+     "positive": "Rb.a",
+     "negative": "Rb.b"
+    },
+    {
+     "name": "v_cn",
+     "kind": "voltage",
+     "positive": "Rc.a",
+     "negative": "Rc.b"
+    },
+    {
+     "name": "g_S1",
+     "kind": "drive",
+     "element": "S1"
+    }
+   ]
   }
  }
 }

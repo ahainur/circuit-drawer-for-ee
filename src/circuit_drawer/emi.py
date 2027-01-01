@@ -15,7 +15,7 @@ from pathlib import Path
 import tempfile
 
 from .layout import Layout
-from .spice import _keys, number, export_spice
+from .spice import LOOSENED_NOTE, _keys, number, export_spice
 from .waveforms import Data, parse_csv
 
 # Periodic Hann, tone-amplitude correction; not a 9 kHz IF/detector model.
@@ -409,6 +409,12 @@ def spectrum_svg(result, compared=None):
     return "\n".join(out)
 
 
+def _loosened(ran: dict) -> dict:
+    """What the spectrum's run says of a tolerance it had to loosen."""
+    notes = [n for n in ran.get("notes") or [] if n.startswith(LOOSENED_NOTE)]
+    return {"solver_notes": notes} if notes else {}
+
+
 def run(lay, out_dir, *, profile="double", compare=False, ngspice=None, base_dir=None):
     """Stage both runs; never save a partial comparison or mutate the open drawing."""
     cfg = settings(lay)
@@ -421,15 +427,15 @@ def run(lay, out_dir, *, profile="double", compare=False, ngspice=None, base_dir
     with tempfile.TemporaryDirectory(prefix="cd_emi_") as temp:
         stage = Path(temp)
         result = {"note": NOTE}
-        export_spice(lay, stage, "before", profile=profile, run=True, ngspice=ngspice, base_dir=base_dir)
+        ran = export_spice(lay, stage, "before", profile=profile, run=True, ngspice=ngspice, base_dir=base_dir)
         data = parse_csv((stage / "before.csv").read_bytes())
-        result["before"] = spectrum(data, cfg)
+        result["before"] = {**spectrum(data, cfg), **_loosened(ran)}
         result["before"]["time_summary"] = time_summary(data, result["before"]["start_s"], result["before"]["last_sample_s"])
         if compare:
             candidate, proposal = recommend(lay, result["before"])
-            export_spice(candidate, stage, "after", profile=profile, run=True, ngspice=ngspice, base_dir=base_dir)
+            ran = export_spice(candidate, stage, "after", profile=profile, run=True, ngspice=ngspice, base_dir=base_dir)
             data = parse_csv((stage / "after.csv").read_bytes())
-            result.update(after=spectrum(data, cfg), proposal=proposal)
+            result.update(after={**spectrum(data, cfg), **_loosened(ran)}, proposal=proposal)
             result["after"]["time_summary"] = time_summary(data, result["after"]["start_s"], result["after"]["last_sample_s"])
             result["peak_reduction_db"] = {mode: result["before"]["peaks"][mode]["dbuv"] - result["after"]["peaks"][mode]["dbuv"]
                                            for mode in result["before"]["peaks"]}

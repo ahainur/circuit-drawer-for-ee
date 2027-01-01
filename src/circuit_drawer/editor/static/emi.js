@@ -24,13 +24,20 @@ document.getElementById("emi").onclick = async () => {
     const row = (label, control) => `<label class="export-row">${esc(label)} ${control}</label>`;
     const probes = (base.simulation?.probes || []).filter(p=>p.kind==='voltage').map(p=>[p.name,p.name]);
     const elements = kind => base.elements.filter(e=>e.kind===kind).map(e=>[e.id,e.id]);
-    panel.innerHTML = `<div class="help-row"><span class="hint">先画好 LISN 与机壳回路，选好测量通道再运行。</span>${helpTip('EMI 估算说明', [esc(info.note),
-        '先画好两条电源线的 LISN、50 Ω 接收端和机壳回路。可在“AI → 描述新拓扑…”输入 buck_emi，再点“直接载入模板”（无需调用模型）。修改供电电压与采样时间请到“仿真 → SPICE 仿真…”。'])}</div>
+    panel.innerHTML = `<div class="help-row"><span class="hint">先画好 LISN 与机壳回路，选好测量通道再运行。</span>${helpTip('EMI 估算说明', [
+        '对仿真波形做 FFT，给出每根电源线的共模、差模分量。',
+        '这是工程估算，不是准峰值或平均值接收机，也不是合规结论。',
+        'CISPR 32 曲线只作交流端口参考。结果受开关边沿、寄生和布线影响，需实测复核。',
+        '现成的 LISN 电路：在“AI → 描述新拓扑…”输入 buck_emi，点“直接载入模板”。',
+        '供电电压和仿真时长在“仿真 → SPICE 仿真…”里改。'])}</div>
       <details id="emiSettings" open><summary>测量设置与参数</summary><fieldset id="emiFields"><legend>测量与时间窗</legend>
       ${Object.entries(info.inputs).map(([k,v])=>row(v[0], ['positive','negative'].includes(k)?select('emi_'+k,probes,cfg[k]):k==='reference'?select('emi_'+k,Object.entries(info.references),cfg[k]):input('emi_'+k,cfg[k]))).join('')}
       <details><summary>滤波器初算与重跑</summary><div class="help-row"><span class="hint">选择已画在图上的滤波器件，只改它们的数值。</span>${helpTip('滤波器接法说明', [
-        '选择已经画在图上的器件。共模绕组 p1/s1 朝 LISN，p2/s2 接两只差模电感的 a；电感 b 接 X 两端与各 Y 的 a，Y 的 b 接机壳。推荐只改这些器件的数值。',
-        '共模电感每绕组 L、耦合 k；程序换算为现有耦合绕组模型。X/Y 是接法名称，器件额定电压、漏电和安规等级需自行核定。'])}</div>
+        '共模电感一侧接 LISN，另一侧接两只差模电感。',
+        '差模电感另一端接 X 电容两端和各 Y 电容，Y 电容另一端接机壳。',
+        '共模电感按每绕组电感 L 和耦合系数 k 填写。',
+        '初算按二阶 40 dB/dec 衰减估算，不计损耗。',
+        '额定电压、漏电流和安规等级需自行核定。'])}</div>
       ${Object.entries(info.filter_parts).map(([k,[label,kind]])=>row(label,select('emif_'+k,elements(kind),cfg.filter?.[k],true))).join('')}
       ${Object.entries(info.filter_inputs).map(([k,v])=>row(v[0],input('emif_'+k,cfg.filter?.[k]??v[1]))).join('')}
       </details>
@@ -38,9 +45,10 @@ document.getElementById("emi").onclick = async () => {
       <button id="emiRun" title="用当前参数运行 ngspice，画出频谱">运行当前参数</button><button id="emiCompare" title="按所选滤波器件初算参数，重跑并与原参数对比">初算滤波器并重跑对比</button>
       <details><summary>导线上对机壳的寄生电容</summary>
       <div class="help-row"><span class="hint">先画一只电容：a 接被测导线，b 接机壳。</span>${helpTip('寄生电容说明', [
-        '先用普通电容把导线与机壳连起来，再在这里登记。a 接被测导线，b 接机壳；采用后在画布和论文图中用虚线显示。',
+        '用普通电容把导线连到机壳，再在这里登记，图中改为虚线显示。',
         '平行板 C=ε₀εᵣA/d，不含边缘场。采用值只更新已画电容，可撤销。',
-        '实测／Q3D：先把报告转换为 CSV，表头为 element,net,capacitance_F，电容单位必须是 F；不直接读取 .aedt 或电容矩阵。'])}</div>
+        '实测或 Q3D 数据：转成 CSV，表头为 element,net,capacitance_F，电容单位 F。',
+        '不能直接读取 .aedt 文件或电容矩阵。'])}</div>
       ${row('已画电容',select('emip_element',elements('C'),cfg.parasitics?.[0]?.element))}
       ${row('关联导线的引脚',input('emip_net',cfg.parasitics?.[0]?.net||''))}
       ${row('来源',select('emip_source',Object.entries(info.sources),cfg.parasitics?.[0]?.source||'manual'))}
@@ -84,7 +92,7 @@ document.getElementById("emi").onclick = async () => {
       const table=document.createElement('table');
       table.innerHTML='<thead><tr><th>通道／模式</th><th>原最大值 dBμV</th><th>建议最大值 dBμV</th></tr></thead><tbody>'+Object.keys(r.before.peaks).map(key=>`<tr><td>${esc(info.channels[key])}</td><td>${r.before.peaks[key].dbuv.toFixed(2)}</td><td>${r.after?r.after.peaks[key].dbuv.toFixed(2):'—'}</td></tr>`).join('')+'</tbody>';box.append(table);
       if(r.before.max_above_average_reference_db!==undefined){
-        const gap=document.createElement('p');gap.id='emiGap';gap.textContent=`相对 AV 参考线的最大数值差：原参数 ${r.before.max_above_average_reference_db.toFixed(2)} dB${r.after?'；建议参数 '+r.after.max_above_average_reference_db.toFixed(2)+' dB':''}。正值表示仍高于参考线；负值也不代表合规。`;box.append(gap);
+        const gap=document.createElement('p');gap.id='emiGap';gap.textContent=`相对 AV 参考线的最大数值差：原参数 ${r.before.max_above_average_reference_db.toFixed(2)} dB${r.after?'；建议参数 '+r.after.max_above_average_reference_db.toFixed(2)+' dB':''}。正值表示高于参考线。`;box.append(gap);
       }
       const stats=document.createElement('details');stats.innerHTML='<summary>时间窗前后半段波形统计（核对启动与漂移）</summary>';
       const statsTable=document.createElement('table');statsTable.innerHTML='<tr><th>参数组／通道</th><th>前半段均值</th><th>后半段均值</th><th>窗口最小～最大</th></tr>';
@@ -92,7 +100,7 @@ document.getElementById("emi").onclick = async () => {
         const tr=document.createElement('tr');for(const text of [(name==='before'?'原参数':'建议参数')+' / '+channel,s.first_half.mean.toPrecision(5),s.second_half.mean.toPrecision(5),Math.min(s.first_half.min,s.second_half.min).toPrecision(5)+' ～ '+Math.max(s.first_half.max,s.second_half.max).toPrecision(5)]){const td=document.createElement('td');td.textContent=text;tr.append(td);}statsTable.append(tr);
       }stats.append(statsTable);box.append(stats);
       if(r.proposal) {
-        const text=document.createElement('p'); text.textContent=`初算：共模每绕组 ${(r.proposal.per_winding_h*1e6).toPrecision(5)} μH，两只差模电感各 ${(r.proposal.dm_per_line_h*1e6).toPrecision(5)} μH；X ${(r.proposal.x_f*1e6).toPrecision(4)} μF，Y 各 ${(r.proposal.y_each_f*1e9).toPrecision(4)} nF。${r.proposal.note}`;box.append(text);
+        const text=document.createElement('p'); text.textContent=`初算：共模每绕组 ${(r.proposal.per_winding_h*1e6).toPrecision(5)} μH，两只差模电感各 ${(r.proposal.dm_per_line_h*1e6).toPrecision(5)} μH；X ${(r.proposal.x_f*1e6).toPrecision(4)} μF，Y 各 ${(r.proposal.y_each_f*1e9).toPrecision(4)} nF。`;box.append(text);
         const button=document.createElement('button');button.id='emiApply';button.textContent='采用已重跑的滤波参数';
         button.onclick=()=>{try{
           if(editorTableSnapshot(layout)!==record.origin || JSON.stringify(current())!==record.request) throw new Error('图纸或测量设置已变化，请重新计算；未采用旧结果。');

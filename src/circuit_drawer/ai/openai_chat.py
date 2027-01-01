@@ -4,7 +4,8 @@ only, so no extra package is needed.
 
 - ``OPENAI_API_KEY`` - credentials
 - ``OPENAI_BASE_URL`` - default ``https://api.openai.com/v1``; point it at a
-  compatible service, e.g. ``https://api.deepseek.com/v1``
+  compatible service, e.g. ``https://api.deepseek.com/v1``, or Google Gemini's
+  ``https://generativelanguage.googleapis.com/v1beta/openai``
 - the model name is required (``--model`` or ``CIRCUIT_DRAWER_MODEL``)
 
 Replies are streamed (``stream: true``) so the page can show text as it
@@ -40,11 +41,15 @@ def service_error_detail(raw: str, secret: str) -> str:
         data = json.loads(raw)
     except ValueError:
         data = raw
+    if isinstance(data, list) and len(data) == 1:
+        data = data[0]  # Gemini wraps its error object in a one-element list
     if isinstance(data, dict):
         error = data.get("error", data)
         if isinstance(error, dict):
             message = error.get("message") or error.get("detail") or error.get("title")
             code = error.get("code") or error.get("error_code") or error.get("type")
+            if not isinstance(code, str):  # a numeric code only repeats the HTTP status
+                code = error.get("status") or code
             data = f"{code}: {message}" if code and message else message or code or raw
         else:
             data = error
@@ -54,14 +59,25 @@ def service_error_detail(raw: str, secret: str) -> str:
     text = " ".join(text.split())
     return text[:ERROR_TEXT_LIMIT] + ("…" if len(text) > ERROR_TEXT_LIMIT else "")
 
+
+def key_rejected(detail: str) -> bool:
+    """Gemini may report credential rejection as 400/403. A model permission can also mention the key."""
+    text = detail.lower().replace("_", " ")
+    return any(phrase in text for phrase in (
+        "invalid api key", "incorrect api key", "api key invalid", "api key is invalid",
+        "api key not valid", "api key expired", "api key revoked", "api key was reported as leaked",
+    ))
+
+
 NO_KEY = (
     "没有找到 OpenAI 兼容接口的密钥。请先设置环境变量：\n"
     "  PowerShell: $env:OPENAI_API_KEY=\"sk-...\"\n"
     "  bash:       export OPENAI_API_KEY=sk-...\n"
-    "用 DeepSeek、中转等兼容服务时再设 OPENAI_BASE_URL（如 https://api.deepseek.com/v1）。\n"
+    "用 DeepSeek、Google Gemini、中转等兼容服务时再设 OPENAI_BASE_URL（如 https://api.deepseek.com/v1；\n"
+    "  Gemini 为 https://generativelanguage.googleapis.com/v1beta/openai，密钥填 AI Studio 的 API Key）。\n"
     "也可以在网页编辑器“AI → AI 接口设置…”或 Windows 启动器“API 与仿真设置…”里填写密钥，不必设环境变量。")
 NO_MODEL = ("用 OpenAI 兼容接口时请用 --model 或 CIRCUIT_DRAWER_MODEL 指定模型名，"
-            "例如 OpenAI 账户里可用的 GPT 型号，或 DeepSeek 的 deepseek-chat。")
+            "例如 OpenAI 账户里可用的 GPT 型号、DeepSeek 的 deepseek-chat，或 AI Studio 列出的 Gemini 型号。")
 
 
 class OpenAIChat:
@@ -115,6 +131,9 @@ class OpenAIChat:
                 error = self._http_error(exc.code, detail)
                 self.messages.pop()
                 raise error from exc
+            except ModelError:
+                self.messages.pop()
+                raise
             except (TimeoutError, OSError) as exc:
                 self.messages.pop()
                 if isinstance(exc, TimeoutError) or "timed out" in str(exc):
@@ -148,18 +167,20 @@ class OpenAIChat:
 
     def _drop_optional(self, code: int, detail: str) -> bool:
         """Usage reporting can be omitted; an explicitly sent effort cannot."""
-        if code != 400 or "effort" in detail.lower() or "reasoning" in detail.lower():
+        if code != 400 or key_rejected(detail) or any(word in detail.lower() for word in ("effort", "reasoning")):
             return False
         return self.optional.pop("stream_options", None) is not None
 
     def _http_error(self, code: int, detail: str):
         from .loop import ModelError
-        detail = detail.replace(self.api_key, "[已隐藏密钥]")
+        reason = service_error_detail(detail, self.api_key)
+        if code in (400, 403) and key_rejected(detail):
+            return ModelError(f"密钥被拒绝（{code}），请检查 OPENAI_API_KEY。\n服务端说明：{reason}")
         if code == 400 and "reasoning_effort" in self.optional and any(
                 name in detail.lower() for name in ("reasoning", "effort")):
             return ModelError(f"接口拒绝了请求的思考强度 {self.optional['reasoning_effort']}（400）。"
                               "请在 API 与仿真设置中选择服务商支持的档位，或“服务商默认”。"
-                              f"\n服务端说明：{detail}")
+                              f"\n服务端说明：{reason}")
         msg = {401: "密钥被拒绝（401），请检查 OPENAI_API_KEY。",
                403: "接口或其网关拒绝访问（403），可能涉及权限或访问限制。",
                404: f"找不到模型 {self.model} 或接口地址不对（404）；"
@@ -167,7 +188,6 @@ class OpenAIChat:
                429: "请求太频繁或额度已用完（429），稍后再试。"}.get(code)
         if code == 400 and any(isinstance(m.get("content"), list) for m in self.messages):
             msg = f"接口拒绝了请求（400），可能是模型 {self.model} 不支持图片输入；去掉参考图再试。"
-        reason = service_error_detail(detail, self.api_key)
         if msg and code == 403 and reason:
             return ModelError(f"{msg}\n服务端说明：{reason}")
         return ModelError(msg or f"模型服务返回 {code}：{reason}")
@@ -190,7 +210,8 @@ class OpenAIChat:
                     choice = data["choices"][0]
                     text = choice["message"].get("content") or ""
                 except (KeyError, IndexError, TypeError) as exc:
-                    raise ModelError(f"接口返回的格式看不懂：{str(data)[:300]}") from exc
+                    reason = service_error_detail(json.dumps(data, ensure_ascii=False), self.api_key)
+                    raise ModelError(f"接口返回的格式看不懂：{reason}") from exc
                 if text:
                     meter.text()
                     if self.on_text:
@@ -210,7 +231,7 @@ class OpenAIChat:
                 except ValueError:
                     continue
                 if chunk.get("error"):
-                    raise ModelError(f"模型服务出错：{str(chunk['error'])[:300]}")
+                    raise ModelError(f"模型服务出错：{service_error_detail(payload, self.api_key)}")
                 usage = chunk.get("usage") or usage
                 for choice in chunk.get("choices") or []:
                     piece = (choice.get("delta") or {}).get("content")

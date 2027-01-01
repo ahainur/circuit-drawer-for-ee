@@ -109,6 +109,11 @@ def transform(source, factor, anchor, profile, *, text=False):
             if section == "wave_symbols":
                 from .source_waves import SCALE_RANGE as WAVE_RANGE
                 item["scale"] = bounded(item.get("scale",1),WAVE_RANGE,"波形标记大小")
+            elif section == "meters":
+                from .meters import ARROW_LENGTH, LENGTH_RANGE
+                if item.get("out", "none") != "none" or item.get("kind") == "voltage":
+                    item["length"] = bounded(item.get("length",ARROW_LENGTH),LENGTH_RANGE,"测量箭头长度")
+                font(item,"size","测量符号字号")
             elif section != "glyphs":
                 font(item,"size","标注字号")
     return Layout.from_dict(raw)

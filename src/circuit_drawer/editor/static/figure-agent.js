@@ -204,9 +204,17 @@
                 ? '导线'
                 : path.includes('callouts')
                   ? '说明箭头'
-                  : '外观字段';
+                  : path.includes('pins') || path.includes('at')
+                    ? '元件位置'
+                    : '外观字段';
       groups.set(key, (groups.get(key) || 0) + 1);
     }
+    for (const [key, label] of [
+      ['moves', '移动元件'],
+      ['stretch', '调整间距'],
+      ['ports', '断线端子'],
+    ])
+      if (v.operations?.[key]) groups.set(label, (groups.get(label) || 0) + v.operations[key]);
     if (Object.keys(v.displays || {}).length)
       groups.set('模块显示', Object.keys(v.displays).length);
     return [...groups]
@@ -214,6 +222,20 @@
       .join('');
   }
   function guardsHTML(v) {
+    if (v.report) {
+      const differs = v.report.electrical?.status === 'differs';
+      const warn = (v.report.layout || []).filter((row) => row.status !== 'pass').length;
+      return [
+        [differs, differs ? '与原图有差异（仅提示）' : '连接与原图一致'],
+        [warn, '排版检查', warn ? ` ${warn}` : ''],
+        [v.guard.mono === false, '黑白可辨'],
+      ]
+        .map(
+          ([bad, label, extra = '']) =>
+            `<span class="${bad ? 'figure-advice' : ''}">${bad ? '!' : '✓'} ${esc(tr(label))}${esc(extra)}</span>`,
+        )
+        .join('');
+    }
     return Object.entries({
       electrical: '电气连接一致',
       parameters: '器件参数一致',
@@ -225,6 +247,48 @@
           `<span class="${v.guard[key] === false ? (key === 'mono' ? 'figure-advice' : 'bad') : ''}">${v.guard[key] === null ? '?' : v.guard[key] ? '✓' : '!'} ${esc(tr(label))}</span>`,
       )
       .join('');
+  }
+  function reportHTML(v) {
+    const report = v.report;
+    if (!report) return '';
+    const rows = report.electrical?.items || [];
+    const checks = (report.layout || []).filter((row) => row.status !== 'pass');
+    const rounds = v.rounds || [];
+    const open = rows.some((row) => !row.omitted) || checks.length;
+    return `<details class="figure-report" ${open ? 'open' : ''}><summary>${esc(tr('与原图对照（仅提示，不拦截）'))}</summary>
+      ${report.electrical ? `<p>${esc(tr(report.electrical.summary))}</p>` : ''}
+      ${
+        rows.length
+          ? `<table><tbody>${rows
+              .map(
+                (row) =>
+                  `<tr class="${row.omitted ? 'omitted' : ''}"><td>${esc(row.message)}</td><td><button type="button" data-figure-omit="${esc(row.key)}" data-omitted="${row.omitted ? 'false' : 'true'}" ${allowed('omit') ? '' : 'disabled'}>${esc(tr(row.omitted ? '取消省略' : '有意省略'))}</button></td></tr>`,
+              )
+              .join('')}</tbody></table>`
+          : ''
+      }
+      ${checks.length ? `<p>${esc(tr('排版检查'))}</p><ol>${checks.map((row) => `<li>${esc(tr(row.label))}：${esc(row.value)} / ${esc(row.limit)}${(row.details || []).length ? ` · ${esc(row.details[0])}` : ''}</li>`).join('')}</ol>` : ''}
+      ${
+        rounds.length
+          ? `<p>${esc(tr('看图修改'))}</p><ol>${rounds.map((r) => `<li>${esc(r.critique)} · ${esc(tr(r.applied ? '已按意见修改' : r.done ? '满意，未再修改' : '未修改'))}${r.error ? ` · ${esc(r.error)}` : ''}</li>`).join('')}</ol>`
+          : ''
+      }</details>`;
+  }
+  async function omit(key, omitted) {
+    if (!allowed('omit') || pendingAck) return;
+    busy = true;
+    renderKey = '';
+    render();
+    say('');
+    try {
+      task = await request('omit', { group_id: group()?.group_id, variant_id: variant()?.variant_id, key, omitted });
+    } catch (error) {
+      say(error.message);
+    } finally {
+      busy = false;
+      renderKey = '';
+      render();
+    }
   }
   function sizeText(size) {
     return size ? size.map((n) => Number(n).toFixed(2)).join(' × ') + ' cm' : '';
@@ -242,6 +306,7 @@
         <img class="figure-thumb" data-figure-thumb="${v.variant_id}" alt="${esc(tr('方案'))} ${v.variant_id}" hidden>
         <div>${changeSummary(v)}</div><p>${sizeText(v.size_cm)}</p><div class="figure-guards">${guardsHTML(v)}</div><p>${esc(v.note)}</p>
         ${v.matches_current ? `<p>${esc(tr('与当前图纸相同'))}</p>` : ''}
+        ${v.passed && v.variant_id === selected ? reportHTML(v) : ''}
         ${!v.passed && v.variant_id === selected ? diffHTML(v) : ''}
       </article>`,
         )
@@ -272,9 +337,10 @@
         ${
           (task.steps || []).length
             ? `<details open class="figure-progress"><summary>${esc(tr('进度'))} ${completed}/${task.steps.length} · ${duration(task.elapsed_ms)}</summary>
-        ${task.steps.map((s) => `<div class="figure-step ${esc(s.status)}"><span>${{ done: '✓', running: '■', waiting: '!', failed: '×', cancelled: '—' }[s.status] || '□'}</span><span>${s.index + 1}. ${esc(tr(s.title))}</span><small>${s.elapsed_ms ? duration(s.elapsed_ms) : ''}</small></div>`).join('')}</details>`
+        ${task.steps.map((s) => `<div class="figure-step ${esc(s.status)}"><span>${{ done: '✓', running: '■', waiting: '!', failed: '×', cancelled: '—' }[s.status] || '□'}</span><span>${s.index + 1}. ${esc(tr(s.title))}${s.detail && s.status === 'running' ? ` · ${esc(s.detail)}` : ''}</span><small>${s.elapsed_ms ? duration(s.elapsed_ms) : ''}</small></div>`).join('')}</details>`
             : ''
         }
+        ${task.look_note ? `<p class="figure-advice">${esc(tr(task.look_note))}</p>` : ''}
         ${cardsHTML()}
         ${task.error ? `<div class="figure-blocked">${esc(tr(task.error.detail))}</div>` : ''}
         ${
@@ -340,6 +406,12 @@
         }),
     );
     root.querySelector('[data-figure-highlight]')?.addEventListener('click', highlight);
+    root
+      .querySelectorAll('[data-figure-omit]')
+      .forEach(
+        (button) =>
+          (button.onclick = () => omit(button.dataset.figureOmit, button.dataset.omitted === 'true')),
+      );
   }
   function renderBar() {
     const g = group(),

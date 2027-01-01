@@ -1,0 +1,913 @@
+{
+  "annotations": [
+    {
+      "at": [
+        7.0,
+        19.3
+      ],
+      "text": "$N_{arm}=2$"
+    }
+  ],
+  "drawing_scale": [
+    1,
+    1
+  ],
+  "elements": [
+    {
+      "id": "Vdc",
+      "kind": "V",
+      "label": "$V_{\\hbox{\\scriptsize dc}}$",
+      "label_pos": "left",
+      "pins": {
+        "a": [
+          0.0,
+          0.0
+        ],
+        "b": [
+          0.0,
+          18.5
+        ]
+      }
+    },
+    {
+      "id": "Lau",
+      "kind": "L",
+      "label": "$L_{\\hbox{\\scriptsize au}}$",
+      "label_pos": "left",
+      "pins": {
+        "a": [
+          3.0,
+          11.5
+        ],
+        "b": [
+          3.0,
+          10.2
+        ]
+      }
+    },
+    {
+      "id": "Lal",
+      "kind": "L",
+      "label": "$L_{\\hbox{\\scriptsize al}}$",
+      "label_pos": "left",
+      "pins": {
+        "a": [
+          3.0,
+          7.8
+        ],
+        "b": [
+          3.0,
+          6.8
+        ]
+      }
+    },
+    {
+      "id": "Ra",
+      "kind": "R",
+      "label": "$R_{\\hbox{\\scriptsize a}}$",
+      "label_pos": "right",
+      "pins": {
+        "a": [
+          15.4,
+          9.4
+        ],
+        "b": [
+          15.4,
+          5.0
+        ]
+      }
+    },
+    {
+      "id": "Lbu",
+      "kind": "L",
+      "label": "$L_{\\hbox{\\scriptsize bu}}$",
+      "label_pos": "left",
+      "pins": {
+        "a": [
+          7.0,
+          11.5
+        ],
+        "b": [
+          7.0,
+          10.2
+        ]
+      }
+    },
+    {
+      "id": "Lbl",
+      "kind": "L",
+      "label": "$L_{\\hbox{\\scriptsize bl}}$",
+      "label_pos": "left",
+      "pins": {
+        "a": [
+          7.0,
+          7.8
+        ],
+        "b": [
+          7.0,
+          6.8
+        ]
+      }
+    },
+    {
+      "id": "Rb",
+      "kind": "R",
+      "label": "$R_{\\hbox{\\scriptsize b}}$",
+      "label_pos": "right",
+      "pins": {
+        "a": [
+          14.2,
+          9.0
+        ],
+        "b": [
+          14.2,
+          5.0
+        ]
+      }
+    },
+    {
+      "id": "Lcu",
+      "kind": "L",
+      "label": "$L_{\\hbox{\\scriptsize cu}}$",
+      "label_pos": "left",
+      "pins": {
+        "a": [
+          11.0,
+          11.5
+        ],
+        "b": [
+          11.0,
+          10.2
+        ]
+      }
+    },
+    {
+      "id": "Lcl",
+      "kind": "L",
+      "label": "$L_{\\hbox{\\scriptsize cl}}$",
+      "label_pos": "left",
+      "pins": {
+        "a": [
+          11.0,
+          7.8
+        ],
+        "b": [
+          11.0,
+          6.8
+        ]
+      }
+    },
+    {
+      "id": "Rc",
+      "kind": "R",
+      "label": "$R_{\\hbox{\\scriptsize c}}$",
+      "label_pos": "right",
+      "pins": {
+        "a": [
+          13.0,
+          8.6
+        ],
+        "b": [
+          13.0,
+          5.0
+        ]
+      }
+    }
+  ],
+  "figure": {
+    "compositions": [
+      {
+        "align": "width",
+        "caption_position": "below",
+        "font_pt": 8.5,
+        "gap_mm": 2,
+        "id": "mmc-paper",
+        "preset": "paper",
+        "subfigures": [
+          {
+            "caption": "Three-phase MMC with a star-connected resistive load",
+            "connection_signature": "a6637c71b438168bed44fb3976ee223f3687e3fdc09e30b4e2e6f92605242611",
+            "kind": "arm_overview"
+          },
+          {
+            "caption": "Phase A upper arm",
+            "connection_signature": "a6637c71b438168bed44fb3976ee223f3687e3fdc09e30b4e2e6f92605242611",
+            "instance": "au1",
+            "kind": "arm_detail"
+          },
+          {
+            "caption": "Half-bridge cell (au1)",
+            "instance": "au1",
+            "kind": "detail",
+            "paper_labels": true
+          }
+        ]
+      }
+    ]
+  },
+  "hops": [
+    [
+      7.0,
+      9.4
+    ],
+    [
+      11.0,
+      9.4
+    ],
+    [
+      11.0,
+      9.0
+    ]
+  ],
+  "modules": {
+    "definitions": {
+      "Cell": {
+        "layout": {
+          "annotations": [],
+          "elements": [
+            {
+              "id": "S1",
+              "kind": "nmos",
+              "label": "$S_{\\hbox{\\scriptsize 1}}$",
+              "pins": {
+                "d": [
+                  1,
+                  2.4
+                ],
+                "s": [
+                  1,
+                  1.4
+                ]
+              }
+            },
+            {
+              "id": "S2",
+              "kind": "nmos",
+              "label": "$S_{\\hbox{\\scriptsize 2}}$",
+              "pins": {
+                "d": [
+                  1,
+                  1
+                ],
+                "s": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "Cdc",
+              "kind": "C",
+              "label": "$C_{\\hbox{\\scriptsize dc}}$",
+              "label_pos": "left",
+              "pins": {
+                "a": [
+                  0,
+                  2.4
+                ],
+                "b": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "Port_O",
+              "kind": "port",
+              "label": "$O$",
+              "label_pos": "right",
+              "pins": {
+                "p": [
+                  2.7,
+                  1.2
+                ]
+              }
+            },
+            {
+              "id": "Port_N",
+              "kind": "port",
+              "label": "$N$",
+              "label_pos": "right",
+              "pins": {
+                "p": [
+                  2.7,
+                  0
+                ]
+              }
+            }
+          ],
+          "hops": [],
+          "name": "hb_submodule",
+          "netlist": {
+            "Cdc.a": "DCP",
+            "Cdc.b": "DCN",
+            "Port_N.p": "DCN",
+            "Port_O.p": "NA",
+            "S1.d": "DCP",
+            "S1.s": "NA",
+            "S2.d": "NA",
+            "S2.s": "DCN"
+          },
+          "wires": [
+            [
+              [
+                0,
+                2.4
+              ],
+              [
+                1,
+                2.4
+              ]
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              [
+                2.7,
+                0
+              ]
+            ],
+            [
+              [
+                1,
+                1.4
+              ],
+              [
+                1,
+                1
+              ]
+            ],
+            [
+              [
+                1,
+                1.2
+              ],
+              [
+                2.7,
+                1.2
+              ]
+            ]
+          ]
+        },
+        "port_layout": {
+          "N": {
+            "order": 1,
+            "side": "right"
+          },
+          "O": {
+            "order": 0,
+            "side": "right"
+          }
+        },
+        "ports": {
+          "N": "Port_N.p",
+          "O": "Port_O.p"
+        },
+        "symbol": "text",
+        "title": "HB cell"
+      }
+    },
+    "instances": [
+      {
+        "appearance": {
+          "title": "$SM_{\\hbox{\\scriptsize au1}}$"
+        },
+        "at": [
+          0.3,
+          15.8
+        ],
+        "collapsed_size": {
+          "h": 2.2,
+          "w": 2.2
+        },
+        "definition": "Cell",
+        "display": "collapsed",
+        "id": "au1",
+        "unconnected": [
+          "O",
+          "N"
+        ]
+      },
+      {
+        "appearance": {
+          "title": "$SM_{\\hbox{\\scriptsize au2}}$"
+        },
+        "at": [
+          0.3,
+          12.3
+        ],
+        "collapsed_size": {
+          "h": 2.2,
+          "w": 2.2
+        },
+        "definition": "Cell",
+        "display": "collapsed",
+        "id": "au2",
+        "unconnected": [
+          "O",
+          "N"
+        ]
+      },
+      {
+        "appearance": {
+          "title": "$SM_{\\hbox{\\scriptsize al1}}$"
+        },
+        "at": [
+          0.3,
+          4.6
+        ],
+        "collapsed_size": {
+          "h": 2.2,
+          "w": 2.2
+        },
+        "definition": "Cell",
+        "display": "collapsed",
+        "id": "al1",
+        "unconnected": [
+          "O",
+          "N"
+        ]
+      },
+      {
+        "appearance": {
+          "title": "$SM_{\\hbox{\\scriptsize al2}}$"
+        },
+        "at": [
+          0.3,
+          1.1
+        ],
+        "collapsed_size": {
+          "h": 2.2,
+          "w": 2.2
+        },
+        "definition": "Cell",
+        "display": "collapsed",
+        "id": "al2",
+        "unconnected": [
+          "O",
+          "N"
+        ]
+      },
+      {
+        "appearance": {
+          "title": "$SM_{\\hbox{\\scriptsize bu1}}$"
+        },
+        "at": [
+          4.3,
+          15.8
+        ],
+        "collapsed_size": {
+          "h": 2.2,
+          "w": 2.2
+        },
+        "definition": "Cell",
+        "display": "collapsed",
+        "id": "bu1",
+        "unconnected": [
+          "O",
+          "N"
+        ]
+      },
+      {
+        "appearance": {
+          "title": "$SM_{\\hbox{\\scriptsize bu2}}$"
+        },
+        "at": [
+          4.3,
+          12.3
+        ],
+        "collapsed_size": {
+          "h": 2.2,
+          "w": 2.2
+        },
+        "definition": "Cell",
+        "display": "collapsed",
+        "id": "bu2",
+        "unconnected": [
+          "O",
+          "N"
+        ]
+      },
+      {
+        "appearance": {
+          "title": "$SM_{\\hbox{\\scriptsize bl1}}$"
+        },
+        "at": [
+          4.3,
+          4.6
+        ],
+        "collapsed_size": {
+          "h": 2.2,
+          "w": 2.2
+        },
+        "definition": "Cell",
+        "display": "collapsed",
+        "id": "bl1",
+        "unconnected": [
+          "O",
+          "N"
+        ]
+      },
+      {
+        "appearance": {
+          "title": "$SM_{\\hbox{\\scriptsize bl2}}$"
+        },
+        "at": [
+          4.3,
+          1.1
+        ],
+        "collapsed_size": {
+          "h": 2.2,
+          "w": 2.2
+        },
+        "definition": "Cell",
+        "display": "collapsed",
+        "id": "bl2",
+        "unconnected": [
+          "O",
+          "N"
+        ]
+      },
+      {
+        "appearance": {
+          "title": "$SM_{\\hbox{\\scriptsize cu1}}$"
+        },
+        "at": [
+          8.3,
+          15.8
+        ],
+        "collapsed_size": {
+          "h": 2.2,
+          "w": 2.2
+        },
+        "definition": "Cell",
+        "display": "collapsed",
+        "id": "cu1",
+        "unconnected": [
+          "O",
+          "N"
+        ]
+      },
+      {
+        "appearance": {
+          "title": "$SM_{\\hbox{\\scriptsize cu2}}$"
+        },
+        "at": [
+          8.3,
+          12.3
+        ],
+        "collapsed_size": {
+          "h": 2.2,
+          "w": 2.2
+        },
+        "definition": "Cell",
+        "display": "collapsed",
+        "id": "cu2",
+        "unconnected": [
+          "O",
+          "N"
+        ]
+      },
+      {
+        "appearance": {
+          "title": "$SM_{\\hbox{\\scriptsize cl1}}$"
+        },
+        "at": [
+          8.3,
+          4.6
+        ],
+        "collapsed_size": {
+          "h": 2.2,
+          "w": 2.2
+        },
+        "definition": "Cell",
+        "display": "collapsed",
+        "id": "cl1",
+        "unconnected": [
+          "O",
+          "N"
+        ]
+      },
+      {
+        "appearance": {
+          "title": "$SM_{\\hbox{\\scriptsize cl2}}$"
+        },
+        "at": [
+          8.3,
+          1.1
+        ],
+        "collapsed_size": {
+          "h": 2.2,
+          "w": 2.2
+        },
+        "definition": "Cell",
+        "display": "collapsed",
+        "id": "cl2",
+        "unconnected": [
+          "O",
+          "N"
+        ]
+      }
+    ],
+    "links": [],
+    "version": 1
+  },
+  "name": "mmc_three_phase",
+  "netlist": {
+    "Lal.a": "PHa",
+    "Lal.b": "alower",
+    "Lau.a": "aupper",
+    "Lau.b": "PHa",
+    "Lbl.a": "PHb",
+    "Lbl.b": "blower",
+    "Lbu.a": "bupper",
+    "Lbu.b": "PHb",
+    "Lcl.a": "PHc",
+    "Lcl.b": "clower",
+    "Lcu.a": "cupper",
+    "Lcu.b": "PHc",
+    "Ra.a": "PHa",
+    "Ra.b": "STAR",
+    "Rb.a": "PHb",
+    "Rb.b": "STAR",
+    "Rc.a": "PHc",
+    "Rc.b": "STAR",
+    "Vdc.a": "DCN",
+    "Vdc.b": "DCP"
+  },
+  "profile": "ieee-double",
+  "wires": [
+    [
+      [
+        0.0,
+        18.5
+      ],
+      [
+        11.0,
+        18.5
+      ]
+    ],
+    [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        11.0,
+        0.0
+      ]
+    ],
+    [
+      [
+        3.0,
+        18.5
+      ],
+      [
+        3.0,
+        17.0
+      ]
+    ],
+    [
+      [
+        3.0,
+        15.9
+      ],
+      [
+        3.0,
+        13.5
+      ]
+    ],
+    [
+      [
+        3.0,
+        12.4
+      ],
+      [
+        3.0,
+        11.5
+      ]
+    ],
+    [
+      [
+        3.0,
+        10.2
+      ],
+      [
+        3.0,
+        7.8
+      ]
+    ],
+    [
+      [
+        3.0,
+        6.8
+      ],
+      [
+        3.0,
+        5.8
+      ]
+    ],
+    [
+      [
+        3.0,
+        4.7
+      ],
+      [
+        3.0,
+        2.3
+      ]
+    ],
+    [
+      [
+        3.0,
+        1.2
+      ],
+      [
+        3.0,
+        0.0
+      ]
+    ],
+    [
+      [
+        3.0,
+        9.4
+      ],
+      [
+        15.4,
+        9.4
+      ]
+    ],
+    [
+      [
+        7.0,
+        18.5
+      ],
+      [
+        7.0,
+        17.0
+      ]
+    ],
+    [
+      [
+        7.0,
+        15.9
+      ],
+      [
+        7.0,
+        13.5
+      ]
+    ],
+    [
+      [
+        7.0,
+        12.4
+      ],
+      [
+        7.0,
+        11.5
+      ]
+    ],
+    [
+      [
+        7.0,
+        10.2
+      ],
+      [
+        7.0,
+        7.8
+      ]
+    ],
+    [
+      [
+        7.0,
+        6.8
+      ],
+      [
+        7.0,
+        5.8
+      ]
+    ],
+    [
+      [
+        7.0,
+        4.7
+      ],
+      [
+        7.0,
+        2.3
+      ]
+    ],
+    [
+      [
+        7.0,
+        1.2
+      ],
+      [
+        7.0,
+        0.0
+      ]
+    ],
+    [
+      [
+        7.0,
+        9.0
+      ],
+      [
+        14.2,
+        9.0
+      ]
+    ],
+    [
+      [
+        11.0,
+        18.5
+      ],
+      [
+        11.0,
+        17.0
+      ]
+    ],
+    [
+      [
+        11.0,
+        15.9
+      ],
+      [
+        11.0,
+        13.5
+      ]
+    ],
+    [
+      [
+        11.0,
+        12.4
+      ],
+      [
+        11.0,
+        11.5
+      ]
+    ],
+    [
+      [
+        11.0,
+        10.2
+      ],
+      [
+        11.0,
+        7.8
+      ]
+    ],
+    [
+      [
+        11.0,
+        6.8
+      ],
+      [
+        11.0,
+        5.8
+      ]
+    ],
+    [
+      [
+        11.0,
+        4.7
+      ],
+      [
+        11.0,
+        2.3
+      ]
+    ],
+    [
+      [
+        11.0,
+        1.2
+      ],
+      [
+        11.0,
+        0.0
+      ]
+    ],
+    [
+      [
+        11.0,
+        8.6
+      ],
+      [
+        13.0,
+        8.6
+      ]
+    ],
+    [
+      [
+        13.0,
+        5.0
+      ],
+      [
+        15.4,
+        5.0
+      ]
+    ]
+  ]
+}

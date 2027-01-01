@@ -135,7 +135,7 @@ window.CircuitPromptLibrary = (() => {
           options.forEach(value => input.add(new Option(tr(value), value)));
         }
         input.setAttribute('aria-label', label(field.label)); input.maxLength = 500;
-        input.placeholder = tr('待填写；留空保留符号'); input.value = context.values?.[field.key] || field.default || '';
+        input.placeholder = tr('留空则保留符号'); input.value = context.values?.[field.key] || field.default || '';
         input.title = context.sources?.[field.key] || '';
         const candidates = context.candidates?.[field.key] || [];
         if (candidates.length && !options) {

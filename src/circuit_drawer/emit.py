@@ -16,18 +16,18 @@ from .geometry import (EPS, SW_LABEL_DX, Footprint, Scale, axis_sizes, block_tex
 from .layout import PIN_NAMES, SWITCHES, TWO_TERMINAL, Element, Layout, Point
 from .profiles import Profile
 from .figure_style import paper_profile
-from .regions import (LINE_HEAD, Callout, Region, ink_rgb, ink_tikz, rgb, safe_regions, tikz_rgb,
+from .regions import (LINE_HEAD, Callout, Region, ink_rgb, ink_tikz, point_in_outline, rgb, safe_regions, tikz_rgb,
                       valid_ink)
 from .validate import Report, extent
 from .glyphs import glyphs, tikz as glyph_tikz
 from .blocks import Block, fill_rgb as block_fill, safe_blocks
 from .source_waves import symbols as wave_symbols
-from .geometry import body_diode_visible, symbol_kind, wave_symbol
+from .geometry import PV_HEAD_PT, body_diode_visible, symbol_kind, wave_symbol
 
 HOP_R = 0.12        # cm
 
 CTIKZ_KIND = {"R": "R", "L": "L", "C": "C", "D": "D", "scr": "Ty", "V": "V", "vac": "sV", "I": "american current source",
-              "battery": "battery1", "zener": "zD", "R_ic": "american resistor"}
+              "battery": "battery1", "zener": "zD", "R_ic": "american resistor", "pv": "pvsource"}
 
 
 def _n(v: float) -> str:
@@ -71,24 +71,37 @@ def _texts(layout: Layout) -> list[str]:
 
 
 def emit(layout: Layout, prof: Profile, report: Report, grid: bool = False,
-         paint=None, mono: bool = False, node_labels: bool = False, *, base_dir=None) -> str:
+         paint=None, mono: bool = False, node_labels: bool = False, *, base_dir=None,
+         for_export=False, crop_cm=None) -> str:
     """``grid`` overlays the layout-unit coordinate grid, for editing only.
     ``paint`` (a modes.Paint) restyles one operating mode: lit parts heavy and
     coloured, the rest grey, plus current arrows.  Coordinates do not change.
     ``mono`` draws regions and callouts in greys (always so for a
     black-and-white mode style)."""
     prof = paper_profile(prof, layout.extra)
+    figure = layout.extra.get("figure") or {}
+    source = layout
     electrical = layout.extra.get("electrical")
     if "modules" in layout.extra:
         from .modules import checked
-        assembly, _, report = checked(layout, prof)
+        assembly, full, report = checked(layout, prof, report.scale)
         if not report.ok:
             raise ValueError("模块校验未通过，不能出图：" + "; ".join(map(str, report.errors)))
         layout = assembly.view
     s = report.scale
     mono = mono or bool(paint is not None and paint.style.mono)
+    look = None
+    if not mono and figure.get("style") is not None:
+        from .style_presets import circuit as preset_circuit
+        nets = (full if "modules" in source.extra else report).nets
+        look = preset_circuit(layout, nets, figure["style"])
+        from .validate import extent
+        wide = extent(look.layout, s, prof)
+        if wide and wide.x1 - wide.x0 > prof.width_cm:      # new shadows must not leave the column
+            look = preset_circuit(layout, nets, figure["style"], shadows=False)
+        layout = look.layout
     from .control_view import prepare as prepare_control_view, texts as control_texts
-    control_view = prepare_control_view(layout, prof, s, base_dir)
+    control_view = prepare_control_view(layout, prof, s, base_dir, look=look.controller(source.extra) if look else None)
     cjk = any(has_wide(t) for t in _texts(layout) + control_texts(control_view))
     regions, callouts = safe_regions(layout, s, prof)
     out: list[str] = [preamble(prof, cjk)]
@@ -106,13 +119,14 @@ def emit(layout: Layout, prof: Profile, report: Report, grid: bool = False,
         out.append(_grid(layout, prof, s))
     if regions or any(c.style == "block" and not c.foreground for c in callouts):
         out.append("% ---- regions (background) ----\n")
-        out += [_region(r, s, prof, mono, paint.region(r.id) if paint else "") for r in regions]
+        out += _regions(regions, s, prof, mono, [paint.region(r.id) for r in regions] if paint else None)
         out += [_callout(c, s, prof, mono) for c in callouts if c.style == "block" and not c.foreground]
     blocks = safe_blocks(layout)
     if blocks:
         out.append("% ---- function blocks (not electrical) ----\n")
         for b in blocks:
-            content = (control_view.tikz(s, mono) if control_view and control_view.block.id == b.id
+            content = (control_view.tikz(s, mono, for_export=for_export, crop_cm=crop_cm)
+                       if control_view and control_view.block.id == b.id
                        and control_view.display == "expanded" else None)
             out.append(_block(b, s, prof, mono, content))
     out.append("% ---- wires ----\n")
@@ -127,19 +141,20 @@ def emit(layout: Layout, prof: Profile, report: Report, grid: bool = False,
     for el in layout.elements:
         out.append(f"% ---- {el.id} ({el.kind}) ----\n")
         if paint is None:
-            body = _element(el, s, prof)
+            text = look.labels.get(el.id) if look else None
+            body = _element(el, s, prof, ink=ink_tikz(text)[1:-1] if text else None)
             ink = el.opts.get("color")
             if ink and valid_ink(ink) and not mono:
                 # the whole part, label and current arrow included, in one colour
                 body = "\\begin{scope}[color=" + ink_tikz(ink) + "]\n" + body + "\\end{scope}\n"
             out.append(body)
         elif el.kind == "transformer":
-            out.append(_element(el, s, prof, parts=paint.transformer(el.id), ink=paint.ink))
+            out.append(_element(el, s, prof, parts=paint.transformer(el.id), ink=paint.label_ink(el.id)))
         elif el.kind in SWITCHES and paint.switch(el.id) in ("on", "diode"):
             out.append(_split_switch(el, s, prof, paint))
         else:
             out.append("\\begin{scope}[" + paint.element(el.id) + "]\n"
-                       + _element(el, s, prof, ink=paint.ink,
+                       + _element(el, s, prof, ink=paint.label_ink(el.id),
                                   conducting_diode=el.kind in SWITCHES and paint.switch(el.id) == "both")
                        + "\\end{scope}\n")
     if layout.annotations:
@@ -158,6 +173,12 @@ def emit(layout: Layout, prof: Profile, report: Report, grid: bool = False,
             if w["on_wire"]:
                 out.append(_knockout(box, w["at"], regions, blocks, s, mono))
             out.append(_wave_path(points, s, color))
+    from .meters import placed as placed_meters, tikz as meter_tikz
+    marks = [p for p in placed_meters(layout, s, prof) if p is not None]
+    if marks:
+        out.append("% ---- measurement marks (not electrical) ----\n")
+        for _, m, _, sh in marks:
+            out.append(meter_tikz(m, sh, s, prof, ink_tikz(m["color"], mono), m["label"] or ""))
     if arcs:
         out.append("% ---- crossings without connection ----\n")
         out += arcs
@@ -169,13 +190,14 @@ def emit(layout: Layout, prof: Profile, report: Report, grid: bool = False,
         for opt, ps in groups.items():
             pts = ",".join(_p(p) for p in ps)
             fill = rf"\fill[{opt}]" if opt else r"\fill"
-            k = paint.style.width ** 0.35 if paint and opt == paint.on else 1
+            k = paint.style.width ** 0.35 if paint and opt != paint.off else 1
             out.append(rf"\foreach \p in {{{pts}}} {fill} \p circle ({_n(prof.dot_pt * k)}pt);"
                        "\n")
-    if paint is not None and paint.arrows():
+    if paint is not None and paint.lit.arrows:
         out.append("% ---- mode current arrows ----\n")
-        for at, ang in paint.arrows():
-            out.append(rf"\node[currarrow, {paint.on}, scale=1.25, rotate={_n(ang)}] "
+        for (at, ang), color in zip(paint.lit.arrows, paint.colors.arrows):
+            opt = paint.stroke(color, paint.wire_style)
+            out.append(rf"\node[currarrow, {opt}, scale=1.25, rotate={_n(ang)}] "
                        rf"at {_p(at)} {{}};" "\n")
     if any(c.style != "block" for c in callouts):
         out.append("% ---- callouts ----\n")
@@ -227,6 +249,13 @@ def weighted(text, weight):
     return r"\\".join(line(value) for value in text.split(r"\\"))
 
 
+def _box_path(rect, obj):
+    outline = obj.outline(rect) if isinstance(obj, Region) else None
+    if outline:
+        return " -- ".join(_p(p) for p in outline) + " -- cycle"
+    return f"{_p(rect[:2])} rectangle {_p(rect[2:])}"
+
+
 def _box_decoration(rect, obj, s):
     from .geometry import Box, box_decoration
     x0, y0, x1, y1 = rect
@@ -236,19 +265,31 @@ def _box_decoration(rect, obj, s):
     for layer in style["shadows"]:
         dx, dy, gray = layer["dx"], layer["dy"], layer["gray"]
         layers.append(rf"\fill[{corners}black!{_n((1-gray)*100)}] "
-                      rf"{_p((x0+dx, y0+dy))} rectangle {_p((x1+dx, y1+dy))};" "\n")
+                      rf"{_box_path((x0+dx, y0+dy, x1+dx, y1+dy), obj)};" "\n")
     inset = []
     for band in style["inset"]:
         dx, dy = band["depth"] / s.x, band["depth"] / s.y
         inset.append(rf"\draw[black,opacity={_n(band['opacity'])},line width={_n(band['width'])}cm,"
                      rf"rounded corners={_n(band['radius'])}cm] "
-                     rf"{_p((x0+dx, y0+dy))} rectangle {_p((x1-dx, y1-dy))};" "\n")
+                     rf"{_box_path((x0+dx, y0+dy, x1-dx, y1-dy), obj)};" "\n")
     return corners, "".join(layers), "".join(inset)
 
 
-def _region(r: Region, s: Scale, prof: Profile, mono: bool, mode_style: str = "") -> str:
-    """Panels behind first (farthest back first), then the front one."""
-    lines = []
+def _regions(regions: list[Region], s: Scale, prof: Profile, mono: bool, styles=None) -> list[str]:
+    """Every frame in its order, each on its shadow (geometry.shadows_under says which shadows go further down)."""
+    from .geometry import shadows_under
+    under = shadows_under(regions, s)
+    out = [_region(r, s, prof, mono, styles[i] if styles else "", shadow=under[i] is None)
+           for i, r in enumerate(regions)]
+    for i, j in enumerate(under):
+        if j is not None:
+            out[j] = _box_decoration(regions[i].rect(), regions[i], s)[1] + out[j]
+    return out
+
+
+def _region(r: Region, s: Scale, prof: Profile, mono: bool, mode_style: str = "", *, shadow: bool = True) -> str:
+    """Panels behind first (farthest back first), then the front one.  ``shadow=False``: its shadow is drawn already."""
+    own_shadow, lines = shadow, []
     width = f"line width={_n(r.border_width or prof.line_pt * 0.8)}pt"
     for k in range(len(r.layers), 0, -1):
         x0, y0, x1, y1 = r.rect(k)
@@ -256,14 +297,19 @@ def _region(r: Region, s: Scale, prof: Profile, mono: bool, mode_style: str = ""
         corners, shadow, inset = _box_decoration(r.rect(k), r, s)
         if shadow:
             lines.append(shadow)
-        lines.append(rf"\filldraw[{corners}fill={tikz_rgb(fill, mono)}, "
-                     rf"draw={tikz_rgb(fill, mono, edge=True)}, {width}] "
-                     rf"{_p((x0, y0))} rectangle {_p((x1, y1))};")
+        if r.shadow and r.border == "none":
+            # A raised borderless stack uses its shadows to separate every
+            # sheet. Do not restore a dark outline on the hidden sheets.
+            lines.append(rf"\fill[{corners}fill={tikz_rgb(fill, mono)}] {_box_path(r.rect(k), r)};")
+        else:
+            lines.append(rf"\filldraw[{corners}fill={tikz_rgb(fill, mono)}, "
+                         rf"draw={tikz_rgb(fill, mono, edge=True)}, {width}] "
+                         rf"{_box_path(r.rect(k), r)};")
         if inset:
             lines.append(inset)
     x0, y0, x1, y1 = r.rect()
     corners, shadow, inset = _box_decoration(r.rect(), r, s)
-    if shadow:
+    if shadow and own_shadow:
         lines.append(shadow)
     opts = [corners.rstrip(", ")] if corners else []
     if r.fill != "none":
@@ -275,7 +321,7 @@ def _region(r: Region, s: Scale, prof: Profile, mono: bool, mode_style: str = ""
             opts.append(mode_style)
     cmd = "\\filldraw" if r.fill != "none" and r.border != "none" else (
         "\\fill" if r.fill != "none" else "\\draw")
-    lines.append(rf"{cmd}[{', '.join(opts)}] {_p((x0, y0))} rectangle {_p((x1, y1))};")
+    lines.append(rf"{cmd}[{', '.join(opts)}] {_box_path(r.rect(), r)};")
     out = "\n".join(lines) + "\n" + inset
     box = region_label_box(r, s, prof)
     if box is not None:
@@ -385,8 +431,19 @@ def _hop_carriers(layout: Layout) -> dict:
 
 def _wire(w: list[Point], hops: list[Point], s: Scale, arcs: list[str],
           carriers: dict | None = None, opt: str = "") -> str:
-    r = HOP_R / s.x
+    pieces, jumps = wire_geometry(w, hops, s, carriers)
     d = f"[{opt}]" if opt else ""
+    for start, a0, a1 in jumps:
+        arcs.append(rf"\draw{d} {_p(start)} arc[start angle={_n(a0)},"
+                    rf"end angle={_n(a1)},radius={HOP_R}cm];" "\n")
+    return "".join(rf"\draw{d} " + " -- ".join(_p(p) for p in pc) + ";\n"
+                   for pc in pieces if len(pc) > 1)
+
+
+def wire_geometry(w: list[Point], hops: list[Point], s: Scale, carriers: dict | None = None):
+    """Visible straight runs and TikZ arcs (start point and angles), in drawing order."""
+    jumps = []
+    r = HOP_R / s.x
     pieces: list[list[Point]] = [[w[0]]]
     for p, q in zip(w, w[1:]):
         rank = _rank(p, q)
@@ -402,8 +459,7 @@ def _wire(w: list[Point], hops: list[Point], s: Scale, arcs: list[str],
             for h in on:
                 start = (h[0] - u[0] * r, h[1] - u[1] * r)
                 pieces[-1].append(start)
-                arcs.append(rf"\draw{d} {_p(start)} arc[start angle={_n(a0)},"
-                            rf"end angle={_n(a1)},radius={HOP_R}cm];" "\n")
+                jumps.append((start, a0, a1))
                 pieces.append([(h[0] + u[0] * r, h[1] + u[1] * r)])
         elif abs(p[1] - q[1]) < EPS:   # horizontal: may carry hops
             sign = 1 if q[0] > p[0] else -1
@@ -415,13 +471,10 @@ def _wire(w: list[Point], hops: list[Point], s: Scale, arcs: list[str],
                 pieces[-1].append(start)
                 a0, a1 = (180, 0) if sign > 0 else (0, 180)
                 # unfilled arc, no white halo: the crossed line stays whole
-                arcs.append(rf"\draw{d} "
-                            rf"{_p(start)} arc[start angle={a0},end angle={a1},"
-                            rf"radius={HOP_R}cm];" "\n")
+                jumps.append((start, a0, a1))
                 pieces.append([end])
         pieces[-1].append(q)
-    return "".join(rf"\draw{d} " + " -- ".join(_p(p) for p in pc) + ";\n"
-                   for pc in pieces if len(pc) > 1)
+    return pieces, jumps
 
 
 def _element(el: Element, s: Scale, prof: Profile, parts: dict | None = None,
@@ -473,6 +526,10 @@ def _two_terminal(el: Element, fp: Footprint, s: Scale, prof: Profile) -> str:
     if el.kind == "scr" and el.opts.get("mirror"):
         width = -width                  # the gate lead on the other side of the path
     stretched = abs(length - width) > 1e-9
+    # a PV source's light arrows on the left of a->b: CircuitikZ mirror, or a flipped frame
+    pv_left = fp.extra.get("pv", {}).get("left", False)
+    if pv_left and stretched:
+        width = -width
     # a thyristor's label sits where the validator put it, clear of the gate lead
     zigzag = "resistor_path" in fp.extra
     own_label = el.label and fp.labels and (zigzag or stretched or "diag" in fp.extra or el.kind == "scr" or "label_offset" in fp.extra)
@@ -499,6 +556,8 @@ def _two_terminal(el: Element, fp: Footprint, s: Scale, prof: Profile) -> str:
             opts.append(current)
         if el.opts.get("invert"):
             opts.append("invert")
+        if pv_left:
+            opts.append("mirror")
         line = rf"\draw {_p(a)} to[{', '.join(opts)}] {_p(b)};" "\n"
     if own_label:
         box = fp.labels[0]
@@ -508,7 +567,19 @@ def _two_terminal(el: Element, fp: Footprint, s: Scale, prof: Profile) -> str:
         line += rf"\draw {_p(a)} to[open, {current}] {_p(b)};" "\n"
     if "source_wave" in fp.extra:
         line += _wave_path(fp.extra["source_wave"]["points"], s)
+    if "pv" in fp.extra:
+        line = "{" + _pv_tips(prof) + "\n" + line + "}\n"
     return line
+
+
+def _pv_tips(prof: Profile) -> str:
+    """CircuitikZ draws pvsource's light arrows with pgf's old latex tip, which grows with the
+    line width and swamps the short arrows at our 0.75 cm bipoles: within the part's group,
+    swap that one tip for a Latex tip of fixed size (geometry.PV_HEAD)."""
+    length, width = PV_HEAD_PT[0] * prof.line_pt, PV_HEAD_PT[1] * prof.line_pt
+    return (r"\let\cdpvend\pgfsetarrowsend\def\cdpvlatex{latex}\def\pgfsetarrowsend#1{\def\cdpvarg{#1}"
+            rf"\ifx\cdpvarg\cdpvlatex\cdpvend{{Latex[length={_n(length)}pt, width={_n(width)}pt]}}"
+            r"\else\cdpvend{#1}\fi}%")
 
 
 # cm of background left around a mark that sits on a wire, so the wire stops
@@ -526,7 +597,9 @@ def backdrop(at: Point, regions: list[Region], blocks: list[Block], mono: bool) 
         panels = [(r.rect(), r.fill)] + [(r.rect(k), r.layers[k - 1][2]) for k in range(1, len(r.layers) + 1)]
         for (x0, y0, x1, y1), fill in panels:
             if x0 <= at[0] <= x1 and y0 <= at[1] <= y1 and fill != "none":
-                return rgb(fill, mono)
+                outline = r.outline((x0, y0, x1, y1))
+                if not outline or point_in_outline(at, outline):
+                    return rgb(fill, mono)
     return (255, 255, 255)
 
 
@@ -613,7 +686,10 @@ def _element_body(el: Element, s: Scale, prof: Profile, parts: dict | None = Non
             if el.label_pos or "label_offset" in fp.extra:
                 lines.append(rf"\node at {_p(unscaled(fp.extra['label_at'], s))} {{{el.label}}};")
             else:
-                lines.append(rf"\node[anchor=west] at ([xshift={_n(SW_LABEL_DX * sw_k(prof) * width)}cm]{el.id}.center) "
+                # no margin of the node itself: the name stands where the checker's box is, as far from
+                # the symbol as every other label, and not on the gate lead of the next bridge leg
+                lines.append(rf"\node[anchor=west, inner xsep=0pt] at "
+                             rf"([xshift={_n(SW_LABEL_DX * sw_k(prof) * width)}cm]{el.id}.center) "
                              rf"{{{el.label}}};")
         return "\n".join(lines) + "\n"
     if el.kind == "transformer":
@@ -673,7 +749,7 @@ def _split_switch(el: Element, s: Scale, prof: Profile, paint) -> str:
     hole = (rf"\clip {pt(-big, -big)} -- {pt(big, -big)} -- {pt(big, big)} -- "
             rf"{pt(-big, big)} -- cycle {pt(a0, b0)} -- {pt(a0, b1)} -- {pt(a1, b1)} -- "
             rf"{pt(a1, b0)} -- cycle;" "\n")
-    body = _element(el, s, prof, ink=paint.ink, conducting_diode=paint.switch(el.id) == "diode")
+    body = _element(el, s, prof, ink=paint.label_ink(el.id), conducting_diode=paint.switch(el.id) == "diode")
     return ("\\begin{scope}[" + paint.off + "]\n" + body + "\\end{scope}\n"
             # the grey copy already fixes the bounding box; the big clip must not
             + "\\begin{pgfinterruptboundingbox}\\begin{scope}\n" + hole

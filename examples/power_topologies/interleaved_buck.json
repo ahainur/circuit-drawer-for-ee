@@ -427,6 +427,100 @@
    "condition": "Ideal positive CCM; D=0.3; gates shifted by half a switching period"
   }
  ],
+ "simulation": {
+  "version": 1,
+  "ground": "Vin.a",
+  "components": {
+   "Vin": {
+    "dc": "24"
+   },
+   "S1": {
+    "ron": "10m",
+    "roff": "1G",
+    "frequency": "100k",
+    "duty": "0.3",
+    "delay": "0",
+    "rise": "20n",
+    "fall": "20n",
+    "model": "ideal_switch"
+   },
+   "S2": {
+    "ron": "10m",
+    "roff": "1G",
+    "frequency": "100k",
+    "duty": "0.3",
+    "delay": "5u",
+    "rise": "20n",
+    "fall": "20n",
+    "model": "ideal_switch"
+   },
+   "D1": {
+    "model": "generic_diode",
+    "is": "1n",
+    "n": "1",
+    "rs": "0.01"
+   },
+   "D2": {
+    "model": "generic_diode",
+    "is": "1n",
+    "n": "1",
+    "rs": "0.01"
+   },
+   "L1": {
+    "value": "47u",
+    "initial": "0"
+   },
+   "L2": {
+    "value": "47u",
+    "initial": "0"
+   },
+   "Co": {
+    "value": "100u",
+    "initial": "7"
+   },
+   "RL": {
+    "value": "1.5"
+   }
+  },
+  "transient": {
+   "step": "100n",
+   "stop": "3m",
+   "max_step": "100n"
+  },
+  "probes": [
+   {
+    "name": "v_out",
+    "kind": "voltage",
+    "positive": "RL.a",
+    "negative": "RL.b"
+   },
+   {
+    "name": "i_L1",
+    "kind": "current",
+    "element": "L1"
+   },
+   {
+    "name": "i_L2",
+    "kind": "current",
+    "element": "L2"
+   },
+   {
+    "name": "i_in",
+    "kind": "current",
+    "element": "Vin"
+   },
+   {
+    "name": "pwm1",
+    "kind": "drive",
+    "element": "S1"
+   },
+   {
+    "name": "pwm2",
+    "kind": "drive",
+    "element": "S2"
+   }
+  ]
+ },
  "waveform": {
   "version": 1,
   "source": "waveforms-data/interleaved_buck.csv",
@@ -480,7 +574,7 @@
     "color": "#8753a0"
    }
   ],
-  "circuit_signature": "7805c063f303e1da8af7f22d007235b8f88abe70106c06a6f74ceca1e4f01d3b",
+  "circuit_signature": "903ded49bd28fdffc74c792b853525051df20128564feab0a45261f5857559b0",
   "notes": [
    {
     "kind": "text",

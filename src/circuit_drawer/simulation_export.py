@@ -13,7 +13,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from .layout import Layout
-from .spice import SpiceError, native_metadata, number, resolved_layout, OPTIONAL_FIELDS
+from .spice import (SpiceError, native_metadata, number, resolved_layout, OPTIONAL_FIELDS, PWM_FIELDS,
+                    PWM_SWITCHES, component_values, stated)
 
 # A tangent at this *declared, adjustable* operating current approximates the
 # SPICE diode at 27 deg C. Both target libraries use a piecewise-linear diode.
@@ -129,6 +130,12 @@ def _subsystems(circuit, assembly, flat, aliases):
 
 def _time_table(cfg, stop, *, pwm=False):
     """Exact linear edge times, including the inverse ramped-phase clock."""
+    if pwm and cfg.get('state'):
+        from .spice import state_table
+        return state_table(cfg['state'], cfg['rise'], cfg['fall'], stop, 'state')
+    if not pwm and cfg['kind'] == 'steps':
+        from .spice import steps_table
+        return steps_table(cfg, 'steps', stop)
     if not pwm and cfg['kind'] == 'step':
         candidates = [(0., cfg['initial']), (cfg['delay'], cfg['initial']),
                       (cfg['delay'] + cfg['rise'], cfg['final']), (stop, cfg['final'])]
@@ -172,7 +179,7 @@ def _time_table(cfg, stop, *, pwm=False):
 
 
 def build_circuit(layout, profile='ieee-single', diode_current=DEFAULT_DIODE_CURRENT, *,
-                  control='continuous', base_dir=None, approximate_mosfet=False):
+                  control='continuous', base_dir=None, approximate_mosfet=False, target=None, plecs_options=None):
     """Run the existing complete SPICE validation, then translate its graph.
     ``control``: how a ``closed_loop`` controller is exported (control_export.MODES);
     ``base_dir``: where its control table path is read from (the circuit file's folder).
@@ -183,7 +190,7 @@ def build_circuit(layout, profile='ieee-single', diode_current=DEFAULT_DIODE_CUR
         raise SpiceError('LEVEL=1 开关近似选项 approximate_mosfet 必须为 true 或 false')
     if control not in MODES:
         raise SpiceError(f'闭环控制器导出模式须为 {list(MODES)}，不是 {control!r}')
-    deck = native_metadata(layout, profile, base_dir)
+    deck = native_metadata(layout, profile, base_dir, plecs_options=plecs_options)
     flat, report, assembly = resolved_layout(layout, profile)
     reference = number(diode_current, '二极管线性化参考电流')
     if reference <= 0:
@@ -197,14 +204,30 @@ def build_circuit(layout, profile='ieee-single', diode_current=DEFAULT_DIODE_CUR
                          '请先核对这两个值与实际工作点。')
     sim = flat.extra['simulation']
     tr = {k: number(v, k) for k, v in sim['transient'].items()}
+    timing = {**tr, 'step': deck.step, 'max_step': deck.max_step}
     loop = None
     if 'closed_loop' in flat.extra:
-        from .closed_loop import ClosedLoopError, load as load_loop
+        from .closed_loop import ClosedLoopError, load_circuit
         try:
-            loop = load_loop(flat.extra['closed_loop'], base_dir, sim['components'],
-                             {e.id: e.kind for e in flat.elements}, [p['name'] for p in sim['probes']])
+            loop = load_circuit(flat.extra['closed_loop'], base_dir, sim['components'], flat.elements, sim['probes'])
         except ClosedLoopError as exc:
             raise SpiceError(str(exc)) from None
+    if target != 'plecs':
+        if loop and loop.protection:
+            raise SpiceError('closed_loop.protection（过流保护、锁存、复位）请使用 PLECS 导出')
+        if loop and loop.selector:
+            raise SpiceError('closed_loop.selector（运行中切换比例／给定）请使用 PLECS 导出')
+        if any(p['kind'] == 'control' for p in sim['probes']):
+            raise SpiceError('control 测量通道（控制器内部信号）请使用 PLECS 导出')
+        if any(number(sim['components'][e.id].get('vmin', 0), 'vmin') for e in flat.elements if e.kind == 'I'):
+            raise SpiceError('电流源的 vmin（电子负载低压特性）请使用 PLECS 导出')
+    from .pv_model import FIELDS as PV_FIELDS
+    pv = [e.id for e in flat.elements if e.kind == 'I'
+          and any(number(sim['components'][e.id].get(k, 0), k) for k in PV_FIELDS)]
+    if pv:
+        raise SpiceError(f'{"、".join(pv)} 是光伏源（pv_voc、pv_isc、pv_vmp、pv_imp），单二极管 I-V 曲线只在 ngspice 里仿真；'
+                         '导出前请换成目标软件自带的光伏模块（PLECS 的 Solar Module、Simulink 的 PV Array、PSIM 的 Solar Module），'
+                         '或把四个 pv_* 清零当普通电流源导出')
     ground = report.nets[sim['ground']]
     node_names = {n: ('0' if n == ground else f'n{i}') for i, n in enumerate(sorted(set(report.nets.values())), 1)}
     if 'electrical' in flat.extra:
@@ -213,8 +236,10 @@ def build_circuit(layout, profile='ieee-single', diode_current=DEFAULT_DIODE_CUR
         node_names = {n: ('0' if n == ground else stable[ref]) for ref, n in report.nets.items()}
     pin_nodes = {ref: node_names[n] for ref, n in report.nets.items()}
     notes = ['从已校验的 JSON 接线和 simulation 参数生成；没有猜测拓扑或读取文字标注数值。',
-             '目标模型使用理想变压器（可带折算到原边的线性励磁电感、漏感）和简化开关（可带线性输出电容），'
-             '不包含器件损耗、反向恢复、电压相关的 Coss 或磁饱和，不能据此判断损耗。',
+             ('PLECS 逐器件导出开关、门极、导通电阻、截止漏电和已配置的寄生支路。'
+              '开关能量需要对应器件的热描述，磁芯和辅助电源损耗另行核算。' if target == 'plecs' else
+              '目标模型使用理想变压器（可带折算到原边的线性励磁电感、漏感）和简化开关（可带线性输出电容），'
+              '不包含器件损耗、反向恢复、电压相关的 Coss 或磁饱和，不能据此判断损耗。'),
              f'二极管采用 27 °C、{reference:g} A 处的指数模型切线：Vf + Ron·I，反向截止；与 ngspice 指数模型不完全等价。']
     circuit = Circuit([], [], [], pin_nodes, tr, deck.columns, notes, reference, _drawing(flat))
     if level1:
@@ -229,7 +254,7 @@ def build_circuit(layout, profile='ieee-single', diode_current=DEFAULT_DIODE_CUR
     owner = {}        # element id -> the collapsed instance (subsystem) it is inside
     if assembly is not None and assembly.boxed:
         owner = _subsystems(circuit, assembly, flat, (layout.extra.get('module_authoring') or {}).get('aliases', {}))
-    from .spice import gate_drives, PWM_FIELDS
+    from .spice import gate_drives
     gates, gate_sources = gate_drives(flat, report.nets, loop)
     if gates:
         circuit.notes.append('电气栅极及驱动 R/C 网络保留，开关由源极／发射极参考的实际电压与阈值比较驱动。'
@@ -256,7 +281,7 @@ def build_circuit(layout, profile='ieee-single', diode_current=DEFAULT_DIODE_CUR
         return p
 
     def signal(cfg, pos, *, pwm=False):
-        kind = 'pwl' if pwm or cfg.get('kind') in ('step', 'pulse') else cfg.get('kind', 'dc')
+        kind = 'pwl' if pwm or cfg.get('kind') in ('step', 'pulse', 'steps') else cfg.get('kind', 'dc')
         s = Signal(f'signal_{len(circuit.signals) + 1}', kind, cfg, (pos[0], pos[1] + 100))
         if kind == 'pwl':
             s.points = _time_table(cfg, tr['stop'], pwm=pwm)
@@ -275,10 +300,17 @@ def build_circuit(layout, profile='ieee-single', diode_current=DEFAULT_DIODE_CUR
         if e.kind == 'port':
             continue
         cfg = sim['components'][e.id]
-        excluded = {'model', 'polarity', 'wave', 'gate_drive', 'gate_source'}
+        if isinstance(cfg, dict) and 'contact' in cfg:
+            # spec_run.apply_case writes it on a case's copy of the circuit only (a power loss without an input switch)
+            raise SpiceError(f'{e.id}.contact（工况给输入源加的断电接点）只写进 ngspice 网表，导出不带它：'
+                             '导出电路本身，或在图里画出输入开关、写进 bench.input_switch')
+        excluded = {'model', 'polarity', 'wave', 'gate_drive', 'gate_source', 'state', 'transition'}
         if e.id in gates and gates[e.id]['mode'] == 'external':
             excluded.update(PWM_FIELDS)
         values = {k: number(v, f'{e.id}.{k}') for k, v in cfg.items() if k not in excluded}
+        if e.kind in PWM_SWITCHES and stated(cfg):
+            # held / scheduled: the same edges as the ngspice deck
+            values.update({k: v for k, v in component_values(e, cfg).items() if k in (*PWM_FIELDS, 'state')})
         pos = (sum(p[0] for p in e.pins.values()) / len(e.pins) * PIXELS_PER_UNIT,
                -sum(p[1] for p in e.pins.values()) / len(e.pins) * PIXELS_PER_UNIT)
         n = lambda pin: pin_nodes[f'{e.id}.{pin}']
@@ -289,7 +321,7 @@ def build_circuit(layout, profile='ieee-single', diode_current=DEFAULT_DIODE_CUR
         elif e.kind in ('V', 'vac', 'I'):
             excitation = {'kind': 'dc', 'dc': values['dc']}
             if 'wave' in cfg:
-                excitation = {k: (v if k == 'kind' else number(v, k)) for k, v in cfg['wave'].items()}
+                excitation = {k: (v if k in ('kind', 'steps') else number(v, k)) for k, v in cfg['wave'].items()}
             ports = [n('a'), n('b')] if e.kind == 'I' else [n('b'), n('a')]
             if e.kind != 'I' and (values.get('series_resistance', 0) or values.get('series_inductance', 0)):
                 # the internal impedance runs from the EMF to the + terminal, as in ngspice
@@ -301,7 +333,10 @@ def build_circuit(layout, profile='ieee-single', diode_current=DEFAULT_DIODE_CUR
                 if values.get('series_inductance', 0):
                     part('L', [end, ports[0]], {'value': values['series_inductance'], 'initial': 0}, pos, e.id)
                 ports[0] = emf
-            p = part('I' if e.kind == 'I' else 'V', ports, {'signal': signal(excitation, pos)}, pos, e.id)
+            params = {'signal': signal(excitation, pos)}
+            if e.kind == 'I' and values.get('vmin', 0):
+                params['vmin'] = values['vmin']
+            p = part('I' if e.kind == 'I' else 'V', ports, params, pos, e.id)
             entries[e.id, ''] = [(p, 0)]
         elif e.kind in ('R', 'L', 'C'):
             a, b = n('a'), n('b')
@@ -323,8 +358,20 @@ def build_circuit(layout, profile='ieee-single', diode_current=DEFAULT_DIODE_CUR
                 middle = internal()
                 part('R', [middle, b], {'value': values['series_resistance']}, pos, e.id)
                 b = middle
+            elif e.kind == 'C' and (values.get('series_resistance', 0) or values.get('series_inductance', 0)):
+                # ESR then ESL from terminal a to the capacitance, as in ngspice
+                for key, kind in (('series_resistance', 'R'), ('series_inductance', 'L')):
+                    if values.get(key, 0):
+                        middle = internal()
+                        part(kind, [a, middle], {'value': values[key], **({'initial': 0} if kind == 'L' else {})}, pos, e.id)
+                        a = middle
             p = part(e.kind, [a, b], {'value': values['value'], 'initial': values.get('initial', 0)}, pos, e.id)
             entries[e.id, ''] = [(p, 0)]
+            if e.kind == 'C':
+                for pin in 'ab':
+                    resistance = values.get('reference_' + pin)
+                    if resistance and n(pin) != '0':
+                        part('R', [n(pin), '0'], {'value': resistance}, pos, e.id, 'pin_reference')
         elif e.kind == 'D':
             a, b = n('a'), n('b')
             diode([a, b], values, pos, e.id)
@@ -401,7 +448,7 @@ def build_circuit(layout, profile='ieee-single', diode_current=DEFAULT_DIODE_CUR
                 output = loop.outputs[loop.driven[e.id]]
                 # a direct gate output has no carrier; gate_timing checks its pulses
                 if output.get('modulation') != 'gate' and (output.get('modulation') in ('sps', 'vco') or not output['complement']):
-                    check_pwm_timing(e.id, values, tr)
+                    check_pwm_timing(e.id, values, timing, windowed=False)
                 # the gate comes from the control panel's carrier compare
                 s = Signal(f'signal_{len(circuit.signals) + 1}', 'control', {**values, 'switch': e.id}, (pos[0], pos[1] + 100))
                 circuit.signals.append(s)
@@ -442,7 +489,11 @@ def build_circuit(layout, profile='ieee-single', diode_current=DEFAULT_DIODE_CUR
                 part('R', [a, middle], {'value': values['snubber_resistance']}, pos, e.id)
                 part('C', [middle, b], {'value': values['snubber_capacitance'], 'initial': 0}, pos, e.id)
             if values.get('output_capacitance', 0):
-                part('C', [a, b], {'value': values['output_capacitance'], 'initial': 0}, pos, e.id)
+                cap = a
+                if values.get('output_capacitance_esr', 0):
+                    cap = internal()
+                    part('R', [a, cap], {'value': values['output_capacitance_esr']}, pos, e.id)
+                part('C', [cap, b], {'value': values['output_capacitance'], 'initial': 0}, pos, e.id, 'output_capacitance')
             # IGBT probes measure total terminal current, including the reverse
             # diode, off-state leakage and snubber, as in the existing exporter.
             entries[e.id, ''] = [(p, i) for p in circuit.parts[first:] for i, net in enumerate(p.nodes) if net == a]
@@ -487,6 +538,9 @@ def build_circuit(layout, profile='ieee-single', diode_current=DEFAULT_DIODE_CUR
         kind = probe['kind']
         if kind == 'drive':
             origin = drives[probe['element']]
+        elif kind == 'control':
+            # One tag per output, so aliases and dotted control names cannot collide.
+            origin = f'control_probe_{index + 1}'
         elif kind == 'motor':
             motor = next(p for p in circuit.parts if p.source == probe['element'] and p.kind == 'PMSM')
             circuit.outputs.append({'name': deck.columns[index + 1], 'kind': kind,
@@ -509,9 +563,12 @@ def build_circuit(layout, profile='ieee-single', diode_current=DEFAULT_DIODE_CUR
                 place(sensor, owner.get(probe['element']))
                 measured[key] = sensor.name
             origin = measured[key]
-        circuit.outputs.append({'name': deck.columns[index + 1], 'origin': origin, 'kind': kind})
+        output = {'name': deck.columns[index + 1], 'origin': origin, 'kind': kind}
+        if kind == 'control':
+            output['signal'] = probe['signal']
+        circuit.outputs.append(output)
     if loop:
-        _controller(circuit, loop, control, driven, {p['name']: o for p, o in zip(sim['probes'], circuit.outputs)}, tr)
+        _controller(circuit, loop, control, driven, {p['name']: o for p, o in zip(sim['probes'], circuit.outputs)}, timing)
     if any(p.kind == 'PMSM' for p in circuit.parts):
         notes.append('PMSM：三相三线星形、浮中性点，固定 Rs/Ld/Lq/永磁磁链及机械惯量，'
                      '不含饱和、铁损和温升。等幅值 Clarke/Park，零电角时 d 轴对齐 a 相；'
@@ -533,16 +590,34 @@ def build_circuit(layout, profile='ieee-single', diode_current=DEFAULT_DIODE_CUR
 def _controller(circuit, loop, mode, driven, probe_outputs, tr):
     """Fixed references as drive-panel generators, then the control panel."""
     from .control_export import build, describe
+    if limits := loop.cycle_limits():
+        signals = loop.signals()  # includes protection.state when it aliases the first limit
+        unavailable = {signals[p['signal'] + '.state'] for p in limits}
+        feedback = {cfg['probe'] for cfg in loop.inputs.values() if 'probe' in cfg} | loop.protection_probes()
+        for name, out in list(probe_outputs.items()):
+            if signals.get(out.get('signal')) in unavailable:
+                reason = f"测量通道 {name}（{out['signal']}）：PLECS 未实现逐周期限流锁存状态"
+                if name in feedback:
+                    raise SpiceError(reason + '，控制器依赖此通道，请使用 ngspice')
+                circuit.notes.append(reason + '，已从导出模型和波形列中略去')
+                del probe_outputs[name]
+        circuit.outputs = list(probe_outputs.values())
+        circuit.columns = [circuit.columns[0], *(out['name'] for out in circuit.outputs)]
     references = {}
+    next_signal = max((int(s.name.removeprefix('signal_')) for s in circuit.signals), default=0)
     for bid, cfg in loop.inputs.items():
-        if 'value' not in cfg:
+        # a ramp that counts from the enable is drawn in the control panel (control_export.build)
+        ramp = 0. if cfg.get('ramp_from') == 'enable' else cfg.get('ramp', 0.)
+        if 'value' not in cfg or ('values' in cfg and not ramp):
             continue
-        name = f'signal_{len(circuit.signals) + 1}'
-        if cfg['ramp'] > 0:
+        value = 1.0 if 'values' in cfg else cfg['value']
+        next_signal += 1   # a separate electrical gate source can leave a gap in the drive IDs
+        name = f'signal_{next_signal}'
+        if ramp > 0:
             # ramp from 0, then hold: the drive panel's time table (PWL) does it
-            points = [(0., 0.), (cfg['ramp'], cfg['value'])] if cfg['ramp'] < tr['stop'] else \
-                [(0., 0.), (tr['stop'], cfg['value'] * tr['stop'] / cfg['ramp'])]
-            s = Signal(name, 'pwl', {'kind': 'ramp', 'value': cfg['value'], 'ramp': cfg['ramp'], 'input': bid}, (0, 0), points)
+            points = [(0., 0.), (ramp, value)] if ramp < tr['stop'] else \
+                [(0., 0.), (tr['stop'], value * tr['stop'] / ramp)]
+            s = Signal(name, 'pwl', {'kind': 'ramp', 'value': value, 'ramp': ramp, 'input': bid}, (0, 0), points)
         else:
             s = Signal(name, 'dc', {'kind': 'dc', 'dc': cfg['value'], 'input': bid}, (0, 0))
         circuit.signals.append(s)
@@ -553,7 +628,7 @@ def _controller(circuit, loop, mode, driven, probe_outputs, tr):
         for output in loop.outputs.values():
             if output.get('modulation') not in ('sps', 'vco', 'gate') and output['complement']:
                 for switch, (_, timing), _ in pwm_drives(output, driven):
-                    check_pwm_timing(switch, timing, tr)
+                    check_pwm_timing(switch, timing, tr, windowed=False)
         panel = build(loop, mode, driven, probe_outputs, references)
     except ClosedLoopError as exc:
         raise SpiceError(str(exc)) from None
@@ -578,16 +653,22 @@ def model_stem(value):
 def export_simulation(layout, out_dir, stem='circuit', *, target, profile='ieee-single',
                       diode_current=DEFAULT_DIODE_CURRENT,
                       numerical_resistance=DEFAULT_NUMERICAL_RESISTANCE,
-                      control='continuous', base_dir=None, approximate_mosfet=False):
+                      control='continuous', base_dir=None, approximate_mosfet=False, plecs_thermal=None,
+                      plecs_loss_window=None, plecs_storage=(), plecs_options=None, plecs_window_losses=()):
     """``control``: continuous or discrete controller for a ``closed_loop`` table;
     ``base_dir``: the circuit file's folder, where its control table path is read from.
     ``approximate_mosfet`` is per-export consent, never a saved layout field."""
     if target not in ('simulink', 'plecs', 'psim'):
         raise SpiceError('仿真导出目标必须为 simulink、plecs 或 psim')
+    if plecs_thermal and target != 'plecs':
+        raise SpiceError('plecs_thermal 仅用于 PLECS 原生半导体')
+    if plecs_options is not None and target != 'plecs':
+        raise SpiceError('原生记录窗口仅用于 PLECS Standalone')
     circuit = build_circuit(layout, profile, diode_current, control=control, base_dir=base_dir,
-                            approximate_mosfet=approximate_mosfet)
+                            approximate_mosfet=approximate_mosfet, target=target, plecs_options=plecs_options)
     name = model_stem(stem)
     waveform_script = None
+    thermal_files = {}
     if target == 'simulink':
         from .simulink import emit
         from .waveform_export import simulink_script
@@ -612,7 +693,7 @@ def export_simulation(layout, out_dir, stem='circuit', *, target, profile='ieee-
                    'csv_output_step_s': circuit.transient['step'],
                    'connections': 'checked net labels'}
     else:
-        from .plecs import emit
+        from .plecs import emit, thermal_descriptions
         from .waveform_export import plecs_script
         filename = name + '.plecs'
         requirements = 'PLECS Standalone 独立版 4.9 或以上；不需要 PLECS Blockset。'
@@ -622,12 +703,21 @@ def export_simulation(layout, out_dir, stem='circuit', *, target, profile='ieee-
         resistance = number(numerical_resistance, 'PLECS 数值电容串联电阻')
         if resistance <= 0:
             raise SpiceError('PLECS 数值电容串联电阻必须大于 0 Ω；只作用于显式启用的 node_capacitance')
-        content = emit(circuit, name, resistance)
+        thermal_files = thermal_descriptions(circuit, name, plecs_thermal, base_dir)
+        if plecs_loss_window is not None:
+            from .plecs_run import window_in
+            plecs_loss_window = window_in(plecs_loss_window, [0, circuit.transient['stop']], 'efficiency.window')
+        core_refs = {item['ref'] for item in plecs_window_losses if 'design' in item}
+        content = emit(circuit, name, resistance, plecs_loss_window, plecs_storage, core_refs)
         waveform_script = plecs_script(circuit, name)
         import base64
         encoded = base64.b64encode(waveform_script.encode()).decode('ascii')
         content = content.rstrip()[:-1] + f'\nScript {{ Name "Run and export waveforms" Script base64 "{encoded}" }}\n}}\n'
         options = {'numerical_capacitor_series_resistance_ohm': resistance}
+        if plecs_loss_window is not None:
+            options['loss_window_s'] = plecs_loss_window
+        if plecs_window_losses:
+            options['window_losses'] = plecs_window_losses
     if circuit.control:
         options['closed_loop_controller'] = control
     if approximate_mosfet:
@@ -649,6 +739,10 @@ def export_simulation(layout, out_dir, stem='circuit', *, target, profile='ieee-
     destination.mkdir(parents=True, exist_ok=True)
     for basename, text in outputs.items():
         (destination / basename).write_text(text, encoding='utf-8')
-    return {'files': [str(destination / f) for f in outputs], 'out_dir': str(destination),
+    for basename, data in thermal_files.items():
+        path = destination / basename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    return {'files': [str(destination / f) for f in (*outputs, *thermal_files)], 'out_dir': str(destination),
             'columns': circuit.columns, 'ran': False, 'target': target, 'notes': circuit.notes,
             'control': control if circuit.control else None}

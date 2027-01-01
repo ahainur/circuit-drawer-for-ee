@@ -1,0 +1,12 @@
+{
+  "format": "circuit-drawer.drawing-style/1",
+  "name": "实心黑块电感、变压器灰底、功率流箭头",
+  "source": "按本项目的画法写成，不取自任何论文",
+  "text": {"family": "times", "size_pt": 9},
+  "circuit": {"line_pt": 0.6, "coils": "block", "core": "dashed", "transformer_fill": "#dcdcdc"},
+  "path": {"place": "on", "width_pt": 2.4, "colors": ["#c0262d", "#2a55b0"]},
+  "sheet": {"width_cm": 18.1},
+  "frames": {"fill": null, "border": "dashed", "border_pt": 0.9, "border_colors": ["#5b2d91", "#0f766e", "#c0262d"], "title": "above", "title_pt": 9.5},
+  "signals": {"colors": ["#17a34a", "#2a55b0", "#c0262d", "#e8742a"], "label_style": "italic"},
+  "flow": {"colors": ["#c0262d", "#2a55b0"], "width_pt": 2.6, "head_pt": 9, "text": "beside", "text_style": "bold", "text_pt": 8.5}
+}

@@ -415,7 +415,7 @@ def changes(old: Layout, new: Layout) -> list[str]:
         out.append("导线绘制顺序已改变")
     labels = {"name": "图名", "hops": "跨线", "annotations": "文字", "netlist": "网络连接",
               "modes": "模态", "regions": "区域", "callouts": "箭头", "blocks": "功能方框",
-              "glyphs": "功能标志", "wave_symbols": "波形标记", "simulation": "仿真参数",
+              "glyphs": "功能标志", "wave_symbols": "波形标记", "meters": "测量符号", "simulation": "仿真参数",
               "modules": "模块", "module_view": "模块显示", "electrical": "电气标号"}
     before, after = old.to_dict(), new.to_dict()
     for key in sorted(before.keys() | after.keys()):
@@ -460,9 +460,11 @@ def provider_info(provider: str | None = None, model: str | None = None, *, chec
     try:
         name = resolve_provider(provider)
     except ModelError as exc:
-        return {"provider": provider, "problem": str(exc)}
+        return {"provider": provider, "problem": str(exc), "problem_code": "provider"}
     model = model or os.environ.get("CIRCUIT_DRAWER_MODEL")
-    info = {"provider": name, "timeout_s": request_timeout(), "problem": None,
+    # problem_code lets the editor show a short message and a settings button;
+    # problem keeps the full command-line advice.
+    info = {"provider": name, "timeout_s": request_timeout(), "problem": None, "problem_code": None,
             "plan_effort": stage_effort("plan", explicit_only=name == "openai"),
             "draw_effort": stage_effort("draw", explicit_only=name == "openai")}
     if name == "anthropic":
@@ -470,17 +472,17 @@ def provider_info(provider: str | None = None, model: str | None = None, *, chec
                     base_url=os.environ.get("ANTHROPIC_BASE_URL") or "https://api.anthropic.com",
                     key_set=_has_anthropic_key())
         if check_sdk and not _sdk_installed():
-            info["problem"] = NO_SDK
+            info.update(problem=NO_SDK, problem_code="no_sdk")
         if not info["key_set"]:
-            info["problem"] = NO_KEY
+            info.update(problem=NO_KEY, problem_code="no_key")
     else:
         info.update(model=model,
                     base_url=(os.environ.get("OPENAI_BASE_URL") or DEFAULT_BASE_URL).rstrip("/"),
                     key_set=bool(os.environ.get("OPENAI_API_KEY")))
         if not info["key_set"]:
-            info["problem"] = NO_OPENAI_KEY
+            info.update(problem=NO_OPENAI_KEY, problem_code="no_key")
         elif not model:
-            info["problem"] = NO_MODEL
+            info.update(problem=NO_MODEL, problem_code="no_model")
     return info
 
 
@@ -590,6 +592,10 @@ class Evaluation:
     report: object = None
 
 
+class QuickCommandsRefused(ValueError):
+    """The model's quick-edit commands could not be carried out; the text says why."""
+
+
 class CircuitWorkflow:
     """Existing circuit parsing, carry-over, nudging and correction messages."""
     document_kind = "坐标表"
@@ -610,12 +616,15 @@ class CircuitWorkflow:
             validate_instruction(description, Layout.from_dict(self.current))
             report = check(Layout.from_dict(self.current), self.prof)
             return tweak_message(description, self.current,
-                                 [f"{i.code}: {i.message}" for i in report.errors], self.prof.name)
+                                 [f"{i.code}: {i.message}" for i in report.errors], self.prof.name,
+                                 (report.scale.x, report.scale.y) if report.scale else None)
         return first_message(description, self.structure)
 
     def evaluate(self, reply, *, should_stop=lambda: False):
         from .nudge import nudge, nudge_module_port_labels
         data = extract_table(reply)
+        if self.current is not None and isinstance(data, dict) and "commands" in data and "elements" not in data:
+            return self._quick(data["commands"])
         try:
             lay = Layout.from_dict(data)
         except (KeyError, TypeError, AttributeError, IndexError) as exc:
@@ -674,6 +683,15 @@ class CircuitWorkflow:
         lay.extra.pop("electrical", None)
         prof = self.prof
         lay, fixes = (lay, []) if "modules" in lay.extra else nudge(lay, prof)
+        if self.current is None:
+            # New drawings only (an edit must not move parts the user did not
+            # name): the model fixes the order, the program sizes the gaps for
+            # print (the printed-size spacing exception to the no-auto-move rule).
+            from ..spacing import tidy
+            tidied = tidy(lay, prof, should_stop=should_stop)
+            if tidied.changed:
+                lay = tidied.layout
+                fixes = fixes + ["按印刷尺寸整理间距（1 单位 = 1 cm）：" + "；".join(tidied.notes)]
         if "electrical" in self.extra:
             from ..electrical import synchronize
             lay.extra["electrical"] = deepcopy(carried["electrical"])
@@ -696,7 +714,24 @@ class CircuitWorkflow:
         passes_double = passes_double and not simulation_errors
         return Evaluation(lay, errors, fixes, passes_double, rep)
 
+    def _quick(self, commands):
+        """Named quick-edit commands: the program places and checks them on the current table."""
+        from ..quick_edit import QuickEditError, apply
+        try:
+            result = apply(self.current, self.prof.name, commands)
+        except QuickEditError as exc:
+            raise QuickCommandsRefused("\n".join(p["message"] for p in exc.problems)) from None
+        lay = Layout.from_dict(result["table"])
+        rep = check(lay, self.prof)
+        errors = [f"{i.code}: {i.message}" for i in rep.errors]
+        self.quick_applied = result["applied"]
+        return Evaluation(lay, errors, [], False, rep)
+
     def unreadable(self, exc):
+        if isinstance(exc, QuickCommandsRefused):
+            return ("Your quick-edit commands were not applied, the drawing is unchanged:\n"
+                    f"{exc}\nFix those commands (names from the object list, other sides or routes), "
+                    "or return the whole table in one ```json block.")
         return ("Your reply could not be read as a coordinate table: "
                 f"{exc}.  Return the whole table in one ```json block.")
 

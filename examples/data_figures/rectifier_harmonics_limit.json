@@ -1,0 +1,196 @@
+{
+ "format": "circuit-drawer.data-figure/1",
+ "kind": "waterfall",
+ "z": {
+  "column": "i_a_A"
+ },
+ "depth": {
+  "label": "L_d",
+  "unit": "mH",
+  "scale": "even"
+ },
+ "traces": [
+  {
+   "data": "trace1",
+   "at": 1
+  },
+  {
+   "data": "trace2",
+   "at": 5
+  },
+  {
+   "data": "trace3",
+   "at": 10
+  },
+  {
+   "data": "trace4",
+   "at": 20
+  },
+  {
+   "data": "trace5",
+   "at": 50
+  }
+ ],
+ "spectrum": {
+  "frequency_hz": 50,
+  "show_to": 31,
+  "show_from": 2
+ },
+ "tag": "i_a",
+ "limit": {
+  "steps": [
+   [
+    2,
+    11,
+    15
+   ],
+   [
+    11,
+    17,
+    7
+   ],
+   [
+    17,
+    23,
+    6
+   ],
+   [
+    23,
+    31,
+    2.5
+   ]
+  ],
+  "label": "Limit"
+ },
+ "data": {
+  "trace1": {
+   "source": "data/trace1_a848bfe01916b338.csv",
+   "sha256": "a848bfe01916b338525360e30acfed181dce37363c05e55403ead455e115a611",
+   "units": {
+    "order": "1",
+    "rms": "A",
+    "percent": "%"
+   },
+   "flags": {},
+   "origin": {
+    "path": "rect/L1/rect.csv",
+    "sha256": "2e17af968d5a807ba5becedf2d4a944b68bf2bdf2f79cf77ed8ab61179994ebb",
+    "kind": "spectrum",
+    "signal": "i_a_A",
+    "window_s": [
+     0.11999810909709951,
+     0.2
+    ],
+    "cycles": 4,
+    "harmonics": 40,
+    "thd": 0.338345221968838,
+    "fundamental_hz": 49.99881821362023,
+    "fundamental_rms": 11.036025446496005
+   }
+  },
+  "trace2": {
+   "source": "data/trace2_43875a7bd2885609.csv",
+   "sha256": "43875a7bd2885609da961e1933e77947342f8afcda1ec95dc88361dbf3290e27",
+   "units": {
+    "order": "1",
+    "rms": "A",
+    "percent": "%"
+   },
+   "flags": {},
+   "origin": {
+    "path": "rect/L5/rect.csv",
+    "sha256": "c050127d578b7f48c00963b3ac01c8b43f1749d10f6d6d03df76086e1d1f37df",
+    "kind": "spectrum",
+    "signal": "i_a_A",
+    "window_s": [
+     0.10000153253341092,
+     0.2
+    ],
+    "cycles": 5,
+    "harmonics": 40,
+    "thd": 0.3107666893756648,
+    "fundamental_hz": 50.00076627844893,
+    "fundamental_rms": 11.038107026034377
+   }
+  },
+  "trace3": {
+   "source": "data/trace3_3f0a03ca971b9455.csv",
+   "sha256": "3f0a03ca971b94558cdd299731d3db7b24d55d50a11ef0bef4f381f9251331f9",
+   "units": {
+    "order": "1",
+    "rms": "A",
+    "percent": "%"
+   },
+   "flags": {},
+   "origin": {
+    "path": "rect/L10/rect.csv",
+    "sha256": "ecd3e400dabc241b1612bcb5a693a4a40fa4bd0e58e57ce9018ba851b9514afc",
+    "kind": "spectrum",
+    "signal": "i_a_A",
+    "window_s": [
+     0.10000108818569045,
+     0.2
+    ],
+    "cycles": 5,
+    "harmonics": 40,
+    "thd": 0.29946659693205036,
+    "fundamental_hz": 50.00054409876603,
+    "fundamental_rms": 11.024337035811671
+   }
+  },
+  "trace4": {
+   "source": "data/trace4_a243914dbbfd2883.csv",
+   "sha256": "a243914dbbfd2883e6d4f3fe986d569454cc33c975bad9580366e82c96ab9ac2",
+   "units": {
+    "order": "1",
+    "rms": "A",
+    "percent": "%"
+   },
+   "flags": {},
+   "origin": {
+    "path": "rect/L20/rect.csv",
+    "sha256": "5974defa7f6d688047e416f2f472888e5c0a91409803a081815d4cbdfe22881f",
+    "kind": "spectrum",
+    "signal": "i_a_A",
+    "window_s": [
+     0.10000061415275208,
+     0.2
+    ],
+    "cycles": 5,
+    "harmonics": 40,
+    "thd": 0.2957359474158492,
+    "fundamental_hz": 50.00030707826196,
+    "fundamental_rms": 11.009994216580818
+   }
+  },
+  "trace5": {
+   "source": "data/trace5_7f2a6ee7c7215f3b.csv",
+   "sha256": "7f2a6ee7c7215f3b4cdaa219c1b3e36a672e8dd9dccfcb45ac5d3331a86dbc71",
+   "units": {
+    "order": "1",
+    "rms": "A",
+    "percent": "%"
+   },
+   "flags": {},
+   "origin": {
+    "path": "rect/L50/rect.csv",
+    "sha256": "b1d34ce2e7281bc6602d6d0106808b3a4178f608781dc1dbe176265ddab06bdd",
+    "kind": "spectrum",
+    "signal": "i_a_A",
+    "window_s": [
+     0.10000025824568701,
+     0.2
+    ],
+    "cycles": 5,
+    "harmonics": 40,
+    "thd": 0.29559288360188873,
+    "fundamental_hz": 50.000129123176954,
+    "fundamental_rms": 10.99936325131095
+   }
+  }
+ },
+ "print": {
+  "profile": "ieee-single",
+  "style": "slate-trio"
+ }
+}

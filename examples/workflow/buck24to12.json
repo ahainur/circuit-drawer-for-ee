@@ -1,0 +1,621 @@
+{
+  "annotations": [
+    {
+      "at": [
+        6.05,
+        1.92
+      ],
+      "text": "$+$"
+    },
+    {
+      "at": [
+        6.05,
+        1.5
+      ],
+      "text": "$v_o$"
+    },
+    {
+      "at": [
+        6.05,
+        1.08
+      ],
+      "text": "$-$"
+    }
+  ],
+  "bench": {
+    "input": "Vin",
+    "load": "Io",
+    "probes": {
+      "input_current": "-i_in",
+      "output_current": "i_o",
+      "output_voltage": "v_out"
+    }
+  },
+  "closed_loop": {
+    "control": {
+      "blocks": [
+        {
+          "at": [
+            2.152,
+            -1.2
+          ],
+          "border": "none",
+          "color": "black",
+          "fill": "none",
+          "id": "vfb",
+          "size": [
+            0.904,
+            0.6
+          ],
+          "style": "meas",
+          "text": "$v_{out}$",
+          "type": "tag"
+        },
+        {
+          "at": [
+            0.4,
+            0.0
+          ],
+          "border": "none",
+          "color": "black",
+          "fill": "none",
+          "id": "vref",
+          "size": [
+            0.8,
+            0.6
+          ],
+          "style": "ref",
+          "text": "$U_{o}^{*}$",
+          "type": "tag"
+        },
+        {
+          "at": [
+            2.152,
+            0.0
+          ],
+          "id": "ve",
+          "signs": {
+            "s": "-",
+            "w": "+"
+          },
+          "type": "sum"
+        },
+        {
+          "at": [
+            3.904,
+            0.0
+          ],
+          "border": "none",
+          "corner_radius": 0.1,
+          "fill": "blue",
+          "id": "vc",
+          "shadow": true,
+          "size": [
+            0.8,
+            0.6
+          ],
+          "text": "PI",
+          "type": "block"
+        },
+        {
+          "at": [
+            5.604,
+            0.0
+          ],
+          "corner_radius": 0.1,
+          "fill": "orange",
+          "id": "vl",
+          "shadow": true,
+          "size": [
+            0.8,
+            0.6
+          ],
+          "type": "limiter"
+        },
+        {
+          "at": [
+            7.304,
+            -1.2
+          ],
+          "border": "none",
+          "color": "black",
+          "fill": "none",
+          "id": "ifb",
+          "size": [
+            0.8,
+            0.6
+          ],
+          "style": "meas",
+          "text": "$i_{L}$",
+          "type": "tag"
+        },
+        {
+          "at": [
+            7.304,
+            0.0
+          ],
+          "id": "ie",
+          "signs": {
+            "s": "-",
+            "w": "+"
+          },
+          "type": "sum"
+        },
+        {
+          "at": [
+            9.004,
+            0.0
+          ],
+          "border": "none",
+          "corner_radius": 0.1,
+          "fill": "blue",
+          "id": "ic",
+          "shadow": true,
+          "size": [
+            0.8,
+            0.6
+          ],
+          "text": "PI",
+          "type": "block"
+        },
+        {
+          "at": [
+            10.704,
+            0.0
+          ],
+          "corner_radius": 0.1,
+          "fill": "orange",
+          "id": "il",
+          "shadow": true,
+          "size": [
+            0.8,
+            0.6
+          ],
+          "type": "limiter"
+        },
+        {
+          "at": [
+            12.415,
+            0.0
+          ],
+          "border": "none",
+          "corner_radius": 0.1,
+          "fill": "green",
+          "id": "im",
+          "shadow": true,
+          "size": [
+            0.822,
+            0.6
+          ],
+          "text": "PWM",
+          "type": "block"
+        }
+      ],
+      "code": {
+        "arith": "float",
+        "blocks": {
+          "ic": {
+            "max": 0.95,
+            "min": 0.0
+          },
+          "il": {
+            "max": 0.95,
+            "min": 0.0
+          },
+          "vc": {
+            "max": 8.0,
+            "min": 0.0
+          },
+          "vl": {
+            "max": 8.0,
+            "min": 0.0
+          }
+        },
+        "fs": 200000.0,
+        "method": "tustin",
+        "outputs": [
+          "im"
+        ]
+      },
+      "kind": "control",
+      "links": [
+        {
+          "from": "vref.e",
+          "to": "ve.w"
+        },
+        {
+          "from": "vfb.n",
+          "to": "ve.s"
+        },
+        {
+          "from": "ve.e",
+          "to": "vc.w"
+        },
+        {
+          "from": "vc.e",
+          "to": "vl.w"
+        },
+        {
+          "from": "vl.e",
+          "label": "$i_{L}^{*}$",
+          "to": "ie.w"
+        },
+        {
+          "from": "ifb.n",
+          "to": "ie.s"
+        },
+        {
+          "from": "ie.e",
+          "to": "ic.w"
+        },
+        {
+          "from": "ic.e",
+          "to": "il.w"
+        },
+        {
+          "from": "il.e",
+          "to": "im.w"
+        },
+        {
+          "from": "im.e",
+          "label": "$S_1, S_2$",
+          "label_at": 0.6,
+          "open": true,
+          "to": [
+            13.826,
+            0.0
+          ]
+        }
+      ],
+      "loop": {
+        "params": {},
+        "tf": {
+          "ic": {
+            "pi": {
+              "ki": 3476,
+              "kp": 0.1383
+            }
+          },
+          "im": {
+            "gain": 1
+          },
+          "vc": {
+            "pi": {
+              "ki": 30010,
+              "kp": 11.94
+            }
+          }
+        }
+      },
+      "name": "generic",
+      "profile": "ieee-double",
+      "regions": [],
+      "texts": [],
+      "title": "Closed-loop controller"
+    },
+    "inputs": {
+      "ifb": {
+        "probe": "i_L"
+      },
+      "vfb": {
+        "probe": "v_out"
+      },
+      "vref": {
+        "ramp": 0.006,
+        "value": 12
+      }
+    },
+    "outputs": {
+      "im": {
+        "complement": [
+          "S2"
+        ],
+        "dead_time": 5e-08,
+        "model": "switching",
+        "switches": [
+          "S1"
+        ]
+      }
+    }
+  },
+  "elements": [
+    {
+      "id": "Vin",
+      "kind": "V",
+      "label": "$V_\\mathrm{in}$",
+      "label_pos": "left",
+      "pins": {
+        "a": [
+          0.0,
+          0.0
+        ],
+        "b": [
+          0.0,
+          3.0
+        ]
+      }
+    },
+    {
+      "id": "S1",
+      "kind": "nmos",
+      "label": "$S_1$",
+      "label_pos": "below",
+      "pins": {
+        "d": [
+          1.0,
+          3.0
+        ],
+        "s": [
+          2.2,
+          3.0
+        ]
+      }
+    },
+    {
+      "id": "S2",
+      "kind": "nmos",
+      "label": "$S_2$",
+      "label_pos": "left",
+      "pins": {
+        "d": [
+          2.5,
+          2.0
+        ],
+        "s": [
+          2.5,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "L1",
+      "kind": "L",
+      "label": "$L_1$",
+      "pins": {
+        "a": [
+          2.8,
+          3.0
+        ],
+        "b": [
+          4.0,
+          3.0
+        ]
+      }
+    },
+    {
+      "id": "Co",
+      "kind": "C",
+      "label": "$C_o$",
+      "label_pos": "left",
+      "pins": {
+        "a": [
+          4.3,
+          3.0
+        ],
+        "b": [
+          4.3,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "Io",
+      "kind": "I",
+      "label": "$I_o$",
+      "label_pos": "left",
+      "pins": {
+        "a": [
+          5.4,
+          3.0
+        ],
+        "b": [
+          5.4,
+          0.0
+        ]
+      }
+    }
+  ],
+  "hops": [],
+  "modes": [
+    {
+      "caption": "$S_1$ on, $S_2$ off",
+      "condition": "Ideal synchronous MOSFET CCM; no dead time; reverse channel conduction",
+      "loops": [
+        [
+          "Vin",
+          "S1",
+          "L1",
+          "Co|Io"
+        ]
+      ],
+      "name": "Switch on",
+      "on": [
+        "S1"
+      ]
+    },
+    {
+      "caption": "$S_1$ off, $S_2$ freewheeling",
+      "condition": "Ideal synchronous MOSFET CCM; no dead time; reverse channel conduction",
+      "loops": [
+        [
+          "S2",
+          "L1",
+          "Co|Io"
+        ]
+      ],
+      "name": "Freewheel",
+      "on": [
+        "S2"
+      ]
+    }
+  ],
+  "name": "synchronous_buck",
+  "netlist": {
+    "Co.a": "OUT",
+    "Co.b": "GND",
+    "Io.a": "OUT",
+    "Io.b": "GND",
+    "L1.a": "SW",
+    "L1.b": "OUT",
+    "S1.d": "IN",
+    "S1.s": "SW",
+    "S2.d": "SW",
+    "S2.s": "GND",
+    "Vin.a": "GND",
+    "Vin.b": "IN"
+  },
+  "simulation": {
+    "components": {
+      "Co": {
+        "initial": "0",
+        "series_resistance": "5m",
+        "value": "1m"
+      },
+      "Io": {
+        "dc": "5",
+        "vmin": "1"
+      },
+      "L1": {
+        "initial": "0",
+        "series_resistance": "10m",
+        "value": "27u"
+      },
+      "S1": {
+        "delay": "0",
+        "diode_rs": "0",
+        "duty": "0.5",
+        "fall": "10n",
+        "frequency": "200000",
+        "model": "ideal_switch",
+        "rise": "10n",
+        "roff": "1G",
+        "ron": "8m"
+      },
+      "S2": {
+        "delay": "0",
+        "diode_rs": "0",
+        "duty": "0.5",
+        "fall": "10n",
+        "frequency": "200000",
+        "model": "ideal_switch",
+        "rise": "10n",
+        "roff": "1G",
+        "ron": "8m"
+      },
+      "Vin": {
+        "dc": "24"
+      }
+    },
+    "ground": "Vin.a",
+    "probes": [
+      {
+        "kind": "voltage",
+        "name": "v_out",
+        "negative": "Io.b",
+        "positive": "Io.a"
+      },
+      {
+        "element": "L1",
+        "kind": "current",
+        "name": "i_L"
+      },
+      {
+        "element": "Vin",
+        "kind": "current",
+        "name": "i_in"
+      },
+      {
+        "element": "S1",
+        "kind": "drive",
+        "name": "pwm"
+      },
+      {
+        "element": "Io",
+        "kind": "current",
+        "name": "i_o"
+      }
+    ],
+    "transient": {
+      "max_step": "100n",
+      "step": "100n",
+      "stop": "20m"
+    },
+    "version": 1
+  },
+  "unsized": {
+    "components": {
+      "Co": {
+        "field": "value",
+        "origin": "模板默认值",
+        "value": "100u"
+      },
+      "L1": {
+        "field": "value",
+        "origin": "模板默认值",
+        "value": "22u"
+      },
+      "S1": {
+        "field": "frequency",
+        "origin": "模板默认值",
+        "value": "100k"
+      },
+      "S2": {
+        "field": "frequency",
+        "origin": "模板默认值",
+        "value": "100k"
+      }
+    }
+  },
+  "wires": [
+    [
+      [
+        0.0,
+        3.0
+      ],
+      [
+        1.0,
+        3.0
+      ]
+    ],
+    [
+      [
+        2.2,
+        3.0
+      ],
+      [
+        2.8,
+        3.0
+      ]
+    ],
+    [
+      [
+        2.5,
+        2.0
+      ],
+      [
+        2.5,
+        3.0
+      ]
+    ],
+    [
+      [
+        4.0,
+        3.0
+      ],
+      [
+        5.4,
+        3.0
+      ]
+    ],
+    [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        5.4,
+        0.0
+      ]
+    ]
+  ]
+}

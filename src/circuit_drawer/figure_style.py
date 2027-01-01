@@ -3,8 +3,19 @@ from __future__ import annotations
 
 from dataclasses import replace
 import math
+import re
 
 STYLE_LIMITS = {"font_pt": (5, 24), "line_pt": (0.1, 3), "margin_mm": (0, 20)}
+PAPER_LAYOUT_VERSION = 2  # Unversioned saved diagrams retain their original projection.
+PAPER_HEIGHT_CM = 12.0  # Default publication height advice used by the planner and print checks.
+PAPER_SCRIPT_FONT_PT = 11.5  # At native scale, Times math subscripts print at about 8.5 pt.
+
+
+def publication_label(text):
+    """Lift explicit tiny/script commands to footnote size before paper scaling."""
+    return re.sub(r"\\(?:tiny|scriptsize)(?![A-Za-z])", lambda _: r"\footnotesize", text) if text else text
+
+
 BOX_FIELDS = {
     "corner_radius": "printed corner radius in cm, 0..1; default 0 (square)",
     "shadow": "boolean; default false; subtle lower-right vector shadow",
@@ -41,7 +52,11 @@ def settings(raw):
     figure = raw.get("figure", {})
     if not isinstance(figure, dict):
         raise ValueError("figure must be an object")
-    unknown = set(figure) - STYLE_LIMITS.keys() - {"compositions"}
+    unknown = set(figure) - STYLE_LIMITS.keys() - {"compositions", "omitted", "style", "look"}
+    if raw.get("kind") == "control":
+        unknown.discard("crossing_bridges")
+        if not isinstance(figure.get("crossing_bridges", False), bool):
+            raise ValueError("figure.crossing_bridges must be boolean")
     if unknown:
         raise ValueError(f"figure has unknown fields {sorted(unknown)}")
     for key, (minimum, maximum) in STYLE_LIMITS.items():
@@ -49,6 +64,15 @@ def settings(raw):
             value = figure[key]
             if type(value) not in (int, float) or not math.isfinite(value) or not minimum <= value <= maximum:
                 raise ValueError(f"figure.{key} must be {minimum}..{maximum}")
+    if "style" in figure:
+        from .style_presets import find
+        find(figure["style"])
+    if "look" in figure:
+        from .paper_look import check
+        check(figure["look"])
+    if "omitted" in figure:
+        from .figure_report import validate_omitted
+        validate_omitted(figure["omitted"])
     if "compositions" in figure:
         from .figure_composition import validate_compositions
         validate_compositions(figure["compositions"])

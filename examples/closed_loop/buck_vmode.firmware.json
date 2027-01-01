@@ -1,0 +1,64 @@
+{
+  "target": "stm32g474",
+  "clock_hz": 170000000,
+  "vref_v": 3.3,
+  "adc_bits": 12,
+  "circuit": "buck_vmode.json",
+  "adc": {
+    "plant": {
+      "adc": "ADC1",
+      "channel": 1,
+      "sample_cycles": 6.5,
+      "v_per_v": 0.5,
+      "offset_v": 0
+    },
+    "iL": {
+      "adc": "ADC1",
+      "channel": 2,
+      "sample_cycles": 6.5,
+      "mv_per_a": 150,
+      "offset_v": 1.65
+    },
+    "vin": {
+      "adc": "ADC1",
+      "channel": 15,
+      "sample_cycles": 6.5,
+      "v_per_v": 0.15,
+      "offset_v": 0
+    }
+  },
+  "pwm": {
+    "pwm": {
+      "timer": "TIM1",
+      "channel": 1,
+      "complementary": false,
+      "min": 0,
+      "max": 0.95
+    }
+  },
+  "dead_time_ns": 0,
+  "protection": [
+    {
+      "sensor": "iL",
+      "comp": 1,
+      "limit": "high",
+      "threshold": 8
+    },
+    {
+      "sensor": "plant",
+      "comp": 3,
+      "limit": "high",
+      "threshold": 3.8
+    },
+    {
+      "sensor": "vin",
+      "comp": 4,
+      "limit": "low",
+      "threshold": 8
+    }
+  ],
+  "soft_start": {
+    "input": "ref",
+    "time_ms": 0.5
+  }
+}

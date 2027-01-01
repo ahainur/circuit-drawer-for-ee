@@ -40,7 +40,9 @@ ALIASES = {"single": "ieee-single", "double": "ieee-double",
            "单栏": "ieee-single", "双栏": "ieee-double"}
 
 
-def get_profile(name: str) -> Profile:
+def get_profile(name: str | Profile) -> Profile:
+    if isinstance(name, Profile):
+        return name
     key = ALIASES.get(name, name)
     if key not in PROFILES:
         raise KeyError(f"未知栏宽 {name!r}；可用："

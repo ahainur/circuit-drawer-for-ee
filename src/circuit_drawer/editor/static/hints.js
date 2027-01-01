@@ -50,7 +50,7 @@
     figureComposition: ["组合出图",
       "添加子图后可调版式、间距和图注。要改其中一幅波形，打开该子图，改好点“更新组合子图”，再保存组合。"],
     figureExport: ["导出设置",
-      "用彩色和黑白预览检查相近颜色与线型。论文可选 PDF 或 SVG 矢量图；PNG 的 DPI 决定栅格图分辨率。"],
+      "用彩色和黑白预览检查相近颜色与线型。论文可选 PDF 或 SVG 矢量图；要在 PPT 或 Visio 里改字，选“SVG（可编辑文字）”。PNG 的 DPI 决定栅格图分辨率。"],
   };
   const translate = text => window.cdI18n?.translate(text) || text;
   window.editorHint = (topic, id = 'hint-' + topic) => {

@@ -229,6 +229,65 @@
    "condition": "Ideal CCM; positive inductor current; switching transitions omitted"
   }
  ],
+ "simulation": {
+  "version": 1,
+  "components": {
+   "Vin": {
+    "dc": "24"
+   },
+   "S1": {
+    "ron": "0.01",
+    "roff": "1G",
+    "frequency": "100k",
+    "duty": "0.5",
+    "delay": "0",
+    "rise": "20n",
+    "fall": "20n",
+    "model": "ideal_switch"
+   },
+   "L1": {
+    "value": "500u",
+    "initial": "0"
+   },
+   "D1": {
+    "is": "1n",
+    "n": "1",
+    "rs": "0.01",
+    "model": "generic_diode"
+   },
+   "Co": {
+    "value": "100u",
+    "initial": "0"
+   },
+   "RL": {
+    "value": "10"
+   }
+  },
+  "ground": "Vin.a",
+  "transient": {
+   "step": "100n",
+   "stop": "5m",
+   "max_step": "100n"
+  },
+  "probes": [
+   {
+    "name": "v_RL",
+    "kind": "voltage",
+    "positive": "RL.a",
+    "negative": "RL.b"
+   },
+   {
+    "name": "i_Vin",
+    "kind": "current",
+    "element": "Vin"
+   },
+   {
+    "name": "i_L1",
+    "kind": "current",
+    "element": "L1"
+   }
+  ]
+ },
  "waveform": {
   "version": 1,
   "source": "waveforms-data/inverting_buck_boost.csv",
@@ -272,7 +331,7 @@
     "color": "#17845a"
    }
   ],
-  "circuit_signature": "feadf68a5cd172dcb59e801db44201dea78dd8907677ad479db55219fb16c19a",
+  "circuit_signature": "b1abc2f244a751648ac281864a4a0e11bbc1af611f45d0cb38217da5d2e9e0e6",
   "notes": [
    {
     "kind": "text",

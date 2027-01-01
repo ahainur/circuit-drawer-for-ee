@@ -20,11 +20,33 @@ Settings live in the table's ``code`` section::
               "num" (a divider's numerator port), and "delay": 1 to read the
               block's value from the previous sample, which breaks a loop
               inside the controller (a PLL's integrator feeding its own Park)
+    enables   {output: logic signal} for an output whose modulator is analog and
+              drawn outside the code (a peak-current or hysteresis current
+              comparator): the signal its EN pin reads, as the EN input of a
+              PWM block (function ``enable``) is for the other outputs
 
 Function blocks (the table's ``functions`` section: Clarke, Park, SVPWM, ...;
 see ``functions.py``) become one step with several outputs, named
 ``block.output`` in ``inputs`` / ``outputs`` / ``external`` and ``block_output``
-in C.  They need floating point (``arith`` float or double).
+in C.  They need floating point (``arith`` float or double).  The logic
+blocks among them (hysteresis comparator, timer, latch) keep their state in
+the block's struct and update it once per sample.
+
+A PWM block with an EN input (function ``enable``: y = d while en is 1, else
+0) also clears what only it needs: ``enable_holds`` finds the PI and compensator
+blocks and the soft-start ramps (ratelimit) whose every path ends at outputs
+with an EN input; while all of those ENs are 0 such a block is reset at the end
+of each sample (integrator 0, ramp back to its initial value), so the converter
+enabled later starts from rest and ramps up again, as an analog PWM IC's
+under-voltage lockout discharges its soft-start capacitor.  An output named in
+``enables`` is treated the same, and its value (the current command) is 0 while
+its EN is 0; the gate driver has to be shut by the same signal, because an
+analog comparator with a zero command still lets a blanking-wide pulse through.
+
+A switch with ``select`` and a line into its ``sel`` input is a signal-driven
+two-way switch: while sel is below one half it passes the throw it is drawn on
+(``on``, the de-energised position, as relay contacts are drawn), above one
+half the other throw.
 
 The structure is the drawing's, read through ``loop.Network``: one value per
 block output, evaluated in signal order.  ``simulate`` runs the same plan in
@@ -35,17 +57,21 @@ from __future__ import annotations
 
 import math
 import re
+import struct
 from dataclasses import dataclass, field
 from typing import Any
 
-from .discrete import METHODS, DiscreteError, discretize, quantization_error, quantize, sections
+from .discrete import (METHODS, DiscreteError, Section, Sos, discretize, quantization_error, quantize,
+                       sections)
 from .loop import LoopError, Network, Tf, evaluate, parse_loop
+from .model import SELECT
 
-CODE_KEYS = ("fs", "method", "arith", "q", "name", "external", "outputs", "blocks", "note")
+CODE_KEYS = ("fs", "method", "arith", "q", "name", "external", "outputs", "blocks", "enables", "note")
 BLOCK_KEYS = ("min", "max", "method", "prewarp", "num", "delay")
 ARITHS = ("fixed", "float", "double")
 DEFAULT_Q = 24
 QUANT_WARN_DB = 0.1        # coefficient rounding worse than this is worth a warning
+SELECT_THRESHOLD = 0.5     # a switch's select signal above this moves it off its drawn throw
 _ID = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
@@ -57,7 +83,7 @@ class CodeError(ValueError):
 class Step:
     """One block's line of code: ``kind`` decides what ``data`` holds."""
     id: str
-    kind: str                       # input | sum | gain | sos | pi | limit | copy | mul | div
+    kind: str                       # input | sum | gain | sos | pi | limit | copy | mul | div | select | fn
     srcs: list[str] = field(default_factory=list)
     signs: list[float] = field(default_factory=list)
     data: dict[str, Any] = field(default_factory=dict)
@@ -79,6 +105,7 @@ class Plan:
     steps: list[Step]
     warnings: list[str] = field(default_factory=list)
     source: str = ""
+    enables: dict[str, str] = field(default_factory=dict)      # code.enables: output -> EN signal
 
     @property
     def ts(self) -> float:
@@ -128,6 +155,14 @@ def parse_code(raw: Any, dia, env: dict[str, float]) -> tuple[dict | None, list[
                           f"output as block.output)")
             v = []
         out[key] = list(v)
+    enables = raw.get("enables") or {}
+    if not isinstance(enables, dict) or any(
+            not isinstance(v, str) or v not in signals or v in fns or k not in out["outputs"]
+            for k, v in enables.items()):
+        errors.append("code.enables must map names in code.outputs to the logic signal that enables each, "
+                      "e.g. {\"ip\": \"en.y\"} (a function block's output as block.output)")
+        enables = {}
+    out["enables"] = dict(enables)
     blocks = raw.get("blocks") or {}
     if not isinstance(blocks, dict):
         errors.append("code.blocks must be an object of block id: settings")
@@ -203,7 +238,7 @@ def plan(rep) -> Plan:
     output_tags = {b for b in code_ids if blocks[b].type == "tag" and reads(b)
                    and (b in declared_outputs or all(_owner(src) not in external for _, src in reads(b)))}
     inputs = [b for b in code_ids if (blocks[b].type == "tag" and b not in output_tags)
-              or (not reads(b) and blocks[b].type not in ("sum", "switch"))]
+              or (not reads(b) and blocks[b].type not in ("sum", "switch") and b not in fns)]
     inputs += [b for b in dia.blocks if b.id in external and
                any(src == b.id for c in code_ids for _, src in reads(c))]
     inputs = [b if isinstance(b, str) else b.id for b in inputs]
@@ -232,7 +267,16 @@ def plan(rep) -> Plan:
             steps[bid].note = (steps[bid].note + "; " if steps[bid].note else "") + \
                 "read one sample late (code.blocks.delay)"
     pl.steps = _order(steps, set(inputs) | {b for b, st in steps.items() if st.delay})
-    needed = _needed(pl, outputs)
+    made = {sig: st for st in pl.steps for sig in (st.data["outs"] if st.kind == "fn" else [st.id])}
+    for out, en in cfg["enables"].items():
+        if out not in outputs:
+            raise CodeError(f"code.enables.{out}: not an output of this controller")
+        if en not in made and en not in inputs:
+            raise CodeError(f"code.enables.{out}: {en} is not computed by the controller")
+        if out in made and made[out].kind == "fn" and made[out].data["fn"] == "enable":
+            raise CodeError(f"code.enables.{out}: its PWM block already has an EN input")
+    pl.enables = dict(cfg["enables"])
+    needed = _needed(pl, [*outputs, *pl.enables.values()])
     pl.steps = [s for s in pl.steps if s.id in needed]
     pl.inputs = [i for i in pl.inputs if i in needed]
     return pl
@@ -258,17 +302,29 @@ def _fn_step(fn, kind, ins: list[tuple[str, str]]) -> Step:
         raise CodeError(f"{fn.block}: nothing drives its inputs {missing}")
     return Step(fn.block, "fn", [given[n] for n in names],
                 data={"fn": fn.kind, "names": names, "outs": [fn.signal(o) for o in fn.outs],
-                      **({"c": fn.c} if fn.c is not None else {})},
-                note=f"{fn.kind}: {kind.doc}")
+                      **({"c": fn.c} if fn.c is not None else {}),
+                      **({"params": dict(fn.params)} if fn.params else {})},
+                note=f"{fn.kind}: {kind.doc}" + (" (" + ", ".join(f"{k} {v:g}" for k, v in fn.params.items()) + ")"
+                                                 if fn.params else ""))
 
 
 def _owner(signal: str) -> str:
     return signal.split(".", 1)[0]
 
 
+# names a block may not take in the generated C: the keywords, the step function's own parameters and
+# the math functions its expressions call (a loop "i" with a feedforward has a junction named "if")
+C_RESERVED = frozenset("""
+    auto break case char const continue default do double else enum extern float for goto if inline int
+    long register restrict return short signed sizeof static struct switch typedef union unsigned void
+    volatile while bool true false s in out memset sin cos tan asin acos atan atan2 sinh cosh tanh sqrt fabs
+    floor ceil fmod exp log log10 pow round fmin fmax hypot copysign""".split())
+
+
 def cid(signal: str) -> str:
-    """A C identifier for a signal: park.d -> park_d."""
-    return signal.replace(".", "_")
+    """A C identifier for a signal: park.d -> park_d; a reserved name gets a trailing underscore (if -> if_)."""
+    name = signal.replace(".", "_")
+    return name + "_" if name in C_RESERVED else name
 
 
 def _default_outputs(rep, net, spec, code_ids, external, fns) -> list[str]:
@@ -291,6 +347,17 @@ def _step(b, ins: list[tuple[str, str]], tf: Tf | None, cfg: dict, pl: Plan) -> 
         return Step(b.id, "sum", [src for _, src in ins],
                     [1.0 if b.signs.get(p) == "+" else -1.0 for p, _ in ins], lo=lo, hi=hi)
     if b.type == "switch":
+        sel = [x for p, x in ins if p == SELECT]
+        if sel:
+            other = [t for t in b.throws if t != b.on]
+            if len(other) != 1:
+                raise CodeError(f"{b.id}：受选择信号控制的开关只能有两个触点（现有 {list(b.throws)}）")
+            other = other[0]
+            when = {t: [x for p, x in ins if p == t] for t in (b.on, other)}
+            if any(len(v) != 1 for v in when.values()):
+                raise CodeError(f"{b.id}：选择开关的两个触点 {b.on}、{other} 各接一路信号（画出的 {b.on} 是选择信号为 0 时的位置）")
+            return Step(b.id, "select", [sel[0], when[other][0], when[b.on][0]],
+                        note=f"sel > {SELECT_THRESHOLD:g}: {other}, else {b.on} (drawn)")
         src = [x for p, x in ins if p == b.on] or [x for p, x in ins if p == "c"]
         if len(src) != 1:
             raise CodeError(f"{b.id}: the switch's active contact {b.on!r} has no input")
@@ -351,7 +418,22 @@ def _step(b, ins: list[tuple[str, str]], tf: Tf | None, cfg: dict, pl: Plan) -> 
         if err_db > QUANT_WARN_DB:
             pl.warnings.append(f"{b.id}: fixed-point coefficients change the response by up "
                                f"to {err_db:.2f} dB; try a lower fs or tustin")
+    elif pl.arith == "float":
+        # single precision: a second-order section far below fs (a 100 Hz notch at 100 kHz) has
+        # poles a hair from z = 1 and its coefficients lose the response's shape
+        err_db, _ = quantization_error(sos, _single(sos), pl.ts, pl.fs * 1e-5)
+        if err_db > QUANT_WARN_DB:
+            pl.warnings.append(f"{b.id}: single-precision (float) coefficients change the response by up to "
+                               f"{err_db:.2f} dB at fs {pl.fs:g} Hz; run this block at a lower fs or use "
+                               "arith double")
     return Step(b.id, "sos", src, data=data, lo=lo, hi=hi, note=note)
+
+
+def _single(sos):
+    """``sos`` with every coefficient rounded to IEEE single precision, as a float build stores it."""
+    f32 = lambda v: struct.unpack("f", struct.pack("f", v))[0]
+    return Sos(f32(sos.gain), [Section([f32(x) for x in sec.b], [1.0, f32(sec.a[1]), f32(sec.a[2])])
+                               for sec in sos.sections])
 
 
 def _order(steps: dict[str, Step], known: set[str]) -> list[Step]:
@@ -386,10 +468,89 @@ def _needed(pl: Plan, outputs: list[str]) -> set[str]:
     return need
 
 
+HOLDABLE_FNS = ("ratelimit",)   # function blocks an EN resets (to their initial value) besides PI / sos
+
+
+def enables_of(pl: Plan, outputs) -> dict[str, str]:
+    """Output -> the signal its EN reads: the PWM block's for the outputs made by an ``enable``
+    block, ``code.enables`` for those whose comparator is drawn outside the code."""
+    made = {sig: st for st in pl.steps for sig in (st.data["outs"] if st.kind == "fn" else [st.id])}
+    found = {}
+    for o in outputs:
+        st = made.get(o)
+        if o in pl.enables:
+            found[o] = pl.enables[o]
+        elif st is not None and st.kind == "fn" and st.data.get("fn") == "enable":
+            found[o] = dict(zip(st.data["names"], st.srcs))["en"]
+    return found
+
+
+def downstream(pl: Plan, outputs, gates=(), starts=None) -> dict[str, tuple[set[str], bool]]:
+    """Each PI, compensator and holdable function block (a soft-start ramp), or each of ``starts``
+    (blocks or inputs) -> (the outputs downstream of it, whether it is on a loop inside the
+    controller or feeds one of ``gates``, the EN signals).  closed_loop uses it to clear a block only while every output it serves is
+    stopped, by an EN or by a latching protection."""
+    readers: dict[str, list[str]] = {}
+    for st in pl.steps:
+        for src in st.srcs:
+            readers.setdefault(src, []).append(st.id)
+    outs_of = {st.id: (st.data["outs"] if st.kind == "fn" else [st.id]) for st in pl.steps}
+    gates, outputs = set(gates), set(outputs)
+
+    def reach(start: str) -> tuple[set[str], bool]:
+        found, seen, todo, bad = set(), set(), [start], False
+        while todo:
+            sid = todo.pop()
+            for sig in outs_of.get(sid, [sid]):
+                if sig in outputs:
+                    found.add(sig)
+                if sig in gates:
+                    bad = True
+                for nxt in readers.get(sig, []):
+                    if nxt == start:
+                        bad = True
+                    if nxt not in seen:
+                        seen.add(nxt)
+                        todo.append(nxt)
+        return found, bad
+
+    if starts is not None:
+        return {sid: reach(sid) for sid in starts}
+    return {st.id: reach(st.id) for st in pl.steps
+            if st.kind in ("pi", "sos") or (st.kind == "fn" and st.data.get("fn") in HOLDABLE_FNS)}
+
+
+def enable_holds(pl: Plan, outputs) -> dict[str, list[str]]:
+    """Block -> the EN signals that reset it: a PI, a compensator or a soft-start ramp whose every
+    path ends at outputs with an EN input (enables_of) is reset while all of them are 0.  A block
+    on a loop inside the controller (a phase-locked loop) keeps running, and so does one that feeds
+    an EN itself (it would hold the converter off for good)."""
+    enables = enables_of(pl, outputs)
+    if not enables:
+        return {}
+    holds = {}
+    for sid, (found, bad) in downstream(pl, outputs, enables.values()).items():
+        if found and not bad and all(o in enables for o in found):
+            holds[sid] = sorted({enables[o] for o in found})
+    return holds
+
+
+def _reset(st: Step) -> Any:
+    """A block's state right after an EN reset (simulate)."""
+    if st.kind == "pi":
+        return {"i": 0.0, "e1": 0.0}
+    if st.kind == "sos":
+        return [[0.0] * 4 for _ in st.data["sos"].sections]
+    return {}   # a function block starts again from its initial value
+
+
 # ---- reference simulation (double precision) ------------------------------------
-def simulate(pl: Plan, inputs: dict[str, list[float]], *, quantizer=None) -> dict[str, list[float]]:
+def simulate(pl: Plan, inputs: dict[str, list[float]], *, quantizer=None,
+             holds: dict[str, list[str]] | None = None) -> dict[str, list[float]]:
     """Sample k reads inputs[k] and returns outputs[k]; C blocks run the checked
-    subset (control.c_subset) and commit next_<state> after their body."""
+    subset (control.c_subset) and commit next_<state> after their body.  ``holds`` (default
+    enable_holds of the plan's outputs) names the blocks an EN resets: pass the drive plan's to
+    watch more signals without changing what is reset."""
     from .custom_c import is_step
     runners = {}
     for st in pl.steps:
@@ -402,6 +563,8 @@ def simulate(pl: Plan, inputs: dict[str, list[float]], *, quantizer=None) -> dic
             except CSubsetError as exc:
                 raise CodeError(f"{st.id}：C 代码超出 Python／ngspice 可执行子集：{exc}") from None
     n = len(next(iter(inputs.values()))) if inputs else 0
+    holds = enable_holds(pl, pl.outputs) if holds is None else holds
+    by_id = {st.id: st for st in pl.steps}
     state: dict[str, Any] = {}
     out: dict[str, list[float]] = {o: [] for o in pl.outputs}
     for k in range(n):
@@ -417,8 +580,9 @@ def simulate(pl: Plan, inputs: dict[str, list[float]], *, quantizer=None) -> dic
                 v.update(zip(st.data["outs"], values))
                 continue
             if st.kind == "fn":
-                from .functions import evaluate
-                res = evaluate(st.data["fn"], {n: v[s] for n, s in zip(st.data["names"], st.srcs)})
+                from .functions import step
+                res = step(st.data["fn"], {n: v[s] for n, s in zip(st.data["names"], st.srcs)},
+                           st.data.get("params", {}), state.setdefault(st.id, {}), pl.fs)
                 v.update({f"{st.id}.{k}": res[k] for k in res})
                 continue
             if st.delay:
@@ -426,7 +590,11 @@ def simulate(pl: Plan, inputs: dict[str, list[float]], *, quantizer=None) -> dic
                 continue
             v[st.id] = _run(st, v, state, quantizer)
         for o in pl.outputs:
-            out[o].append(v[o])
+            off = o in pl.enables and v[pl.enables[o]] <= SELECT_THRESHOLD
+            out[o].append(0.0 if off else v[o])
+        for sid, ens in holds.items():
+            if all(v[e] <= SELECT_THRESHOLD for e in ens):
+                state[sid] = _reset(by_id[sid])
     return out
 
 
@@ -446,6 +614,8 @@ def _run(st: Step, v: dict, state: dict, quantizer=None) -> float:
         return rounded(_clamp(value, st.lo, st.hi))
 
     x = [v[s] for s in st.srcs]
+    if st.kind == "select":
+        return x[1] if x[0] > SELECT_THRESHOLD else x[2]
     if st.kind == "sum":
         return limited(sum(g * a for g, a in zip(st.signs, x)))
     if st.kind == "copy":
@@ -524,17 +694,21 @@ def emit_c(pl: Plan) -> dict[str, str]:
     h += ["", "typedef struct {"] + [f"    {t} {cid(i)};" for i in pl.inputs] + [f"}} {n}_in_t;", ""]
     h += ["typedef struct {"] + [f"    {t} {cid(o)};" for o in pl.outputs] + [f"}} {n}_out_t;", ""]
     state = []
+    from .functions import STATE_OUTPUTS, STATEFUL, c_init_statements, c_state_fields, c_statements
     for st in pl.steps:
+        if st.kind == "fn" and st.data["fn"] in STATEFUL:
+            fields = c_state_fields(st.data["fn"], t, st.data["params"], pl.fs)
+            state += ["    struct {"] + [f"        {f}" for f in fields] + [f"    }} {cid(st.id)};"]
         if st.kind == "fn" and st.data["fn"] == "c":
             names = st.data["c"]["states"]
             if names:
-                state += ["    struct {"] + [f"        double {name};" for name in names] + [f"    }} {st.id};"]
+                state += ["    struct {"] + [f"        double {name};" for name in names] + [f"    }} {cid(st.id)};"]
         if st.kind == "pi":
-            state.append(f"    cg_pi{sfx}_t {st.id};")
+            state.append(f"    cg_pi{sfx}_t {cid(st.id)};")
         elif st.kind == "sos":
-            state.append(f"    cg_sos{sfx}_t {st.id}[{len(st.data['sos'].sections)}];")
+            state.append(f"    cg_sos{sfx}_t {cid(st.id)}[{len(st.data['sos'].sections)}];")
         if st.delay:
-            state.append(f"    {t} {st.id}_z;            /* last sample's {st.id} */")
+            state.append(f"    {t} {cid(st.id)}_z;            /* last sample's {st.id} */")
     h += ["typedef struct {"] + (state or ["    int unused;"]) + [f"}} {n}_t;", ""]
     h += [f"void {n}_init({n}_t *s);",
           f"void {n}_step({n}_t *s, const {n}_in_t *in, {n}_out_t *out);", "",
@@ -554,16 +728,19 @@ def emit_c(pl: Plan) -> dict[str, str]:
             qs = ", ".join(str(q) for _, q in st.data["ints"])
             c += [f"/* {what}.  Per section b0 b1 b2 a1 a2 in Q{{{qs}}}; rounding moves the "
                   f"response by at most {st.data['err_db']:.2g} dB / {st.data['err_deg']:.2g} deg */",
-                  f"static const int32_t {st.id.upper()}_C[{len(secs)}][5] = {{{rows}}};",
-                  f"static const int {st.id.upper()}_QC[{len(secs)}] = {{{qs}}};", ""]
+                  f"static const int32_t {cid(st.id).upper()}_C[{len(secs)}][5] = {{{rows}}};",
+                  f"static const int {cid(st.id).upper()}_QC[{len(secs)}] = {{{qs}}};", ""]
         else:
             rows = ", ".join("{" + ", ".join(_f(v) + lit for v in sec.coeffs()) + "}"
                              for sec in secs)
             c += [f"/* {what}.  Per section b0 b1 b2 a1 a2 */",
-                  f"static const {t} {st.id.upper()}_C[{len(secs)}][5] = {{{rows}}};", ""]
-    initial = [f"    s->{st.id}.{name} = {_f(value)};"
+                  f"static const {t} {cid(st.id).upper()}_C[{len(secs)}][5] = {{{rows}}};", ""]
+    initial = [f"    s->{cid(st.id)}.{name} = {_f(value)};"
                for st in pl.steps if st.kind == "fn" and st.data["fn"] == "c"
                for name, value in st.data["c"]["states"].items()]
+    initial += [f"    {line}" for st in pl.steps if st.kind == "fn" and st.data["fn"] in STATEFUL
+                for line in c_init_statements(st.data["fn"], st.data["params"], f"s->{cid(st.id)}",
+                                              "c" if pl.arith == "float" else "cd", pl.fs)]
     c += [f"void {n}_init({n}_t *s)", "{", "    memset(s, 0, sizeof *s);", *initial, "}", "",
           f"void {n}_step({n}_t *s, const {n}_in_t *in, {n}_out_t *out)", "{"]
     if not state:
@@ -571,23 +748,32 @@ def emit_c(pl: Plan) -> dict[str, str]:
     ref = {i: f"in->{cid(i)}" for i in pl.inputs}
     for st in pl.steps:
         if st.delay:
-            c.append(f"    const {t} {st.id} = s->{st.id}_z;   /* last sample */")
-            ref[st.id] = st.id
+            c.append(f"    const {t} {cid(st.id)} = s->{cid(st.id)}_z;   /* last sample */")
+            ref[st.id] = cid(st.id)
     for st in pl.steps:
         x = [ref[src] for src in st.srcs]
         if st.kind == "fn":
             if st.data["fn"] == "c":
                 from .custom_c import statements
                 outputs = {out.split('.',1)[1]:cid(out) for out in st.data['outs']}
-                old = {key:f's->{st.id}.{key}' for key in st.data['c']['states']}
+                old = {key:f's->{cid(st.id)}.{key}' for key in st.data['c']['states']}
                 c += [f"    double {value};" for value in outputs.values()]
                 c.append(statements(st.data['c'],dict(zip(st.data['names'],x)),outputs,old,old))
                 ref.update({out:cid(out) for out in st.data['outs']})
                 continue
             from .functions import expressions
             c.append(f"    /* {st.id}: {st.note} */")
+            if st.data["fn"] in STATEFUL:
+                c += [f"    {line}" for line in c_statements(st.data["fn"], dict(zip(st.data["names"], x)),
+                                                            st.data["params"], f"s->{cid(st.id)}",
+                                                            "c" if pl.arith == "float" else "cd", pl.fs)]
+                for out in st.data["outs"]:
+                    field_ = STATE_OUTPUTS.get(st.data["fn"], {}).get(out.split(".", 1)[1], "q")
+                    c.append(f"    const {t} {cid(out)} = ({t})s->{cid(st.id)}.{field_};")
+                    ref[out] = cid(out)
+                continue
             exprs = expressions(st.data["fn"], dict(zip(st.data["names"], x)),
-                                "c" if pl.arith == "float" else "cd")
+                                "c" if pl.arith == "float" else "cd", st.data.get("params"))
             for out in st.data["outs"]:
                 c.append(f"    const {t} {cid(out)} = {exprs[out.split('.', 1)[1]]};")
                 ref[out] = cid(out)
@@ -595,7 +781,7 @@ def emit_c(pl: Plan) -> dict[str, str]:
         lo, hi = bound(st.lo, False), bound(st.hi, True)
         if st.note:
             c.append(f"    /* {st.id}: {st.note} */")
-        lhs = f"    s->{st.id}_z =" if st.delay else f"    const {t} {st.id} ="
+        lhs = f"    s->{cid(st.id)}_z =" if st.delay else f"    const {t} {cid(st.id)} ="
 
         def clamp(expr: str) -> str:
             if st.lo is None and st.hi is None:
@@ -609,6 +795,9 @@ def emit_c(pl: Plan) -> dict[str, str]:
             c.append(f"{lhs} {clamp(expr)};")
         elif st.kind == "copy":
             c.append(f"{lhs} {x[0]};")
+        elif st.kind == "select":
+            half = f"{N}_Q({SELECT_THRESHOLD!r})" if fixed else f"{SELECT_THRESHOLD!r}{lit}"
+            c.append(f"{lhs} ({x[0]} > {half}) ? {x[1]} : {x[2]};")
         elif st.kind == "limit":
             c.append(f"{lhs} cg_clamp{sfx}({x[0]}, {lo}, {hi});")
         elif st.kind == "gain":
@@ -640,14 +829,37 @@ def emit_c(pl: Plan) -> dict[str, str]:
                 args = f"{kp}, {c0}, {c1}, {qk}"
             else:
                 args = ", ".join(_f(d[k]) + lit for k in ("kp", "c0", "c1"))
-            c.append(f"{lhs} cg_pi{sfx}(&s->{st.id}, {args}, {x[0]}, {lo}, {hi});")
+            c.append(f"{lhs} cg_pi{sfx}(&s->{cid(st.id)}, {args}, {x[0]}, {lo}, {hi});")
         elif st.kind == "sos":
             nsec = len(st.data["sos"].sections)
-            qc = f", {st.id.upper()}_QC" if fixed else ""
-            c.append(f"{lhs} cg_sos_chain{sfx}(s->{st.id}, {st.id.upper()}_C{qc}, {nsec}, "
+            qc = f", {cid(st.id).upper()}_QC" if fixed else ""
+            c.append(f"{lhs} cg_sos_chain{sfx}(s->{cid(st.id)}, {cid(st.id).upper()}_C{qc}, {nsec}, "
                      f"{x[0]}, {lo}, {hi});")
-        ref[st.id] = st.id
-    c += [f"    out->{cid(o)} = {ref[o]};" for o in pl.outputs] + ["}", ""]
+        ref[st.id] = cid(st.id)
+    half = f"{N}_Q({SELECT_THRESHOLD!r})" if fixed else f"{SELECT_THRESHOLD!r}{lit}"
+    for o in pl.outputs:
+        if o in pl.enables:
+            c.append(f"    /* {o}: 0 while {pl.enables[o]} is 0; shut its gate driver with the same signal */")
+            c.append(f"    out->{cid(o)} = ({ref[pl.enables[o]]} > {half}) ? {ref[o]} : 0;")
+        else:
+            c.append(f"    out->{cid(o)} = {ref[o]};")
+    groups: dict[tuple, list[str]] = {}
+    for sid, ens in enable_holds(pl, pl.outputs).items():
+        groups.setdefault(tuple(ens), []).append(sid)
+    by_id = {st.id: st for st in pl.steps}
+    for ens, sids in groups.items():
+        off = " && ".join(f"{ref[e]} <= {half}" for e in ens)
+        c.append(f"    /* PWM disabled ({', '.join(ens)}): its integrators and soft-start ramps start again */")
+        c.append(f"    if ({off}) {{")
+        for sid in sids:
+            st = by_id[sid]
+            if st.kind == "fn":
+                init = float(st.data["params"].get("initial", 0.0))
+                c.append(f"        s->{cid(sid)}.q = {_f(init)}{lit};")
+            else:
+                c.append(f"        memset(&s->{cid(sid)}, 0, sizeof s->{cid(sid)});")
+        c.append("    }")
+    c += ["}", ""]
     return {f"{n}.h": "\n".join(h), f"{n}.c": "\n".join(c), "cg_lib.h": LIB}
 
 
@@ -686,6 +898,8 @@ def report(pl: Plan) -> dict[str, Any]:
             d["k"] = st.data["k"]
         if st.kind == "fn":
             d.update(fn=st.data["fn"], outputs=st.data["outs"])
+            if st.data.get("params"):
+                d.update(params=st.data["params"])
             if st.data["fn"] == "c":
                 d.update(c=st.data["c"])
         if st.kind == "pi":
@@ -705,7 +919,8 @@ def report(pl: Plan) -> dict[str, Any]:
         blocks[st.id] = d
     return {"name": pl.name, "fs": pl.fs, "method": pl.method, "arith": pl.arith,
             "q": pl.q if pl.arith == "fixed" else None, "inputs": pl.inputs,
-            "outputs": pl.outputs, "blocks": blocks, "warnings": pl.warnings}
+            "outputs": pl.outputs, **({"enables": pl.enables} if pl.enables else {}),
+            "blocks": blocks, "warnings": pl.warnings}
 
 
 def check_code_section(raw: dict, dia) -> list[str]:

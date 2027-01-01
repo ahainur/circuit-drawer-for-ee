@@ -144,11 +144,11 @@ function modulePointerDown(ev) {
 function moduleSelectionStatus() {
   const box = moduleButton("props"); box.className = 'hint';
   if(instanceSelection.size) {
-    box.textContent = `已选 ${selectionCount()} 个对象，其中 ${instanceSelection.size} 个模块实例。拖动选中对象或按方向键可一起移动；Shift+方向键十格，可一步撤销。只选三个以上模块时可右键“省略中间实例”。`;
+    box.textContent = `已选 ${selectionCount()} 个对象，其中 ${instanceSelection.size} 个模块实例。可一起拖动；选三个以上模块可右键省略中间实例。`;
     if(selectionCount()!==instanceSelection.size)box.append(document.createTextNode(' 省略前请取消选择普通元件、导线和图形。'));
     return;
   }
-  box.textContent = `已选 ${selectionCount()} 个对象（${moduleSelection.size} 个元件）。拖动其中任意一个或按方向键可整体移动；Shift+方向键十格，Delete 删除，Ctrl+C / X / D 复制／剪切／创建副本。整组操作可一步撤销，Shift 点选可增减。`;
+  box.textContent = `已选 ${selectionCount()} 个对象（${moduleSelection.size} 个元件），可一起拖动或用方向键移动。`;
 }
 
 svg.addEventListener("pointermove", ev => {
@@ -222,8 +222,7 @@ function openPortForm(state) {
   showDialog(state.editing ? "模块端口与共用参数" : "存为模块", `
     <p><label>模块名 <input id="moduleName" value="${esc(state.name)}" placeholder="如 Buck、LLC_HB"></label>
       <span class="hint">以英文字母开头，可用字母、数字、下划线和短横线。${state.editing ? "改名会同步所有引用此定义的实例。" : ""}</span></p>
-    <p>点击图上的圆点，把该节点设为子系统的对外端口，再在下方填写端口名并选择左边或右边。
-      可直接选元件引脚或导线节点。红圈表示与所选电路外部相连的节点，必须设为端口。</p>
+    <p>点图上的圆点设为对外端口，再在下方填写端口名和左右位置。红圈节点与外部相连，必须设为端口。</p>
     <p><button id="portZoomIn" aria-label="放大端口画布">放大</button> <button id="portZoomOut" aria-label="缩小端口画布">缩小</button>
       <button id="portFit">适应所选电路</button> <button id="portExpand" aria-expanded="false">扩大画布</button>
       <span class="hint">滚轮缩放；空白处左键或中键拖动平移。</span></p>
@@ -394,7 +393,7 @@ async function editModuleDefinition(id) {
   definitionEdit={source:clone(layout),history:history.slice(),redoHistory:redoHistory.slice(),redoBase,name:inst.definition,definition:clone(definition)};
   layout=clone(definition.layout);history=[];redoHistory=[];redoBase=null;selected=null;clearGroupSelection();dlg.close();
   moduleButton("definitionActions").hidden=false;
-  await revalidate();fitView();render();flash("正在编辑子系统内部。搭好电路后点“设置端口并保存…”，在图上点选要引出的节点，再保存返回上层。");
+  await revalidate();fitView();render();flash("正在编辑子系统内部。搭好后点“设置端口并保存…”返回上层。");
 }
 moduleButton("cancelDefinition").onclick=async()=>{
   if(!definitionEdit)return;
@@ -442,7 +441,7 @@ function moduleParameters(id){
 
 moduleButton("addModule").onclick=async()=>{
   if(definitionEdit){flash("请先保存或取消模块定义",true);return;}
-  showDialog("添加模块",`<p>点击模块后在画布点选位置，或将按钮拖到画布直接放置。放好后从端口画线，或把端口拖到已有导线上。左侧器件库的“模块（子系统）”分组也能直接放。</p><div id="addModuleLibrary"></div>`);
+  showDialog("添加模块",`<p>点模块后在画布上点位置放置，或直接拖到画布。放好后从端口画线连接。</p><div id="addModuleLibrary"></div>`);
   await refreshModuleLibrary();
   if(dlg.open)drawModuleLibrary(moduleButton("addModuleLibrary"),true);
 };
@@ -668,13 +667,13 @@ function startAutoPartDrag(ev, id) {
   // Use the existing selection transaction so a click or cancellation keeps the source.
   const transaction = {
     group: true, deferCheck: true, source: before, members: [],
-    moved: false, point: start, alt: false,
+    moved: false, delta: [0, 0], alt: false,
     move(point, event) {
-      this.point = point;
+      this.delta = point.map((v, k) => v - start[k]);
       this.alt = !!event?.altKey;
       if (!this.apply) return;
-      if (!this.moved && same(point, start)) return;
-      const delta = this.guides.snap(point[0] - start[0], point[1] - start[1], this.alt);
+      if (!this.moved && same(this.delta, [0, 0])) return;
+      const delta = this.guides.snap(this.delta[0], this.delta[1], this.alt);
       if (!this.moved && same(delta, [0, 0])) return;
       if (!this.moved) {
         pushHistory();
@@ -695,7 +694,7 @@ function startAutoPartDrag(ev, id) {
     transaction.offset = result.offset;
     transaction.apply = autoPartMover(id, result.element);
     transaction.guides = projected(() => smartGuides(result.element));
-    transaction.move(transaction.point, {altKey:transaction.alt});
+    transaction.move(start.map((v, k) => v + transaction.delta[k]), {altKey:transaction.alt});
     render();
   }).catch(error => { transaction.error = error.message; });
 }
@@ -897,7 +896,7 @@ async function deleteLink([a, b]) {
   const ports = trial.module_info.ports;
   if ((ports[a] && ports[b] && same(ports[a], ports[b])) ||
       trial.issues.some(i => i.code === "netlist-short" && !known.has(i.message))) {
-    flash(`没有删除连接 ${a} ↔ ${b}：图中的端口仍重合或相连，直接删除会造成接线与网表不一致。请先拖开实例或调整接线，再删除连接`, true);
+    flash(`没有删除连接 ${a} ↔ ${b}：两个端口在图上重合，仍然相连。请先拖开实例或调整接线。`, true);
     return;
   }
   pushHistory(); layout = candidate;
@@ -983,12 +982,14 @@ function propRow(box, label, control) {
   r.append(t, control); box.appendChild(r);
 }
 // The folded box's title, fill and border; stored on the instance (appearance)
+// One counter for every redraw of the panel: the panel is redrawn when the module library or a
+// check comes back, and a reply to an edit made before the redraw must still lose to a later edit.
+let appearanceEditVersion = 0;
 function instanceAppearance(inst, box) {
   const choices = report?.region_options || {fills: [], borders: []}, a = inst.appearance || {};
-  let editVersion = 0;
   box.innerHTML = "<p><b>折叠方框外观</b> <span class=\"hint\">（折叠显示时生效）</span></p>";
   const set = async (key, value, fallback) => {
-    const version = ++editVersion;
+    const version = ++appearanceEditVersion;
     const next = {...(inst.appearance || {}), [key]: value};
     if (next.border === "none" && (next.fill || "none") === "none") {
       flash("无边框时要先选填充色，否则方框看不见", true); showInstanceProps(inst.id); return;
@@ -1000,7 +1001,7 @@ function instanceAppearance(inst, box) {
     if (!Object.keys(target.appearance).length) delete target.appearance;
     try {
       if (key === "title") await checkModuleGeometry(candidate, JSON.parse(before));
-      if (version !== editVersion || JSON.stringify(layout) !== before) return;
+      if (version !== appearanceEditVersion || JSON.stringify(layout) !== before) return;
       pushHistory(); layout = candidate; changed();
     } catch (error) { flash(error.message, true); }
   };
@@ -1163,7 +1164,7 @@ function filterModuleLibrary() {
 document.getElementById("componentSearch")?.addEventListener("input", filterModuleLibrary);
 async function saveToLibrary(definition, quiet = false) {
   const existing = (moduleCatalogue?.user || []).some(e => e.name === definition);
-  if (existing && !cdI18n.confirm(`我的模块库里已有 ${definition}，覆盖它？用过旧版本的电路文件不受影响，打开时会提示有新版本。`)) return;
+  if (existing && !cdI18n.confirm(`我的模块库里已有 ${definition}，覆盖它？已有电路文件不受影响。`)) return;
   try {
     const result = await api("/api/module-library-save", {layout, profile, definition, force: existing});
     if (!quiet) pushHistory();

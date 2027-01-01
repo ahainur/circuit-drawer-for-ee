@@ -1,0 +1,131 @@
+{
+ "format": "circuit-drawer.data-figure/1",
+ "kind": "curves",
+ "x": {
+  "column": "S1.frequency",
+  "label": "f_sw"
+ },
+ "panels": [
+  {
+   "label": "Output ripple",
+   "series": [
+    {
+     "column": "ripple_pct",
+     "by": "L1.value",
+     "by_factor": 1000000.0,
+     "label": "L_1 = {} µH"
+    }
+   ]
+  },
+  {
+   "label": "Overshoot",
+   "series": [
+    {
+     "column": "overshoot_pct",
+     "by": "L1.value",
+     "by_factor": 1000000.0,
+     "label": "L_1 = {} µH"
+    }
+   ]
+  }
+ ],
+ "data": {
+  "scan": {
+   "source": "data/scan_7fdf86b3d6531b26.csv",
+   "sha256": "7fdf86b3d6531b26741137dd217d7ec8744b8e4cd97757d0047a920e0eba7c33",
+   "units": {
+    "simulation.components.L1.value": null,
+    "simulation.components.S1.frequency": "Hz",
+    "ripple_pct": "%",
+    "overshoot_pct": "%"
+   },
+   "flags": {
+    "ripple_pct": {
+     "0": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ],
+     "3": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ],
+     "5": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ],
+     "8": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ],
+     "10": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ],
+     "15": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ],
+     "18": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ],
+     "20": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ],
+     "23": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ]
+    },
+    "overshoot_pct": {
+     "0": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ],
+     "3": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ],
+     "5": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ],
+     "8": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ],
+     "10": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ],
+     "15": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ],
+     "18": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ],
+     "20": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ],
+     "23": [
+      "missing",
+      "这一组到仿真结束还没有稳定，读数不是稳态值"
+     ]
+    }
+   },
+   "origin": {
+    "path": "scan.json",
+    "sha256": "cc7e2a412183127be09b25708ab0efd3e0634ee817f2b839ae596da9af7d5f92",
+    "kind": "parameter-search"
+   }
+  }
+ },
+ "print": {
+  "profile": "ieee-single",
+  "style": "slate-trio"
+ }
+}

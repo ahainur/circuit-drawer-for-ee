@@ -17,7 +17,7 @@
 
 5、点击图中的点或表格选项，再点“采用选中参数到窗口”。这一步只填写 SPICE 窗口；核对后点“保存参数”或导出才写入电路 JSON，并可按原流程撤销。图纸、窗口参数、搜索设置或数据文件变化后，旧候选不能采用。取消会终止正在执行的 ngspice 子进程，已经完成的证据保留；关闭窗口同样请求取消。若取消请求未送达，页面会提示后台任务可能仍在运行。
 
-6、可填写“损耗与磁件数据文件”，路径相对于电路 JSON 所在文件夹。需要在运行编辑器的同一 Python 环境安装已取得的 powerdesignkit 包，且版本包含 `magnetics.calculate` 和 `operating.check(..., device_data=...)` 接口，例如：
+6、可填写“损耗与磁件数据文件”，路径相对于电路 JSON 所在文件夹。这一步要用损耗库 powerdesignkit。Windows 安装包从 3.0.0 起附带，用 Python 安装的版本不含，目前也没有公开下载；可以先不填这个文件，照常比较纹波与过冲。有源码权限的，在运行编辑器的同一 Python 环境安装，版本须包含 `magnetics.calculate` 和 `operating.check(..., device_data=...)` 接口：
 
 ```console
 python -m pip install ./powerdesignkit
@@ -52,3 +52,7 @@ circuit-drawer parameter-search examples/parameter_search/buck.json --config exa
 命令行只生成结果，不采用参数。扫描配置包含 `ranges`、`voltage`、`target_v`、`limits` 和可选 `power_file`；每条范围包含 `paths`、`min`、`max`、`count` 和可选 `spacing`（`linear`／`log`）。`paths` 从当前可调参数名中选择，普通元件形如 `simulation.components.L1.value`，模块形如 `modules.M.L1.value`。需要仅比较电压指标时，删除配置中的 `power_file`。
 
 11、每次运行在独立 `run-*` 文件夹保存原图、配置和 `results.json`；每组有自己的参数表、网表、日志、原测量 CSV、压缩的原始器件积分点，以及成功检查后的周期数据／损耗明细。损耗与磁件源文件另存字节快照和哈希清单。结果表的详情显示该组文件夹，失败数据也保留，便于核对及重复运行。
+
+12、`results.json` 可以直接画成论文图：`circuit-drawer data-figure`，或外部助手的 `export_data_figure`，例子 [buck_ripple_scan.json](../examples/data_figures/buck_ripple_scan.json)。没稳定、没跑成的组在图上断开，不补点。写法见 [数据图](DATA_FIGURES.md)。
+
+13、要画曲面时 32 组不够。命令行加 `--max-cases 100` 放宽，最多 400 组，编辑器里仍是 32 组。组数多时再加 `--keep readings`：已经稳定的组只留读数，不留波形文件，省磁盘。没跑成和没稳定的组照常保留全部文件。

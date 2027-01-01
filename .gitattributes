@@ -1,5 +1,7 @@
 # CSV snapshot hashes in the coordinate table require byte-identical checkouts.
 **/waveforms-data/*.csv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# Data figures record the SHA256 of the columns they drew.
+examples/data_figures/data/*.csv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 # Native PMSM evidence retains the bytes recorded by its SHA256 on every OS.
 docs/verification/pmsm-native/*.plecs -text
 docs/verification/pmsm-native/*.m -text
@@ -38,3 +40,5 @@ docs/verification/level1-buck-convergence/*.log -whitespace
 # Runtime notices and file indexes are copied and verified byte for byte.
 packaging/windows/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 packaging/windows/licenses/** -whitespace
+# The two netlists of the 2026-12-05 blind run that stopped at a contact edge, kept byte for byte.
+tests/data/timed_switch_edge/*.cir -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

@@ -19,7 +19,7 @@
      "S1": {
       "model": "ideal_switch",
       "ron": "0.01",
-      "roff": "1G",
+      "roff": "1Meg",
       "frequency": "50k",
       "duty": "0.45",
       "delay": "0",
@@ -29,7 +29,7 @@
      "S2": {
       "model": "ideal_switch",
       "ron": "0.01",
-      "roff": "1G",
+      "roff": "1Meg",
       "frequency": "50k",
       "duty": "0.45",
       "delay": "10u",
@@ -49,7 +49,7 @@
      "S1": {
       "model": "ideal_switch",
       "ron": "0.01",
-      "roff": "1G",
+      "roff": "1Meg",
       "frequency": "50k",
       "duty": "0.45",
       "delay": "0",
@@ -59,7 +59,7 @@
      "S2": {
       "model": "ideal_switch",
       "ron": "0.01",
-      "roff": "1G",
+      "roff": "1Meg",
       "frequency": "50k",
       "duty": "0.45",
       "delay": "10u",
@@ -79,7 +79,7 @@
      "S1": {
       "model": "ideal_switch",
       "ron": "0.01",
-      "roff": "1G",
+      "roff": "1Meg",
       "frequency": "50k",
       "duty": "0.45",
       "delay": "0",
@@ -89,7 +89,7 @@
      "S2": {
       "model": "ideal_switch",
       "ron": "0.01",
-      "roff": "1G",
+      "roff": "1Meg",
       "frequency": "50k",
       "duty": "0.45",
       "delay": "10u",
@@ -109,7 +109,7 @@
      "S1": {
       "model": "ideal_switch",
       "ron": "0.01",
-      "roff": "1G",
+      "roff": "1Meg",
       "frequency": "50k",
       "duty": "0.45",
       "delay": "0",
@@ -119,7 +119,7 @@
      "S2": {
       "model": "ideal_switch",
       "ron": "0.01",
-      "roff": "1G",
+      "roff": "1Meg",
       "frequency": "50k",
       "duty": "0.45",
       "delay": "10u",
@@ -203,7 +203,8 @@
   "transient": {
    "step": "100n",
    "max_step": "100n",
-   "stop": "1m"
+   "stop": "1m",
+   "node_capacitance": "1n"
   },
   "probes": [
    {

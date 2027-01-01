@@ -62,6 +62,22 @@ def _flip(points) -> list:
     return [(100 - x, 100 - y) for x, y in points]
 
 
+def _pv_curve(n: int = 24) -> tuple[list, tuple[float, float]]:
+    """A PV source's power against its voltage on axes from (0.14, 0.14): rising almost linearly, a
+    rounded top near 0.8 Voc, falling steeply to Voc (one diode, n Vt = 0.07 Voc).  Returns the
+    curve and its peak."""
+    def p(v):
+        return v * (1 - (math.exp(v / 0.07) - 1) / (math.exp(1 / 0.07) - 1))
+    vs = [k / n for k in range(n + 1)]
+    vs = sorted(set(vs) | {0.76, 0.8, 0.84, 0.9, 0.94, 0.97})
+    top = max((p(k / 1000), k / 1000) for k in range(1001))
+    pt = lambda v, w: (round(0.14 + 0.74 * v, 4), round(0.14 + 0.66 * w / top[0], 4))
+    return [pt(v, p(v)) for v in vs], pt(top[1], top[0])
+
+
+_PV_P, _PV_TOP = _pv_curve()
+
+
 def _sine(x0: float, x1: float, y: float, a: float, cycles: float, n: int = 32) -> list:
     return [(x0 + (x1 - x0) * k / n, y - a * math.sin(2 * math.pi * cycles * k / n)) for k in range(n + 1)]
 
@@ -246,6 +262,28 @@ ICONS = {
                                (50 + 32 * math.cos(math.radians(a)), 66 + 32 * math.sin(math.radians(a)))]))
                 for a in range(200, 341, 35)]
              + [("line", _svg([(50, 66), (72, 38)]), "needle"), ("poly", _svg(_ring(50, 66, 4, n=12)), "ink")],
+    # hysteresis comparator: the relay loop alone, rising at the upper threshold and falling at the
+    # lower one; axes through it read as a "#" at a logic block's size (about 3 mm)
+    "hysteresis": [("line", [(0.04, 0.18), (0.72, 0.18), (0.72, 0.82), (0.96, 0.82)]),
+                   ("line", [(0.96, 0.82), (0.28, 0.82), (0.28, 0.18)])],
+    # the same loop mirrored: 1 below the lower threshold, back to 0 above the upper one (under-voltage)
+    "hysteresis_low": [("line", [(0.96, 0.18), (0.28, 0.18), (0.28, 0.82), (0.04, 0.82)]),
+                       ("line", [(0.04, 0.82), (0.72, 0.82), (0.72, 0.18)])],
+    # carrier PWM: a triangle carrier and the sine reference it is compared with
+    "carrier": [("line", [(0.08 + 0.84 * k / 4, 0.18 if k % 2 == 0 else 0.82) for k in range(5)]),
+                ("line", _sine(0.08, 0.92, 0.5, -0.2, 1))],
+    # dead zone: axes and the characteristic, flat through the middle, unit slope outside
+    "deadzone": [("thin", [(0.5, 0.06), (0.5, 0.94)]), ("thin", [(0.06, 0.5), (0.94, 0.5)]),
+                 ("line", [(0.1, 0.18), (0.34, 0.5), (0.66, 0.5), (0.9, 0.82)])],
+    # rate limiter: a step in and the ramp that follows it
+    "ratelimit": [("line", [(0.08, 0.2), (0.3, 0.2), (0.3, 0.8), (0.92, 0.8)]),
+                  ("line", [(0.3, 0.2), (0.72, 0.8)])],
+    # sine and triangle reference sources: one period on a zero line
+    "sinewave": [("line", [(0.08, 0.5), (0.92, 0.5)]), ("line", _sine(0.08, 0.92, 0.5, -0.3, 1))],
+    "trianglewave": [("line", [(0.08, 0.5), (0.92, 0.5)]),
+                     ("line", [(0.08, 0.5), (0.29, 0.8), (0.71, 0.2), (0.92, 0.5)])],
+    # maximum power point tracking: a PV source's P-V curve on its axes, the peak marked
+    "mppt": [("line", [(0.14, 0.94), (0.14, 0.14), (0.94, 0.14)]), ("line", _PV_P), ("dot", _PV_TOP, 0.045)],
     # thermometer: temperature sensing
     "thermometer": [("poly", _svg(_THERMO), "white"), ("line", _svg([(50, 66), (50, 28)]), "mercury"),
                     ("poly", _svg(_ring(50, 74, 7, n=14)), "mercury_bulb")]
@@ -282,7 +320,9 @@ ICON_GROUPS = {
     "energy": ("ac", "pv", "wind", "battery", "fuelcell", "pylon", "xfmr", "dcsource", "square"),
     "components": ("capacitor", "toroid", "breaker", "heatsink", "fan"),
     "loads": ("motor", "generator", "ev", "charger", "home", "factory", "rack", "bulb", "phone", "plug", "wpt", "bolt"),
-    "measurement": ("meter", "thermometer", "chip", "monitor"),
+    "measurement": ("meter", "thermometer", "chip", "monitor", "hysteresis", "hysteresis_low", "carrier", "deadzone",
+                    "ratelimit",
+                    "sinewave", "trianglewave", "mppt"),
     "software": ("python", "database", "script", "neural", "cloud", "gear"),
 }
 ICON_INSET = 0.1        # fraction of the shorter box side kept clear around an icon
@@ -298,7 +338,9 @@ LABELS = {"acdc": "AC/DC 变换器", "dcdc": "DC/DC 变换器", "dcac": "DC/AC �
           "breaker": "断路器", "heatsink": "散热器", "fan": "风扇", "motor": "电动机", "generator": "发电机",
           "ev": "电动汽车", "charger": "充电桩", "home": "住宅负载", "factory": "工业负载", "bulb": "照明负载",
           "phone": "消费电子／适配器", "plug": "插头", "wpt": "无线充电线圈", "bolt": "电能／闪电",
-          "meter": "仪表", "thermometer": "温度计", "cloud": "云平台", "gear": "齿轮／优化"}
+          "meter": "仪表", "thermometer": "温度计", "cloud": "云平台", "gear": "齿轮／优化",
+          "hysteresis": "滞环比较器", "hysteresis_low": "滞环比较器（欠压）", "carrier": "载波比较（PWM）", "deadzone": "死区", "ratelimit": "限速（斜坡）",
+          "sinewave": "正弦给定", "trianglewave": "三角波", "mppt": "最大功率点跟踪"}
 MENU_GROUPS = (("能源与电网", ICON_GROUPS["energy"]),
                ("变换器与器件", tuple(CONVERTERS) + DEVICES + ICON_GROUPS["components"]),
                ("负载与应用", ICON_GROUPS["loads"]),
@@ -319,7 +361,7 @@ def icon_shapes(kind: str, box) -> list:
         return (round(ox + q[0] * side, 4), round(oy + q[1] * side, 4))
     out = []
     for prim in ICONS[kind]:
-        if prim[0] in ("line", "poly"):
+        if prim[0] in ("line", "poly", "thin"):
             out.append((prim[0], [p(q) for q in prim[1]], *prim[2:]))
         elif prim[0] == "rect":
             out.append(("rect", p(prim[1]), p(prim[2])))
@@ -372,7 +414,9 @@ def icon_primitives(kind: str, box, colored: bool = False) -> list[dict] | None:
         return None
     out = []
     for p in icon_shapes(kind, box):
-        if p[0] == "line":
+        if p[0] == "thin":
+            d = {"kind": "line", "points": p[1], "thin": True}
+        elif p[0] == "line":
             d = {"kind": "line", "points": p[1]}
             ink = paint(p[2] if len(p) > 2 else None, colored, line=True)
             if ink != "ink":
@@ -443,7 +487,10 @@ def tikz(g: dict, color: str = "black", colored: bool = False, mono: bool = Fals
     if g["kind"] in ICONS:
         out = []
         for prim in icon_shapes(g["kind"], (x0, y0, x1, y1)):
-            if prim[0] == "line":
+            if prim[0] == "thin":
+                # axes under a characteristic: half the line width, as the limiter's
+                out.append(rf"\draw[{color}, line width=0.5\pgflinewidth] " + " -- ".join(p(*q) for q in prim[1]) + ";")
+            elif prim[0] == "line":
                 ink = paint(prim[2] if len(prim) > 2 else None, colored, mono, line=True)
                 ink = color if ink == "ink" else "color=" + _rgb_tex(ink)
                 out.append(rf"\draw[{ink}, line join=round] " + " -- ".join(p(*q) for q in prim[1]) + ";")

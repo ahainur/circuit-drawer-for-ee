@@ -299,6 +299,99 @@
    "condition": "Ideal CCM; positive inductor current; switching transitions omitted"
   }
  ],
+ "simulation": {
+  "version": 1,
+  "ground": "Vin.a",
+  "components": {
+   "Vin": {
+    "dc": "12"
+   },
+   "S1": {
+    "ron": "10m",
+    "roff": "1G",
+    "frequency": "100k",
+    "duty": "0.59",
+    "delay": "0",
+    "rise": "20n",
+    "fall": "20n",
+    "model": "ideal_switch"
+   },
+   "S4": {
+    "ron": "10m",
+    "roff": "1G",
+    "frequency": "100k",
+    "duty": "0.59",
+    "delay": "0",
+    "rise": "20n",
+    "fall": "20n",
+    "model": "ideal_switch"
+   },
+   "S2": {
+    "ron": "10m",
+    "roff": "1G",
+    "frequency": "100k",
+    "duty": "0.39",
+    "delay": "6e-06",
+    "rise": "20n",
+    "fall": "20n",
+    "model": "ideal_switch"
+   },
+   "S3": {
+    "ron": "10m",
+    "roff": "1G",
+    "frequency": "100k",
+    "duty": "0.39",
+    "delay": "6e-06",
+    "rise": "20n",
+    "fall": "20n",
+    "model": "ideal_switch"
+   },
+   "L1": {
+    "value": "22u",
+    "initial": "0"
+   },
+   "Co": {
+    "value": "220u",
+    "initial": "18"
+   },
+   "RL": {
+    "value": "9"
+   }
+  },
+  "transient": {
+   "step": "100n",
+   "stop": "4m",
+   "max_step": "100n"
+  },
+  "probes": [
+   {
+    "name": "v_out",
+    "kind": "voltage",
+    "positive": "RL.a",
+    "negative": "RL.b"
+   },
+   {
+    "name": "i_L",
+    "kind": "current",
+    "element": "L1"
+   },
+   {
+    "name": "i_in",
+    "kind": "current",
+    "element": "Vin"
+   },
+   {
+    "name": "pwm_S1",
+    "kind": "drive",
+    "element": "S1"
+   },
+   {
+    "name": "pwm_S2",
+    "kind": "drive",
+    "element": "S2"
+   }
+  ]
+ },
  "waveform": {
   "version": 1,
   "source": "waveforms-data/four_switch_buck_boost.csv",
@@ -342,7 +435,7 @@
     "color": "#17845a"
    }
   ],
-  "circuit_signature": "d19604f8582b08528df0606e8bf56d4a342aec4fbe87aeb9ac46f2f0ce95ee91",
+  "circuit_signature": "2b49e14b1f53c9686707dc0eceab90538acadfad14ab614907151dc68b52d4f9",
   "notes": [
    {
     "kind": "text",

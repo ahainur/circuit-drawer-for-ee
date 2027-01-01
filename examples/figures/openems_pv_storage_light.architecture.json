@@ -1,0 +1,405 @@
+{
+  "kind": "system_architecture",
+  "size": [508, 276],
+  "style": "light",
+  "legend": {
+    "data": "Data",
+    "control": "Control",
+    "power": "AC power"
+  },
+  "layers": [
+    {
+      "id": "remote",
+      "box": [2, 24, 504, 49],
+      "color": "gray",
+      "header": "corner",
+      "title": "Remote services",
+      "components": [
+        {
+          "id": "ui",
+          "box": [52, 17, 88, 22],
+          "title": "OpenEMS UI",
+          "ports": {
+            "client": {
+              "side": "e",
+              "direction": "io",
+              "protocol": "JSON-RPC / WebSocket"
+            }
+          }
+        },
+        {
+          "id": "backend",
+          "box": [192, 14, 120, 28],
+          "title": "Core backend",
+          "ports": {
+            "ui": {
+              "side": "w",
+              "direction": "io",
+              "protocol": "JSON-RPC / WebSocket"
+            },
+            "relay": {
+              "side": "e",
+              "direction": "io",
+              "protocol": "WebSocket"
+            }
+          },
+          "subtitle": "Edge.Manager"
+        },
+        {
+          "id": "relay",
+          "box": [364, 17, 88, 22],
+          "title": "Edge relay",
+          "ports": {
+            "core": {
+              "side": "w",
+              "direction": "io",
+              "protocol": "WebSocket"
+            },
+            "site": {
+              "side": "s",
+              "direction": "io",
+              "protocol": "WebSocket"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "edge",
+      "box": [2, 88, 504, 97],
+      "color": "gray",
+      "header": "corner",
+      "title": "OpenEMS Edge",
+      "components": [
+        {
+          "id": "scheduler",
+          "box": [52, 18, 88, 22],
+          "title": "Scheduler",
+          "ports": {
+            "run": {
+              "side": "e",
+              "direction": "out"
+            }
+          }
+        },
+        {
+          "id": "balance",
+          "box": [192, 15, 120, 28],
+          "title": "ESS balancing",
+          "ports": {
+            "order": {
+              "side": "w",
+              "direction": "in"
+            },
+            "settings": {
+              "side": "e",
+              "direction": "in"
+            },
+            "pcc": {
+              "side": "s",
+              "direction": "in",
+              "at": 0.125
+            },
+            "state": {
+              "side": "s",
+              "direction": "in",
+              "at": 0.4166666666666667
+            },
+            "request": {
+              "side": "s",
+              "direction": "out",
+              "at": 0.7
+            }
+          },
+          "subtitle": "Self-consumption",
+          "color": "orange"
+        },
+        {
+          "id": "api",
+          "box": [364, 18, 88, 22],
+          "title": "Backend API",
+          "ports": {
+            "remote": {
+              "side": "n",
+              "direction": "io",
+              "protocol": "WebSocket"
+            },
+            "settings": {
+              "side": "w",
+              "direction": "out"
+            },
+            "pv": {
+              "side": "s",
+              "direction": "in"
+            }
+          }
+        },
+        {
+          "id": "gridCh",
+          "box": [50, 66, 92, 22],
+          "title": "Meter channels",
+          "ports": {
+            "measured": {
+              "side": "n",
+              "direction": "out"
+            },
+            "read": {
+              "side": "s",
+              "direction": "in",
+              "protocol": "Modbus"
+            }
+          }
+        },
+        {
+          "id": "essCh",
+          "box": [202, 66, 100, 22],
+          "title": "ESS channels",
+          "ports": {
+            "feedback": {
+              "side": "n",
+              "direction": "out",
+              "at": 0.4
+            },
+            "command": {
+              "side": "n",
+              "direction": "in",
+              "at": 0.74
+            },
+            "read": {
+              "side": "s",
+              "direction": "in",
+              "at": 0.4,
+              "protocol": "Modbus"
+            },
+            "write": {
+              "side": "s",
+              "direction": "out",
+              "at": 0.74,
+              "protocol": "Modbus"
+            }
+          }
+        },
+        {
+          "id": "pvCh",
+          "box": [362, 66, 92, 22],
+          "title": "PV channels",
+          "ports": {
+            "reported": {
+              "side": "n",
+              "direction": "out"
+            },
+            "read": {
+              "side": "s",
+              "direction": "in",
+              "protocol": "Modbus"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "field",
+      "box": [2, 200, 504, 73],
+      "color": "gray",
+      "header": "corner",
+      "title": "Field devices",
+      "components": [
+        {
+          "id": "grid",
+          "box": [35, 18, 122, 26],
+          "title": "Grid meter at PCC",
+          "ports": {
+            "measurement": {
+              "side": "n",
+              "direction": "out",
+              "protocol": "Modbus"
+            },
+            "ac": {
+              "side": "s",
+              "direction": "io"
+            }
+          },
+          "icon": "pylon"
+        },
+        {
+          "id": "storage",
+          "box": [177, 18, 150, 26],
+          "title": "Bidirectional battery PCS",
+          "ports": {
+            "measurement": {
+              "side": "n",
+              "direction": "out",
+              "at": 0.43333333333333335,
+              "protocol": "Modbus"
+            },
+            "dispatch": {
+              "side": "n",
+              "direction": "in",
+              "at": 0.66,
+              "protocol": "Modbus"
+            },
+            "ac": {
+              "side": "s",
+              "direction": "io"
+            }
+          },
+          "icon": "battery"
+        },
+        {
+          "id": "pv",
+          "box": [347, 18, 122, 26],
+          "title": "PV inverter",
+          "ports": {
+            "measurement": {
+              "side": "n",
+              "direction": "out",
+              "protocol": "Modbus"
+            },
+            "ac": {
+              "side": "s",
+              "direction": "out"
+            }
+          },
+          "icon": "solar"
+        }
+      ],
+      "buses": [
+        {
+          "id": "acBus",
+          "type": "power",
+          "ports": {
+            "grid": {
+              "side": "n",
+              "direction": "io",
+              "at": 0.1
+            },
+            "storage": {
+              "side": "n",
+              "direction": "io"
+            },
+            "pv": {
+              "side": "n",
+              "direction": "in",
+              "at": 0.9
+            }
+          },
+          "from": [57, 65],
+          "to": [447, 65]
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "ui.client",
+      "to": "backend.ui",
+      "type": "data",
+      "label": "JSON-RPC",
+      "label_box": [144, 37, 48, 13],
+      "duplex": true
+    },
+    {
+      "from": "backend.relay",
+      "to": "relay.core",
+      "type": "data",
+      "label_box": [316, 37, 48, 13],
+      "duplex": true
+    },
+    {
+      "from": "api.remote",
+      "to": "relay.site",
+      "type": "data",
+      "label_box": [356, 76, 48, 16],
+      "duplex": true
+    },
+    {
+      "from": "scheduler.run",
+      "to": "balance.order",
+      "type": "control",
+      "label": "Priority",
+      "label_box": [144, 102, 48, 13]
+    },
+    {
+      "from": "api.settings",
+      "to": "balance.settings",
+      "type": "control",
+      "label": "Settings",
+      "label_box": [316, 102, 48, 13]
+    },
+    {
+      "from": "gridCh.measured",
+      "to": "balance.pcc",
+      "type": "data",
+      "label": "$P_{\\mathrm{grid}}$",
+      "label_box": [129.5, 128, 48, 14],
+      "via": [
+        [98, 145],
+        [209, 145]
+      ]
+    },
+    {
+      "from": "essCh.feedback",
+      "to": "balance.state",
+      "type": "data",
+      "label": "SOC",
+      "label_box": [218, 134, 23, 16]
+    },
+    {
+      "from": "balance.request",
+      "to": "essCh.command",
+      "type": "control",
+      "label": "Setpoint",
+      "label_box": [280, 134, 42, 16]
+    },
+    {
+      "from": "pvCh.reported",
+      "to": "api.pv",
+      "type": "data",
+      "label": "Telemetry",
+      "label_box": [359, 133, 46, 16]
+    },
+    {
+      "from": "grid.measurement",
+      "to": "gridCh.read",
+      "type": "data",
+      "label_box": [52, 191, 41, 9]
+    },
+    {
+      "from": "storage.measurement",
+      "to": "essCh.read",
+      "type": "data",
+      "label_box": [199, 191, 41, 9]
+    },
+    {
+      "from": "pv.measurement",
+      "to": "pvCh.read",
+      "type": "data",
+      "label_box": [365, 191, 41, 9]
+    },
+    {
+      "from": "essCh.write",
+      "to": "storage.dispatch",
+      "type": "control",
+      "label": "Power request",
+      "label_box": [281, 191, 59, 9]
+    },
+    {
+      "from": "grid.ac",
+      "to": "acBus.grid",
+      "type": "power",
+      "duplex": true
+    },
+    {
+      "from": "storage.ac",
+      "to": "acBus.storage",
+      "type": "power",
+      "duplex": true
+    },
+    {
+      "from": "pv.ac",
+      "to": "acBus.pv",
+      "type": "power"
+    }
+  ],
+  "note": "Illustrative subset of an OpenEMS deployment, not a site wiring diagram. Example field interface: Modbus. Selected data paths and logical control requests are shown. https://openems.github.io/openems.io/openems/latest/edge/architecture.html | https://openems.github.io/openems.io/openems/latest/backend/architecture.html | https://openems.github.io/openems.io/openems/latest/component-communication/index.html"
+}

@@ -622,13 +622,13 @@ class AgentTask:
         self.synchronize(self.manager.documents[self.document_id])
         return self.status(persist=True)
 
-    def chat(self, system, stage="plan"):
+    def chat(self, system, stage="plan", model=None):
         from .ai.loop import make_chat
         from .ai.settings import CONFIG_LOCK
         editor = self.manager.editor
         with CONFIG_LOCK:
             chat = editor.chat_factory() if editor.chat_factory else make_chat(
-                system, editor.provider, editor.model, stage=stage)
+                system, editor.provider, model or editor.model, stage=stage)
         # This task owns rate-limit retries, including the service's Retry-After.
         if hasattr(getattr(chat, "client", None), "max_retries"):
             chat.client.max_retries = 0

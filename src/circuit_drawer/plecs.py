@@ -1,9 +1,62 @@
 """Native PLECS Standalone text writer (no vendor runtime needed to export)."""
 from collections import defaultdict, deque
+from pathlib import Path
+from xml.etree import ElementTree
+import hashlib
 import json
 import math
 
 from .spice import SpiceError
+
+
+def thermal_descriptions(circuit, model, bindings, base_dir):
+    """Package the selected device's XML in the native model-local thermal library."""
+    if not bindings:
+        return {}
+    classes = {'S': 'MOSFET', 'Q': 'IGBT', 'D': 'Diode'}
+    switch_ids = {p.source for p in circuit.parts if p.kind in ('S', 'Q')}
+    sheets = {p: s.name + '/' for s in circuit.subsystems for p in s.parts}
+    devices = defaultdict(list)
+    for p in circuit.parts:
+        if p.kind in classes:
+            key = p.source + '.diode' if p.kind == 'D' and p.source in switch_ids else p.source
+            devices[key].append(p)
+    files = {}
+    for key, config in bindings.items():
+        if len(devices[key]) != 1:
+            raise SpiceError(f'plecs_thermal.{key} 须对应一个原生开关或二极管，体二极管用 开关ID.diode')
+        if not isinstance(config, dict) or set(config) != {'xml', 'case_temperature_c'}:
+            raise SpiceError(f'plecs_thermal.{key} 需要 xml 与 case_temperature_c')
+        temp = config['case_temperature_c']
+        if isinstance(temp, bool) or not isinstance(temp, (int, float)) or not math.isfinite(temp) or temp <= -273.15:
+            raise SpiceError(f'{key}.case_temperature_c 须是摄氏壳温')
+        if not isinstance(config['xml'], (str, Path)):
+            raise SpiceError(f'{key}.xml 须为 PLECS 半导体 XML 的路径')
+        path = Path(base_dir or '.') / config['xml']
+        if path.suffix.lower() != '.xml':
+            raise SpiceError(f'{key} 的损耗文件须为 PLECS 半导体 XML')
+        try:
+            data = path.read_bytes()
+            root = ElementTree.fromstring(data)
+        except (OSError, ElementTree.ParseError) as exc:
+            raise SpiceError(f'{key} 无法读取半导体 XML {path.name}：{exc}') from None
+        part, = devices[key]
+        kind = classes[part.kind]
+        package = root.find('{*}Package')
+        device = None if package is None else package.find(f'{{*}}SemiconductorData[@type="{kind}"]')
+        if device is None or package.get('class') != kind:
+            raise SpiceError(f'{key} 对应独立 {kind} 方块，须选同类型的 PLECS 热描述（体二极管单独指定）')
+        digest = hashlib.sha256(data).hexdigest()
+        filename = 'device_' + digest[:16]
+        part.params['thermal'] = {'ref': 'file:' + filename, 'sha256': digest, 'file': path.name,
+                                  'vendor': package.get('vendor'), 'partnumber': package.get('partnumber'),
+                                  'case_temperature_c': temp, 'component': sheets.get(part.name, '') + part.name + '/device',
+                                  'loss_terms': [k for k in ('ConductionLoss', 'TurnOnLoss', 'TurnOffLoss')
+                                                 if device.find('{*}' + k) is not None]}
+        files[f'{model}_plecs/{filename}.xml'] = data
+    circuit.notes.append('PLECS 已绑定所选器件热描述，壳温取各器件填入值。'
+                         '原生热探针给出通态损耗和开关能量；计算效率时核对实际温度、工作范围及电端已计入的损耗。')
+    return files
 
 
 def _check_state_dependencies(circuit):
@@ -73,8 +126,15 @@ def _check_state_dependencies(circuit):
                 join(p.nodes[0], p.nodes[1]); join(p.nodes[0], p.nodes[2])
             else:
                 join(*p.nodes)
+    loads = [p for p in circuit.parts if p.kind == 'I' and 'vmin' in p.params]
+    for p in loads:
+        if root(p.nodes[0]) != root(p.nodes[1]):
+            circuit.notes.append(f'PLECS：{p.source} 恒流段的回路只经电感或其他电流源，'
+                                 '可能无法确定端电压而产生代数环。请核实负载端实际并联阻抗及储能初值。')
+    for p in loads:
+        join(*p.nodes)
     for p in circuit.parts:
-        if p.kind == 'I' and root(p.nodes[0]) != root(p.nodes[1]):
+        if p.kind == 'I' and 'vmin' not in p.params and root(p.nodes[0]) != root(p.nodes[1]):
             raise SpiceError(f'PLECS：{p.source} 的电流被强制流经电感或其他理想电流源；请显式加入实际并联通路，消除源/状态依赖')
 
 
@@ -97,6 +157,7 @@ TERMINALS = {
     'Diode': [(15, 0), (-15, 0)],
     'VoltageSource': [(20, 0), (-20, 0), (0, 25)],
     'CurrentSource': [(-20, 0), (20, 0), (0, 25)],
+    'ElectricalAlgebraicComponent': [(20, 0), (-20, 0), (10, 15), (0, 15), (-10, 15)],
     'Mosfet': [(20, 0), (-20, 0), (0, -35)],
     'Igbt': [(20, 0), (-20, 0), (0, -35)],
     'Thyristor': THYRISTOR_TERMINALS,
@@ -137,6 +198,36 @@ TRANSFORM_LIBRARY = {'abc2dq': 'Components/Control/Transformations/3ph->RRF',
 TRANSFORM_FRAME = (-15, -15, 15, 15)
 TRANSFORM_TERMINALS = [('Input', (-15, -5), 'left'), ('Output', (19, 0), 'right'), ('Input', (-15, 5), 'left')]
 GREATER = 6            # RelationalOperator / ConstantRelationalOperator Operator value for >
+ROUND_INPUTS = 3        # most inputs a round Sum / Product icon takes (PLECS manual, "Icon shape")
+ROUND, RECTANGULAR = 2, 1   # IconShape values.  PLECS 4.9.5 drops a round Product's inputs past the third on
+                            # load (2*3*5*7 gave 6) and keeps all on a rectangular one (210):
+                            # docs/verification/plecs-product-shape
+
+
+def icon_shape(inputs):
+    """Round for the usual two or three inputs, rectangular for more."""
+    return ROUND if inputs <= ROUND_INPUTS else RECTANGULAR
+
+
+DOUBLE = 9              # DataType / OutputDataType value of double (docs/verification/plecs-data-type: the
+                        # dialog shows 'double'; 16777216 + 1 is 16777217, single (8) drops the 1; 10, a
+                        # Constant's default, is 'floating point (target default)').  Sum, Product and Gain
+                        # default to 11, inheriting from their inputs: a product of comparator outputs (bool)
+                        # is int8, and a Function fed by it computes in int8 (12-05 supercap P1, PLECS 4.9.5)
+DIVISION_FLOOR = 1e-30  # below it a division gives 0, as closed_loop's ngspice expression does
+
+
+def guarded_quotient(ops):
+    """f(u) of a product with divisions, {u1}..{un} placeholders: the dividers' product D gives
+    u*/D when |D| > DIVISION_FLOOR and 0 otherwise, like ngspice's (abs(D) > 1e-30 ? x/D : 0);
+    a native Product divides by zero (the P1 input-filter voltage is 0 at t = 0).  The Function
+    syntax has min/max but no comparison: ``on`` is exactly 1 or 0 (the scaled gap is either 0 or
+    at least 1e254), and D + (1 - on) is D itself when on, 1 when not; nothing overflows."""
+    top = '*'.join(f'{{u{i}}}' for i, op in enumerate(ops, 1) if op == '*') or '1'
+    den = '*'.join(f'{{u{i}}}' for i, op in enumerate(ops, 1) if op == '/')
+    floor = DIVISION_FLOOR
+    on = f'min(max((min(abs({den}),{2 * floor!r})-{floor!r})*1e300,0),1)'
+    return f'{top}*{on}/(({den})+(1-{on}))'
 
 
 def rotate(offset, direction):
@@ -144,7 +235,7 @@ def rotate(offset, direction):
     return {'right': (x, y), 'down': (-y, x), 'left': (-x, -y), 'up': (y, -x)}[direction]
 
 
-def emit(circuit, name, numerical_resistance):
+def emit(circuit, name, numerical_resistance, loss_window=None, storage=(), core_refs=()):
     from types import SimpleNamespace
     from .export_layout import DIRS, Spot, direction_of, nearby, plan
     _check_state_dependencies(circuit)
@@ -191,7 +282,10 @@ def emit(circuit, name, numerical_resistance):
             circuit.notes.append('PLECS：设了维持 / 擎住电流的晶闸管改用 Igbt（Vf、Ron，只能正向导通）加锁存逻辑'
                                  '（Function、SignalMux、Memory，读取阳极—阴极电压），与 Simulink 导出相同；'
                                  '原生 Thyristor 没有这两个参数。')
-    plecs_kind = lambda p: 'Igbt' if p.name in latched else KINDS[p.kind]
+    def plecs_kind(p):
+        if p.kind == 'I' and 'vmin' in p.params:
+            return 'ElectricalAlgebraicComponent'
+        return 'Igbt' if p.name in latched else KINDS[p.kind]
     occupied = {n for p in parts for n in p.nodes}
     for p in [p for p in parts if p.role == 'numerical_capacitance']:
         middle = f'{p.name}_numerical_internal'
@@ -211,7 +305,7 @@ def emit(circuit, name, numerical_resistance):
     def native_direction(p, direction):
         # The planner names terminal 1's side. Native CurrentSource instead
         # points its arrow toward terminal 2 (measured in all four directions).
-        if p.kind == 'I':
+        if plecs_kind(p) == 'CurrentSource':
             dx, dy = DIRS[direction]
             return direction_of((-dx, -dy))
         return direction
@@ -229,12 +323,12 @@ def emit(circuit, name, numerical_resistance):
                     for k, (kind, pins) in drawing.get('elements', {}).items()}
         wires = [[tuple(p) for p in w] for w in drawing.get('wires', [])]
         mine = [p for p in parts if p.level == level]
-        layout = plan([SimpleNamespace(name=p.name, kind=p.kind, nodes=nodes_of(p), source=p.source, role=p.role)
+        layout = plan([SimpleNamespace(name=p.name, kind=p.kind, nodes=nodes_of(p), source=p.source, role=p.role, params=p.params)
                        for p in mine], elements, wires, pin_nodes, terminal, gate,
                       boxes=[s.box for s in circuit.subsystems] if level is None else ())
         spots = dict(layout.spots)
         for p in mine:
-            if p.kind == 'I':
+            if plecs_kind(p) == 'CurrentSource':
                 spot = spots[p.name]
                 spots[p.name] = Spot(spot.pos, native_direction(p, spot.direction), spot.element)
         return mine, layout, spots
@@ -306,6 +400,33 @@ def emit(circuit, name, numerical_resistance):
                 self.connections.append(f'Connection {{ Type Signal SrcComponent {quoted(source)} SrcTerminal {port}\n{tree}\n}}')
             return 'Schematic {\nLocation [0,0;1280,800]\nZoomFactor 1\n' + '\n'.join(self.components + self.connections) + '\n}'
 
+    def thermal_device(sheet, p, kind, params, spot):
+        """One semiconductor per heat sink; neighbouring diodes may have a different case temperature."""
+        thermal = p.params['thermal']
+        sub = Sheet(p.name, SimpleNamespace(edges={}), {})
+        sub.block(kind, 'device', {**params, 'thermal': thermal['ref'], 'Rth': 0,
+                                   'T_init': thermal['case_temperature_c']}, (155, 145), 'up')
+        sub.block('HeatSink', 'sink', {'Cth': 0, 'T_init': '', 'Width': 1}, (155, 145), 'up',
+                  frame=(-55, -45, 55, 45), show=False,
+                  extra='Terminal { Type HeatPort Position [55,0] Direction right }')
+        sub.block('ConstantTemperature', 'case', {'T': thermal['case_temperature_c']}, (275, 145), 'down')
+        sub.block('ThermalGround', 'reference', {}, (275, 185), 'up', show=False)
+        sub.connections += ['Connection { Type HeatPipe SrcComponent "sink" SrcTerminal 1 DstComponent "case" DstTerminal 1 }',
+                            'Connection { Type HeatPipe SrcComponent "reference" SrcTerminal 1 DstComponent "case" DstTerminal 2 }']
+        terminals = []
+        for i, (pin, at, way) in enumerate([('p', (155, 55), 'down'), ('n', (155, 235), 'up'),
+                                            ('gate', (55, 145), 'right')][:len(TERMINALS[kind])], 1):
+            port = 'Input' if pin == 'gate' else 'Port'
+            offset = rotate(TERMINALS[kind][i - 1], spot.direction)
+            terminals.append(f'Terminal {{ Type {port} Position [{offset[0]},{offset[1]}] Direction {direction_of(offset)} }}')
+            sub.block(port, pin, {'Index': i}, at, way)
+            if port == 'Input':
+                sub.signal_wire(pin, 1, 'device', i)
+            else:
+                sub.connections.append(f'Connection {{ Type Wire SrcComponent "{pin}" SrcTerminal 1 DstComponent "device" DstTerminal {i} }}')
+        sheet.block('Subsystem', p.name, {}, spot.pos, 'up', frame=(-20, -20, 20, 20),
+                    extra=SUBSYSTEM_FIELDS + '\n'.join(terminals) + '\n' + sub.text())
+
     def devices(sheet, mine):
         """The level's parts as blocks, and net labels on terminals the drawing does not reach."""
         for p in mine:
@@ -354,7 +475,10 @@ def emit(circuit, name, numerical_resistance):
                 params = {'Ron': ron, 's_init': 0}
                 if p.kind in ('Q', 'SCR'):
                     params['Vf'] = v['vce0'] if p.kind == 'Q' else v['vf']
-            sheet.block(kind, p.name, params, spot.pos, spot.direction)
+            if 'thermal' in v:
+                thermal_device(sheet, p, kind, params, spot)
+            else:
+                sheet.block(kind, p.name, params, spot.pos, spot.direction)
             sheet.place(kind, p.name, spot)
 
     def tags(sheet):
@@ -442,7 +566,23 @@ def emit(circuit, name, numerical_resistance):
             if p.kind not in (*GATED, 'V', 'I'):
                 continue
             tag = p.name + '_latched' if p.name in latched else p.params['signal'] + ('_gate' if p.kind in GATED else '')
-            port = 3 if p.kind in ('V', 'I') else 3
+            if p.kind == 'I' and 'vmin' in p.params:
+                # Native passive sign convention: v = Va - Vb, i enters a.
+                # The fifth terminal receives the residual of the load's I-V law.
+                at = sheet.spots[p.name].pos
+                x, y = nearby(at, (270, 80), sheet.layout.occupied + sheet.occupied)
+                cmd, mux, law = ('get_' + p.name, p.name + '_vi_set', p.name + '_load_law')
+                sheet.block('From', cmd, {'Tag': tag, 'Visibility': 1}, (x - 95, y + 25), show=False)
+                sheet.block('SignalMux', mux, {'Width': 3}, (x, y))
+                sheet.block('Function', law, {'f(u)': f'u[2]-u[3]*min(max(u[1]/{numeric(p.params["vmin"])},0),1)'},
+                            (x + 95, y))
+                sheet.signal_wire(p.name, 3, mux, 2)
+                sheet.signal_wire(p.name, 4, mux, 3)
+                sheet.signal_wire(cmd, 1, mux, 4)
+                sheet.signal_wire(mux, 1, law, 1)
+                sheet.signal_wire(law, 2, p.name, 5)
+                continue
+            port = 3
             near, way = sheet.beside(p.name, 2, 40)
             sheet.block('From', 'get_' + p.name, {'Tag': tag, 'Visibility': 1}, near, back[way], show=False)
             if 'gain' in p.params:
@@ -687,6 +827,87 @@ def emit(circuit, name, numerical_resistance):
     if panel:
         _control_panel(circuit, panel, (x0, max(r[3] for r in occupied) + ROW), top.block, top.signal_wire,
                        measurement_tags)
+    if loss_window:
+        # Average inside PLECS: switching energy is an impulse in J and would be
+        # missed by a uniformly sampled CSV. At the window end the outputs are W.
+        a, b = loss_window
+        duration = b - a
+        offset = a % duration
+        if min(offset, duration - offset) < 8 * math.ulp(b):
+            offset = 0.
+        period = f'[{duration:.17g} {offset:.17g}]'
+        def sampled_output(column, source, kind, params, extra=''):
+            if column in circuit.columns:
+                raise SpiceError(f'效率测量与已有测点重名：{column}')
+            index = len(circuit.columns)
+            y = y0 + index * ROW
+            top.block(kind, source, params, (meas_x, y), extra=extra)
+            top.block('Output', 'out_' + column, {'Index': index, 'Width': 1}, (meas_x + 330, y))
+            top.signal_wire(source, 1, 'out_' + column, 1)
+            terminals.append(f'Terminal {{ Type Output Index "{index}" }}')
+            circuit.columns.append(column)
+            return column
+
+        for ref in storage:
+            caps = [p for p in circuit.parts if p.source == ref and p.kind == 'C' and p.role == 'component']
+            drawings = [circuit.drawing, *(s.drawing for s in circuit.subsystems)]
+            if len(caps) != 1 or not any(d['elements'].get(ref, [''])[0] == 'C' for d in drawings):
+                raise SpiceError(f'efficiency.storage 中的 {ref} 须对应一个原生电容')
+            cap, = caps
+            col = 'energy_state_' + cap.name + '_V'
+            cap.params['state_voltage_column'] = sampled_output(col, 'state_' + cap.name, 'PlecsProbe', {},
+                f'Probe {{ Component {quoted(cap.name)} Path {quoted(cap.level or "")} Signals {{"Capacitor voltage"}} }}')
+        if core_refs:
+            gate_columns = {}
+            for p in circuit.parts:
+                if p.kind == 'L' and p.source in core_refs and p.role == 'component':
+                    p.params['core_current_column'] = sampled_output('core_' + p.name + '_A', 'core_' + p.name,
+                        'PlecsProbe', {}, f'Probe {{ Component {quoted(p.name)} Path {quoted(p.level or "")} Signals {{"Inductor current"}} }}')
+                if p.kind in ('S', 'Q'):
+                    tag = p.params['signal'] + '_gate'
+                    if tag not in gate_columns:
+                        gate_columns[tag] = sampled_output('core_' + p.name + '_gate_1', 'gate_read_' + p.name,
+                                                          'From', {'Tag': tag, 'Visibility': 1})
+                    p.params['gate_column'] = gate_columns[tag]
+        for p in circuit.parts:
+            thermal = p.params.get('thermal')
+            if not thermal:
+                continue
+            device = {'S': 'MOSFET', 'Q': 'IGBT', 'D': 'Diode'}[p.kind]
+            path, component = thermal['component'].rsplit('/', 1)
+            thermal['window_w'] = {}
+            for term, signal in [('conduction', 'conduction loss'), ('switching', 'switching loss'),
+                                 ('electrical', 'current')]:
+                stem = 'loss_' + p.name + '_' + term
+                column = stem + '_W'
+                if column in circuit.columns:
+                    raise SpiceError(f'热测量与已有测点重名：{column}')
+                i = len(circuit.columns)
+                y = y0 + i * ROW
+                probe = stem + '_probe'
+                top.block('PlecsProbe', probe, {}, (meas_x, y), extra=(
+                    f'Probe {{ Component {quoted(component)} Path {quoted(path)} Signals {{{quoted(device + " " + signal)}}} }}'))
+                sender, port = probe, 1
+                if term == 'electrical':
+                    # Only replace the electrical channel's own Ron/Vf. The
+                    # parallel leakage branch remains in measured input power.
+                    ron = p.params['ron']
+                    if p.kind == 'S':
+                        ron /= 1 - ron / p.params['roff']
+                    vf = p.params.get('vf', p.params.get('vce0', 0.))
+                    top.block('Function', stem + '_vi', {'f(u)': f'{ron:.17g}*u*u+{vf:.17g}*u'},
+                              (meas_x + 100, y))
+                    top.signal_wire(probe, 1, stem + '_vi', 1)
+                    sender, port = stem + '_vi', 2
+                kind = 'PeriodicImpulseAverage' if term == 'switching' else 'PeriodicAverage'
+                top.block(kind, stem, {'T_average': period}, (meas_x + 210, y))
+                # Periodic[Impulse]Average numbers its output first.
+                top.signal_wire(sender, port, stem, 2)
+                top.block('Output', 'out_' + column, {'Index': i, 'Width': 1}, (meas_x + 330, y))
+                top.signal_wire(stem, 1, 'out_' + column, 1)
+                terminals.append(f'Terminal {{ Type Output Index "{i}" }}')
+                circuit.columns.append(column)
+                thermal['window_w'][term] = column
     tr = circuit.transient
     return (f'Plecs {{\nName {quoted(name)}\nVersion "4.9"\nCircuitModel "ContStateSpace"\n'
             f'StartTime "0"\nTimeSpan "{tr["stop"]:.17g}"\nSolver "radau"\nMaxStep "{tr["max_step"]:.17g}"\n'
@@ -793,8 +1014,13 @@ def control_terminals(b):
     name, n = b.name, b.inputs
     if b.kind == 'c':
         return [(name,i) for i in range(1,n+1)], [(name,n+i) for i in range(1,b.outputs+1)]
-    if b.kind in ('input', 'const', 'carrier'):
+    if b.kind in ('input', 'const', 'carrier', 'clock'):
         return [], [(name, 1)]
+    if b.kind in ('fcn', 'minmax') or b.kind == 'product' and '/' in b.params['ops']:
+        # a Function (_control_panel.function): n > 1 inputs through a Mux, then a double cast, then f(u)
+        if n > 1:
+            return [(name + '_mux', i) for i in range(2, n + 2)], [(name, 2)]
+        return ([(name + '_dbl', 1)] if n else []), [(name, 2)]
     if b.kind in ('sum', 'product', 'mux'):
         # Native 4.9.5 Sum / Product / SignalMux put the output first;
         # inputs start at 2 (plecs-acceptance-74/math-ports-native.plecs).
@@ -805,14 +1031,12 @@ def control_terminals(b):
         return [(name, 1), (name, 2)], [(name, 3)]
     if b.kind == 'step':
         return [], [(name, 2)]
-    if b.kind == 'pulse_delay':
+    if b.kind in ('pulse_delay', 'transport_delay'):
         return [(name, 2)], [(name, 1)]
     if b.kind in ('abc2dq', 'dq2abc'):
         return [(name, 1), (name, 3)], [(name, 2)]
     if b.kind == 'dpi':
         return [(name, 1)], [(name + '_sat', 2)]
-    if b.kind in ('fcn', 'minmax') and n > 1:
-        return [(name + '_mux', i) for i in range(2, n + 2)], [(name, 2)]
     return [(name, 1)], [(name, 2)]       # gain, tf, dtf, pi, sat, delay, a one-input function
 
 
@@ -833,13 +1057,20 @@ def _control_panel(circuit, panel, origin, block, signal_wire, measurement_tags)
         block('Reference', name, params, pos, 'up', extra=extra, library=library, frame=frame)
 
     def function(b, expr, pos):
-        """A Function block over u[1..n]; a vector input from a Mux when n > 1."""
+        """A Function block over u[1..n]: its input (a Mux of the inputs when n > 1) passes a unit
+        Gain set to double first.  A Function inherits its type from its input, and comparator
+        outputs are bool: a latch's state rate (target - state)/1e-6 would be computed in int8."""
         u = {f'u{i}': f'u[{i}]' for i in range(1, b.inputs + 1)}
         block('Function', b.name, {'f(u)': expr.format(**u)}, pos)
+        if not b.inputs:
+            return
+        cast = b.name + '_dbl'
+        block('Gain', cast, {'K': 1, 'Multiplication': 1, 'OutputDataType': DOUBLE}, (pos[0] - 40, pos[1]))
+        signal_wire(cast, 2, b.name, 1)
         if b.inputs > 1:
             mux = b.name + '_mux'
-            block('SignalMux', mux, {'Width': b.inputs}, (pos[0] - 60, pos[1]))
-            signal_wire(mux, 1, b.name, 1)
+            block('SignalMux', mux, {'Width': b.inputs}, (pos[0] - 80, pos[1]))
+            signal_wire(mux, 1, cast, 1)
 
     for b in panel.blocks:
         pos = (ox + b.pos[0], oy + b.pos[1])
@@ -849,12 +1080,22 @@ def _control_panel(circuit, panel, origin, block, signal_wire, measurement_tags)
             block('From', name, {'Tag': tag, 'Visibility': 1}, pos, show=False)
         elif b.kind == 'const':
             block('Constant', name, {'Value': p['value']}, pos)
+        elif b.kind == 'clock':
+            block('Clock', name, {}, pos)
+        elif b.kind == 'lookup':
+            block('Lookup1D', name, {'x': vec([x for x, _ in p['points']]),
+                                     'f(x)': vec([y for _, y in p['points']]), 'ZeroCrossingSignals': 2}, pos)
+        elif b.kind == 'integrator':
+            block('Integrator', name, {'x0': p['initial'], 'ExternalReset': 1, 'InitialConditionSource': 1,
+                                       'UpperLimit': 'inf', 'LowerLimit': '-inf'}, pos)
         elif b.kind == 'sum':
-            block('Sum', name, {'IconShape': 2, 'Inputs': p['signs']}, pos)
+            block('Sum', name, {'IconShape': icon_shape(b.inputs), 'Inputs': p['signs'], 'DataType': DOUBLE}, pos)
         elif b.kind == 'gain':
-            block('Gain', name, {'K': p['k'], 'Multiplication': 1}, pos)
+            block('Gain', name, {'K': p['k'], 'Multiplication': 1, 'OutputDataType': DOUBLE}, pos)
+        elif b.kind == 'product' and '/' in p['ops']:
+            function(b, guarded_quotient(p['ops']), pos)
         elif b.kind == 'product':
-            block('Product', name, {'IconShape': 2, 'Inputs': p['ops']}, pos)
+            block('Product', name, {'IconShape': icon_shape(b.inputs), 'Inputs': p['ops'], 'DataType': DOUBLE}, pos)
         elif b.kind == 'tf':
             block('TransferFunction', name, {'Numerator': vec(p['num']), 'Denominator': vec(p['den']), 'X0': 0}, pos)
         elif b.kind == 'dtf':
@@ -885,6 +1126,12 @@ def _control_panel(circuit, panel, origin, block, signal_wire, measurement_tags)
             reference(name, 'Components/Control/Delays/Pulse Delay', [-15, -15, 15, 15],
                       [('Output', (19, 0), 'right'), ('Input', (-15, 0), 'left')],
                       {'T_d': p['seconds'], 'y_init': 0, 'buffer_size': 1024}, pos)
+        elif b.kind == 'transport_delay':
+            # a continuous signal's delay (a signals delay, moving average or rms); same library
+            # folder and parameter names as the Pulse Delay above
+            reference(name, 'Components/Control/Delays/Transport Delay', [-15, -15, 15, 15],
+                      [('Output', (19, 0), 'right'), ('Input', (-15, 0), 'left')],
+                      {'T_d': p['seconds'], 'y_init': 0}, pos)
         elif b.kind == 'carrier':
             block('TriangleGenerator', name, {'Min': 0, 'Max': 1, 'f': p['f'],
                                               'DutyCycle': 1 if p['shape'] == 'saw' else 0.5, 'Delay': p['delay']}, pos)
@@ -931,10 +1178,11 @@ def _control_panel(circuit, panel, origin, block, signal_wire, measurement_tags)
         x, y = ox + panel.block(lk.src[0]).pos[0], oy + panel.block(lk.src[0]).pos[1]
         signal_wire(a, pa, c, pc, junction=(x + 50, y))
     # the gates: the switch reads <signal>_gate, a drive probe reads <signal>
+    monitors = {o['origin'] for o in circuit.outputs if o['kind'] == 'control'}
     for signal, (src, port) in panel.exports.items():
         a, pa = ports[src][1][port - 1]
         x, y = ox + panel.block(src).pos[0], oy + panel.block(src).pos[1]
-        for suffix, dy in (('', -15), ('_gate', 15)):
+        for suffix, dy in ((('', 0),) if signal in monitors else (('', -15), ('_gate', 15))):
             block('Goto', 'send_' + signal + suffix, {'Tag': signal + suffix, 'Visibility': 1}, (x + 90, y + dy), show=False)
             signal_wire(a, pa, 'send_' + signal + suffix, 1, junction=(x + 50, y))
 

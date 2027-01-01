@@ -318,6 +318,7 @@
         "subfigures": [
           {
             "kind": "circuit",
+            "font_pt": 8,
             "caption": "Power stage"
           },
           {

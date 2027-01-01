@@ -108,8 +108,15 @@
   byId("menuHelpOpen").onclick = () => byId("menuHelp").showModal();
   byId("menuHelpClose").onclick = () => byId("menuHelp").close();
   const project = "https://github.com/ahainur/circuit-drawer-for-ee";
+  // Open the manual of the installed release, in the interface language.
+  const manuals = {"zh-CN": "USER_MANUAL.zh-CN.md", "zh-TW": "USER_MANUAL.zh-TW.md", en: "USER_MANUAL.en.md"};
+  window.cdGuideUrl = guide => {
+    const file = guide.replace("USER_MANUAL.zh-CN.md", manuals[document.documentElement.lang] || manuals["zh-CN"]);
+    const release = /^\d+\.\d+\.\d+$/.test(window.cdVersion || "") ? "v" + window.cdVersion : "main";
+    return project + "/blob/" + release + "/docs/" + file;
+  };
   header.querySelectorAll("[data-guide]").forEach(button => {
-    button.onclick = () => window.open(project + "/blob/main/docs/" + button.dataset.guide, "_blank", "noopener");
+    button.onclick = () => window.open(window.cdGuideUrl(button.dataset.guide), "_blank", "noopener");
   });
   const about = document.createElement("dialog");
   about.id = "menuAbout"; about.className = "menu-help"; about.setAttribute("aria-label", "关于 Circuit Drawer");

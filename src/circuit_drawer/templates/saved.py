@@ -36,16 +36,37 @@ def user_dir() -> Path:
 
 
 def _swap_switches(d: dict, kind: str) -> None:
+    sim = d.get("simulation") if isinstance(d.get("simulation"), dict) else None
     for el in d["elements"]:
         if el["kind"] in _SWITCH_PINS and el["kind"] != kind:
             old, new = _SWITCH_PINS[el["kind"]], _SWITCH_PINS[kind]
             el["pins"] = {new[old.index(k)] if k in old else k: v
                           for k, v in el["pins"].items()}
-            for o, n in zip(old, new):
-                key = f"{el['id']}.{o}"
+            renamed = {f"{el['id']}.{o}": f"{el['id']}.{n}" for o, n in zip(old, new)}
+            for key, value in renamed.items():
                 if key in d.get("netlist", {}):
-                    d["netlist"][f"{el['id']}.{n}"] = d["netlist"].pop(key)
+                    d["netlist"][value] = d["netlist"].pop(key)
+            if sim is not None:
+                _swap_simulation(sim, el["id"], kind, renamed)
             el["kind"] = kind
+
+
+def _swap_simulation(sim: dict, element: str, kind: str, renamed: dict[str, str]) -> None:
+    """Keep a template's simulation valid when its switch symbol changes."""
+    if sim.get("ground") in renamed:
+        sim["ground"] = renamed[sim["ground"]]
+    for probe in sim.get("probes", []):
+        for side in ("positive", "negative"):
+            if probe.get(side) in renamed:
+                probe[side] = renamed[probe[side]]
+    cfg = sim.get("components", {}).get(element)
+    if isinstance(cfg, dict) and "model" in cfg:
+        if kind == "igbt":
+            cfg["model"] = "simplified_igbt"
+            cfg.setdefault("vce0", "1")
+        else:
+            cfg["model"] = "ideal_switch"
+            cfg.pop("vce0", None)
 
 
 class SavedTemplate:
@@ -57,6 +78,8 @@ class SavedTemplate:
         self.TITLE = meta.get("title", self.NAME)
         self.ALIASES = tuple(meta.get("aliases", ()))
         self.DESCRIPTION = meta.get("description", "")
+        # what the bundled simulation section models (operating point, held-off legs)
+        self.SIMULATION_NOTE = meta.get("simulation_note", "")
         self.DEFAULT_PROFILE = get_profile(
             meta.get("default_profile", meta.get("checked_profile", "ieee-single"))).name
         self.table = data["layout"]

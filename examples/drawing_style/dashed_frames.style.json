@@ -1,0 +1,17 @@
+{
+  "format": "circuit-drawer.drawing-style/1",
+  "name": "虚线分级框、彩色测量线",
+  "source": "按本项目的 LLC 样图写成，不取自任何论文",
+  "text": {"family": "times", "size_pt": 9},
+  "circuit": {"line_pt": 0.7},
+  "sheet": {"width_cm": 18.1},
+  "frames": {
+    "fill": null, "border": "dashed", "border_pt": 1.1, "border_colors": ["#5b2d91", "#c0262d", "#0f766e", "#c99700", "#2a55b0"],
+    "title": "above", "title_align": "center", "title_style": "italic", "title_pt": 10.5, "control": false
+  },
+  "signals": {
+    "colors": ["#17a34a", "#2a55b0", "#c0262d", "#e8742a", "#a3278f", "#1e9dbf"], "other": "#000000", "gate": "#000000", "line_pt": 1.1,
+    "head": "triangle", "head_pt": 5.5, "sensor": "ring", "label_style": "bold-italic", "label_colored": true
+  },
+  "blocks": {"fill": ["#ffffff"], "border": "#000000", "border_pt": 1, "style": "bold"}
+}

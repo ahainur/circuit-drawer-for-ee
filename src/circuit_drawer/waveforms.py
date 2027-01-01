@@ -27,13 +27,18 @@ from .layout import Layout
 from .modes import modes_of
 from .pmsm import QUANTITIES as MOTOR_QUANTITIES
 from .pipeline import LayoutRejected, render_modes
-from .profiles import get_profile
+from .profiles import Profile, get_profile
 from .regions import INKS, LINE_HEAD, Callout, ink_rgb, ink_tikz, valid_ink
 from .validate import ARROW_TEXT, check
+from .waveform_source import unaccepted
 from . import waveform_insets as insets
 
 MAX_BYTES = 64 * 1024 * 1024
 MAX_ROWS = 1_000_000
+# the time column and one per probe: a run with every probe the simulation allows (spice.MAX_PROBES,
+# 32) writes 33 columns, and its own record has to read back (12-07 supercap trial run: a diagnostic
+# copy with 32 probes could not be read under the old limit of 32 columns in all)
+MAX_COLUMNS = 33
 # Complete resonant periods retain short commutations and repeated states.
 MAX_BOUNDARIES = 257
 UNITS = {"s": 1.0, "ms": 1e-3, "us": 1e-6}
@@ -55,6 +60,17 @@ MODE_GAP_PT = 8
 ROW_CM, ROW_GAP_CM = 1.55, .3
 # About this many labelled values on a value axis, at a 1/2/5 x 10^n step.
 Y_TICKS = 3
+# A time slice of the drawn trace holding more switching periods than this is filled from its lowest
+# to its highest sample: up to two periods the four points kept per slice still follow the shape.
+BAND_PERIODS = 2
+# A move counts as half a period when it covers this share of the slice's range, so that solver noise
+# is no period while ripple riding on a start-up ramp up to three times as high still is.
+BAND_SWING = .25
+# How far a drawn line may pass from a recorded sample, of the channel's range in the window, where the figure has
+# points left for it; and the step between two neighbouring samples that counts as an edge (a gate, a trip).
+FOLLOW, EDGE = .02, .5
+# Use the constant-trace scale for relative changes below a part per trillion (solver roundoff).
+DC_SCALE_TOL = 1e-12
 # Space kept between neighbouring t0, t1, ... labels when they crowd (cm).
 LABEL_GAP_CM = .05
 # Manual notes (waveform.notes): text, an arrow, or a small open circle on a
@@ -77,6 +93,44 @@ LEGEND_LINE_CM, LEGEND_GAP_CM = .3, .12  # short colour key and text separation
 PT_CM = 2.54 / 72.27
 CHART_LEFT_CM, CHART_RIGHT_CM = 1.25, .3
 CHART_TOP_CM, CHART_BOTTOM_CM = .65, .75
+CARD_TOP_CM = .12         # above the first axis of a chart without t0, t1, ... on a card
+# A figure of data that no acceptance run made says so on a line of its own under the time axis
+# (waveform_source.unaccepted): this many times the type size high.
+MARK_LINES = 1.5
+MARK_INK = "red!75!black"
+# Value-axis titles are printed rotated, left of each row, in the profile's type size: one size
+# across the figure, as IEEE asks, so a long title is never shrunk. A title that would come within
+# TITLE_SPACING_CM of the next row's title (12-08: "数值电容供电流 [A]" ran into it) is set on two
+# lines: the unit alone on the second when the name fits one line, else broken at a space or a
+# Latin/CJK boundary, else between CJK characters (as Chinese typesetting allows). Rows grow
+# taller only when two lines still do not fit. All titles share one centre so they line up, clear
+# of the widest tick number; when that block does not fit CHART_LEFT_CM the left margin widens and
+# the plot narrows, so the figure keeps its column width.
+TITLE_X_CM = 1.05          # centre of a one-line title left of the axis (the layout before 12-08)
+TITLE_SPACING_CM = .15     # kept between the ends of neighbouring rows' titles: half the row gap
+TITLE_EDGE_CM = .05        # kept between the title block and the paper's left edge
+TITLE_TICK_GAP_CM = .08    # about 2.3 pt: what the old fixed offset left beside a five-character tick
+                           # such as 11.96 (most of the 12-05 supercap figures), which reads clearly
+TICK_X_CM = .1             # tick numbers are anchored this far left of the axis
+TIKZ_INNER_SEP_EM = .3333  # TikZ's default inner sep around a node's text
+# Advance widths (em) of the chart's text glyphs: mathptmx sets Times, whose widths are the Adobe
+# Times-Roman metrics below (printable ASCII in order). A CJK character is one em; any other glyph
+# is taken as OTHER_GLYPH_EM. A subscript is set at TeX's script size, 6 pt beside 8 pt text.
+TIMES_EM = dict(zip(
+    " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~",
+    (.25, .333, .408, .5, .5, .833, .778, .333, .333, .333, .5, .564, .25, .333, .25, .278,
+     .5, .5, .5, .5, .5, .5, .5, .5, .5, .5, .278, .278, .564, .564, .564, .444, .921,
+     .722, .667, .667, .722, .611, .556, .722, .722, .333, .389, .722, .611, .889,
+     .722, .722, .556, .722, .667, .556, .611, .722, .722, .944, .722, .722, .611,
+     .333, .278, .333, .469, .5, .333,
+     .444, .5, .444, .5, .444, .333, .5, .5, .278, .278, .5, .278, .778,
+     .5, .5, .5, .5, .333, .389, .278, .5, .5, .722, .5, .5, .444,
+     .48, .2, .48, .541), strict=True))
+OTHER_GLYPH_EM = .6
+SCRIPT_SCALE = .75
+MAX_ROW_CM = 12            # the plot style's own upper limit for a row's height
+# A CJK line does not start with closing punctuation or end with opening punctuation.
+NO_LINE_START, NO_LINE_END = set("，。、：；！？）】」』〉》"), set("（【「『〈《")
 NOTE_LIMITS = {"font_pt": (5, 20), "line_pt": (.1, 2), "radius_cm": (.02, .3)}
 NUDGE_CM = .01  # ordinary arrow key; Shift moves ten times as far
 CHANNEL_UNITS = {unit: unit.replace("_", "/") for unit in
@@ -92,15 +146,24 @@ def column_defaults(column: str) -> dict[str, str]:
     return {"label": column, "unit": ""}
 
 
+def channel_of(name: str, columns) -> str | None:
+    """The one column a probe's name means: the column itself, or the one whose name is it plus the unit suffix
+    the CSV exporter adds.  None when there is none, or more than one."""
+    matches = [name] if name in columns else [c for c in columns if column_defaults(c)["label"] == name]
+    return matches[0] if len(matches) == 1 else None
+
+
 @dataclass
 class Data:
     columns: dict[str, array]
     time: array
 
 
-def parse_csv(raw: bytes, time_column: str | None = None, time_unit="s") -> Data:
-    if len(raw) > MAX_BYTES:
-        raise ValueError("CSV 最大支持 64 MiB")
+def parse_csv(raw: bytes, time_column: str | None = None, time_unit="s", *, max_bytes: int = MAX_BYTES,
+              max_rows: int = MAX_ROWS, max_columns: int = MAX_COLUMNS) -> Data:
+    """Limits guard files people load; a run this program wrote itself may pass larger ones."""
+    if len(raw) > max_bytes:
+        raise ValueError(f"CSV 最大支持 {max_bytes // (1024 * 1024)} MiB")
     if time_unit not in UNITS:
         raise ValueError("时间单位请选择 s、ms 或 us")
     try:
@@ -113,8 +176,11 @@ def parse_csv(raw: bytes, time_column: str | None = None, time_unit="s") -> Data
         dialect = csv.excel
     reader = csv.reader(io.StringIO(text), dialect)
     headers = [h.strip() for h in next(reader, [])]
-    if not 2 <= len(headers) <= 32 or any(not h or len(h) > 120 for h in headers):
-        raise ValueError("CSV 第一行需为 2～32 个非空列名（每列名最多 120 字）")
+    if len(headers) > max_columns:
+        raise ValueError(f"CSV 有 {len(headers)} 列，超过上限 {max_columns} 列（时间加 {max_columns - 1} 个通道）；"
+                         "请减少通道，或只导出要看的通道")
+    if len(headers) < 2 or any(not h or len(h) > 120 for h in headers):
+        raise ValueError(f"CSV 第一行需为 2～{max_columns} 个非空列名（每列名最多 120 字）")
     if len(set(headers)) != len(headers):
         raise ValueError("CSV 列名不能重复")
     time_column = time_column or headers[0]
@@ -136,7 +202,7 @@ def parse_csv(raw: bytes, time_column: str | None = None, time_unit="s") -> Data
         for key, value in zip(headers, values):
             columns[key].append(value)
         count += 1
-        if count > MAX_ROWS:
+        if count > max_rows:
             raise ValueError("CSV 最大支持 100 万行")
     if count < 2:
         raise ValueError("CSV 至少需要两行数值")
@@ -180,6 +246,11 @@ def validate_settings(lay: Layout, cfg: dict, data: Data, *, bound=False) -> dic
         raise ValueError("waveform 需为设置对象")
     if cfg.get("version") != 1:
         raise ValueError("不支持的 waveform 版本")
+    if "run_source" in cfg:
+        from .waveform_source import validate_source
+        validate_source(cfg["run_source"], cfg.get("sha256"))
+        if cfg["run_source"]["kind"] == "ngspice" and (cfg.get("time_column") != "time_s" or cfg.get("time_unit") != "s"):
+            raise ValueError("原生 ngspice 记录的时间列为 time_s，单位为秒。")
     if "mode_source" in cfg:
         from .modes import validate_source
         try:
@@ -194,6 +265,8 @@ def validate_settings(lay: Layout, cfg: dict, data: Data, *, bound=False) -> dic
     if cfg.get("arrange", "stack") not in ARRANGEMENTS:
         raise ValueError(f"waveform.arrange 只能是 {' / '.join(ARRANGEMENTS)}："
                          f"{cfg.get('arrange')!r}")
+    if type(cfg.get("time_marks", True)) is not bool:
+        raise ValueError("waveform.time_marks 只能是 true 或 false：没有分界时，时间范围两端标不标 t0、t1")
     window = [_number(t) for t in cfg.get("window", [])]
     if len(window) != 2 or not data.time[0] <= window[0] < window[1] <= data.time[-1]:
         raise ValueError("显示范围必须位于 CSV 时间范围内，且起点小于终点")
@@ -243,6 +316,8 @@ def validate_settings(lay: Layout, cfg: dict, data: Data, *, bound=False) -> dic
     insets.validate(cfg, set(data.columns) - {cfg.get("time_column")})
     from .waveform_xy import validate as validate_xy
     validate_xy(cfg, data)
+    from .waveform_spectrum import validate as validate_spectrum
+    validate_spectrum(cfg)
     return cfg
 
 
@@ -317,23 +392,144 @@ def _check_notes(cfg: dict, channels: set) -> None:
                     raise ValueError(f"{name}.{field} 需为 {lo:g}～{hi:g} 的有限数值")
 
 
-def samples(data: Data, column: str, window: list[float], budget=2400) -> list[list[float]]:
-    """Time-ordered first/min/max/last per bucket. Never average away spikes.
+def _turns(values, first: int, last: int, swing: float) -> int:
+    """How often the samples first..last-1 turn round, counting only moves of at least ``swing``."""
+    turns, way = 0, 0
+    top = bottom = values[first]
+    for i in range(first + 1, last):
+        v = values[i]
+        if v > top:
+            top = v
+        if v < bottom:
+            bottom = v
+        if way <= 0 and v - bottom >= swing:
+            turns, way, top = turns + (way < 0), 1, v
+        elif way >= 0 and top - v >= swing:
+            turns, way, bottom = turns + (way > 0), -1, v
+    return turns
 
-    Include neighbours of the view edges, then clip at render time. Keep each
-    channel's own extrema (not the indices from some other channel).
+
+def _follow(time, values, kept: list[int], tolerance: float, limit: int) -> list[int] | None:
+    """The samples a line through ``kept`` needs besides them to pass every sample between them within
+    ``tolerance``; None when that takes more than ``limit``."""
+    extra, spans = [], list(zip(kept, kept[1:]))
+    while spans:
+        a, b = spans.pop()
+        if b - a < 2:
+            continue
+        slope, worst, at = (values[b] - values[a]) / (time[b] - time[a]), tolerance, None
+        for i in range(a + 1, b):
+            gap = abs(values[i] - values[a] - slope * (time[i] - time[a]))
+            if gap > worst:
+                worst, at = gap, i
+        if at is not None:
+            if len(extra) >= limit:
+                return None
+            extra.append(at)
+            spans += [(a, at), (at, b)]
+    return extra
+
+
+def trace(data: Data, column: str, window: list[float], budget=2400) -> tuple[list, list]:
+    """What a chart draws of one column over a window: (points, bands), see drawn()."""
+    return drawn(data, column, window, budget)[:2]
+
+
+def drawn(data: Data, column: str, window: list[float], budget=2400) -> tuple[list, list, list]:
+    """What a chart draws of one column over a window: (points, bands, slanted).
+
+    ``points`` are time-ordered first/min/max/last per time slice; spikes are never averaged away.
+    The slices are equally long. A record's step may change on the way (a coarse start, then a fine
+    step), and slices holding equally many rows would then spread the coarse part over dozens of
+    switching periods each: four points of such a slice join up into a slow sawtooth the circuit
+    never had.
+
+    ``bands`` are closed outlines [[t, value], ...] from the highest down to the lowest sample of
+    neighbouring slices that hold more than BAND_PERIODS periods (one is enough beside such a slice).
+    No line can show those periods at this scale, so the chart fills the range they cover.
+
+    Those four points alone draw a latch that trips late in its slice as a ramp over the whole slice, and a short
+    protection pulse as a triangle.  The points the flat slices leave over go to the slices whose line strays from
+    the record (_follow), the ones that need the fewest first, so that both samples beside a rare edge are drawn.
+    ``slanted`` are the times of the edges the budget did not reach.
+
+    Include neighbours of the view edges, then clip at render time. Keep each channel's own extrema
+    (not the indices from some other channel).
     """
-    start = max(0, bisect_left(data.time, window[0]) - 1)
-    stop = min(len(data.time), bisect_right(data.time, window[1]) + 1)
-    values = data.columns[column]
-    step = max(1, math.ceil((stop - start) / max(1, budget // 4)))
-    kept = []
-    for first in range(start, stop, step):
-        last = min(first + step, stop)
-        ids = {first, last - 1, min(range(first, last), key=values.__getitem__),
-               max(range(first, last), key=values.__getitem__)}
-        kept.extend(sorted(ids))
-    return [[data.time[i], values[i]] for i in kept]
+    time, values = data.time, data.columns[column]
+    inside, end = bisect_left(time, window[0]), bisect_right(time, window[1])
+    start, stop = max(0, inside - 1), min(len(time), end + 1)
+    if stop - start <= budget // 4:
+        return [[time[i], values[i]] for i in range(start, stop)], [], []
+    slices = max(1, (budget - 2) // 4)        # two points go to the neighbours outside the view
+    width = (window[1] - window[0]) / slices
+    kept, bands, run, lines, cells = list(range(start, inside)), [], [], [], []
+
+    def close():
+        if run:
+            (t0, _, hi0, _, lo0, _), (*_, t1) = run[0], run[-1]
+            hi1, lo1 = run[-1][2], run[-1][4]
+            bands.append([[t0, hi0], *([r[1], r[2]] for r in run), [t1, hi1],
+                          [t1, lo1], *([r[3], r[4]] for r in reversed(run)), [t0, lo0]])
+            run.clear()
+
+    first = inside
+    for k in range(1, slices + 1):
+        last = end if k == slices else bisect_left(time, window[0] + k * width, first, end)
+        if last <= first:
+            continue                          # the step is longer than the slice; the line goes on
+        low = min(range(first, last), key=values.__getitem__)
+        high = max(range(first, last), key=values.__getitem__)
+        kept.extend(sorted({first, last - 1, low, high}))
+        swing = (values[high] - values[low]) * BAND_SWING
+        cells.append((first, last, low, high, _turns(values, first, last, swing)
+                      if last - first > 4 * BAND_PERIODS and swing > 0 else 0))
+        first = last
+    filled = [cell[4] > 2 * BAND_PERIODS for cell in cells]
+    for order in (range(1, len(cells)), range(len(cells) - 2, -1, -1)):
+        step = 1 if order.step > 0 else -1
+        for k in order:
+            # just over two periods per slice: the count wavers, and the band would be in pieces a slice long
+            filled[k] = filled[k] or filled[k - step] and cells[k][4] > BAND_PERIODS
+    for (first, last, low, high, _), full in zip(cells, filled):
+        if full:
+            run.append((time[first], time[high], values[high], time[low], values[low], time[last - 1]))
+        else:
+            close()
+            lines.append((first, last, low, high))
+    close()
+    kept.extend(range(end, stop))
+    drawn_values = [values[i] for i in kept]
+    height = max(drawn_values) - min(drawn_values)
+    left, wanted, slanted = budget - len(kept), [], []
+    for first, last, low, high in lines:
+        if values[high] - values[low] > FOLLOW * height:
+            corners = sorted({first, last - 1, low, high})
+            wanted.append((_follow(time, values, corners, FOLLOW * height, budget // 8), corners))
+    for extra, corners in sorted(wanted, key=lambda item: budget if item[0] is None else len(item[0])):
+        if extra is not None and len(extra) <= left:
+            kept.extend(extra)
+            left -= len(extra)
+            continue
+        have = set(corners)
+        slanted.extend(time[i] for i in range(corners[0] + 1, corners[-1] + 1)
+                       if abs(values[i] - values[i - 1]) >= EDGE * height and not {i - 1, i} <= have)
+    return [[time[i], values[i]] for i in sorted(kept)], bands, sorted(slanted)
+
+
+def edge_window(data: Data, column: str, window: list[float], at: float, budget=2400) -> list[float]:
+    """The widest window around ``at``, halving ``window``, in which every edge of the column is drawn upright."""
+    left, right = window
+    while drawn(data, column, [left, right], budget)[2]:
+        width = (right - left) / 2
+        left = min(max(left, at - width / 2), right - width)
+        right = left + width
+    return [left, right]
+
+
+def samples(data: Data, column: str, window: list[float], budget=2400) -> list[list[float]]:
+    """The points alone, see trace()."""
+    return trace(data, column, window, budget)[0]
 
 
 def last_period(data: Data, column: str) -> list[float]:
@@ -416,6 +612,12 @@ class WaveStore:
         return path.read_bytes()
 
     def import_csv(self, lay: Layout, req: dict, profile: str = "ieee-single", *, target="overview") -> dict:
+        cfg = self.import_settings(lay, req)
+        return self.preview(lay, cfg, profile, target=target)
+
+    def import_settings(self, lay: Layout, req: dict) -> dict:
+        """Capture the CSV in the project, independently of the view that will display it."""
+        source = None
         if "text" in req:
             if not isinstance(req["text"], str):
                 raise ValueError("CSV 内容需为文本")
@@ -426,9 +628,34 @@ class WaveStore:
             raw, name = self._bytes(source), source.stem
         data = parse_csv(raw, req.get("time_column"), req.get("time_unit", "s"))
         sha = hashlib.sha256(raw).hexdigest()
-        name = re.sub(r"[^\w-]+", "_", name).strip("_")[:60] or "waveform"
-        destination = self.path.parent / "waveforms-data" / f"{name}_{sha[:16]}.csv"
+        from . import screen_mark
+        from .waveform_source import SCREENED, imported_source, unaccepted
+        previous = earlier = lay.extra.get("waveform", {})
+        said = screen_mark.paper_of(source) if source else req.get("run_source")
+        # Whose a file is, only what comes with it tells.  What the project says of the same bytes, had before from
+        # wherever, holds for its own snapshot read anew (another time column, say), not for a file brought in now.
+        if source and previous.get("sha256") == sha and self._resolve(previous.get("source")) == source:
+            looked = unaccepted(previous) is not None
+        elif source:
+            looked = screen_mark.owns(source)
+            if screen_mark.original(source, sha):
+                earlier = {}
+        else:
+            looked = (screen_mark.named(req.get("filename", ""))
+                      or screen_mark.known(sha, len(raw), self.path.parent, said))
+        # what came with a screening's file is read with care: copied while the screening ran, it is not in its last form
+        record = imported_source(None if looked else source, sha, earlier, req.get("external") is True,
+                                 None if looked else req.get("run_source"),
+                                 screened=screen_mark.as_imported(said, sha, [data.time[0], data.time[-1]]) if looked else None)
+        name = re.sub(r"[^\w-]+", "_", name).strip("_") or "waveform"
+        # the snapshot of a quick screening's data says so in its name, and any snapshot of a run's says beside it
+        # whose it is, for the next one who takes it
+        looked = isinstance(record, dict) and record.get("kind") == SCREENED
+        file = screen_mark.snapshot_name(name, sha) if looked else f"{name[:60]}_{sha[:16]}.csv"
+        destination = self.path.parent / "waveforms-data" / file
         store_csv_snapshot(destination, raw, sha)
+        if record is not None and record != {"kind": "external"}:
+            screen_mark.write_origin(destination, record)
         time_column = req.get("time_column") or next(iter(data.columns))
         channels = []
         for key in data.columns:
@@ -446,13 +673,17 @@ class WaveStore:
                "relative_time": True,
                "window": window, "boundaries": window[:], "intervals": [None],
                "channels": channels, "circuit_signature": circuit_signature(lay)}
-        previous = lay.extra.get("waveform", {})
+        if record is not None:
+            cfg["run_source"] = record
+        from .design_match import CONTROL_READ
+        if (previous or {}).get("sha256") == sha and CONTROL_READ in previous:
+            cfg[CONTROL_READ] = previous[CONTROL_READ]
         # A repeated run may reuse confirmed ranges/bindings, but only when the
         # columns and new time span still support them. Never invent a binding.
         if previous:
             candidate = {**cfg, **{k: deepcopy(previous[k]) for k in
                          ("window", "boundaries", "intervals", "channels", "display_unit", "relative_time",
-                          "period_column", "slice_style", "arrange", "notes", "label_offsets", "xy", "insets", "plot_style", "grid")
+                          "period_column", "slice_style", "arrange", "notes", "label_offsets", "xy", "insets", "plot_style", "grid", "time_marks")
                           if k in previous}}
             try:
                 if candidate.get("period_column"):
@@ -470,40 +701,48 @@ class WaveStore:
                         cfg[field] = deepcopy(previous[field])
                     except ValueError:
                         pass
-        return self.preview(lay, cfg, profile, target=target)
+        return cfg
 
     def preview(self, lay: Layout, cfg: dict, profile: str = "ieee-single", *, target="overview") -> dict:
         data = self.read(cfg)
         validate_settings(lay, cfg, data)
-        channels = plot_channels(data, cfg)
+        from .style_presets import wave_settings
+        # the page draws the preset's colours; the settings it edits keep their own
+        drawn, preset = wave_settings(lay.to_dict(), cfg, profile)
+        channels = plot_channels(data, drawn)
         from .auto_modes import source_status
         current = deepcopy(lay)
         current.extra["waveform"] = cfg
+        status = source_status(current, profile, self.path.parent)
         from .waveform_xy import preview as xy_preview
-        sheet = paper(cfg, profile, target, [m.get("name") for m in lay.modes])
+        sheet = paper(drawn, profile, target, [m.get("name") for m in lay.modes], channels=channels)
         if cfg.get("insets"):
-            sheet["insets"] = insets.objects(data, cfg, sheet, channels)
+            sheet["insets"] = insets.objects(data, drawn, sheet, channels)
         return {"config": cfg, "columns": list(data.columns), "rows": len(data.time),
-                "xy": xy_preview(data, cfg, profile, [m.get("name") for m in lay.modes]),
+                "xy": xy_preview(data, cfg, profile, [m.get("name") for m in lay.modes], preset),
                 "column_defaults": {column: column_defaults(column) for column in data.columns
                                     if column != cfg["time_column"]},
                 "paper": sheet, "plot_defaults": insets.new_style(),
                 "extent": [data.time[0], data.time[-1]], "channels": channels,
-                "stale": source_status(current, profile, self.path.parent)["waveform_stale"],
+                "stale": status["waveform_stale"], "source_status": status["waveform_status"],
+                "source_note": status["waveform_note"],
                 "binding_errors": [i for i, name in enumerate(cfg["intervals"])
                                    if name is not None and sum(m.get("name") == name for m in lay.modes) != 1]}
+
+
+SUBSCRIPT_LABEL = re.compile(r"[A-Za-z]+_[A-Za-z0-9]+")
+TEX_ESCAPES = {"\\": r"\textbackslash{}", "{": r"\{", "}": r"\}", "$": r"\$",
+               "&": r"\&", "#": r"\#", "%": r"\%", "_": r"\_",
+               "~": r"\textasciitilde{}", "^": r"\textasciicircum{}"}
 
 
 def _text(value: str) -> str:
     # CSV headings are data, not executable TeX. Simple i_L / v_out labels
     # receive a subscript; all other text is escaped.
-    if re.fullmatch(r"[A-Za-z]+_[A-Za-z0-9]+", value):
+    if SUBSCRIPT_LABEL.fullmatch(value):
         a, b = value.split("_")
         return rf"${a}_{{\mathrm{{{b}}}}}$"
-    escapes = {"\\": r"\textbackslash{}", "{": r"\{", "}": r"\}", "$": r"\$",
-               "&": r"\&", "#": r"\#", "%": r"\%", "_": r"\_",
-               "~": r"\textasciitilde{}", "^": r"\textasciicircum{}"}
-    return "".join(escapes.get(c, c) for c in value)
+    return "".join(TEX_ESCAPES.get(c, c) for c in value)
 
 
 def mode_tags(cfg: dict, names: list) -> list[int | None]:
@@ -513,17 +752,24 @@ def mode_tags(cfg: dict, names: list) -> list[int | None]:
 
 def nice_ticks(lo: float, hi: float, count: int = Y_TICKS) -> list[float]:
     """Round values inside [lo, hi] at a 1/2/5 x 10^n step, at least two."""
-    raw = (hi - lo) / max(1, count - 1)
+    if lo == hi:
+        return [lo]
+    raw = max((hi - lo) / max(1, count - 1), math.ulp(max(abs(lo), abs(hi))))
     mag = 10 ** math.floor(math.log10(raw))
+    if not mag:
+        return [lo, hi]
     steps = [m * mag for m in (.1, .2, .5, 1, 2, 5, 10)]
     k = next(i for i, step in enumerate(steps) if step >= raw * (1 - 1e-9))
     while True:
         step = steps[k]
         # Tolerance for window ends like 19.999999995 us read from the CSV.
         first = math.ceil(lo / step - 1e-6)
-        ticks = [round(n * step, 12) for n in range(first, math.floor(hi / step + 1e-6) + 1)]
-        if len(ticks) >= 2 or k == 0:
+        places = -math.floor(math.log10(step) + 1e-9)
+        ticks = sorted({round(n * step, places) for n in range(first, math.floor(hi / step + 1e-6) + 1)})
+        if len(ticks) >= 2:
             return ticks
+        if k == 0:
+            return [lo, hi]
         k -= 1
 
 
@@ -547,7 +793,7 @@ def axis(channel: dict, points: list, window: list[float]) -> dict:
     if is_binary(visible):
         return {"range": [-.15, 1.15], "ticks": [0.0, 1.0], "labels": ["0", "1"]}
     lo, hi = min(visible), max(visible)
-    pad = (hi - lo) * .08 if hi != lo else max(abs(hi) * .05, .05)
+    pad = max(abs(hi) * .05, .05) if math.isclose(lo, hi, rel_tol=DC_SCALE_TOL) else (hi - lo) * .08
     lo, hi = lo - pad, hi + pad
     ticks = nice_ticks(lo, hi)
     return {"range": [lo, hi], "ticks": ticks, "labels": [tick_label(v, ticks) for v in ticks]}
@@ -557,6 +803,104 @@ def axis_title(channel: dict) -> str:
     # A dimensionless channel (PWM, unit "1") gets no "[1]".
     unit = channel.get("unit", "")
     return _text(channel["label"]) + (f" [{_text(unit)}]" if unit not in ("", "1") else "")
+
+
+def glyphs_em(text: str) -> float:
+    """Printed width (em) of plain text in the chart's fonts."""
+    return sum(1. if has_wide(c) else TIMES_EM.get(c, OTHER_GLYPH_EM) for c in text)
+
+
+def _title_words(channel: dict) -> list[tuple[str, str, float]]:
+    """(TeX, separator before it, width in em) of each piece a title may break between: a CJK
+    character, a run of other characters up to a space, and the unit. A subscript label (i_L) is
+    one formula, never split."""
+    label, unit = channel["label"], channel.get("unit", "")
+    if SUBSCRIPT_LABEL.fullmatch(label):
+        a, b = label.split("_")
+        words = [(_text(label), "", glyphs_em(a) + SCRIPT_SCALE * glyphs_em(b))]
+    else:
+        raw, gap = [], ""
+        for c in label:
+            if c.isspace():
+                gap = " " if raw else ""
+            elif has_wide(c) or not raw or gap or has_wide(raw[-1][0][-1]):
+                raw.append((c, gap))
+                gap = ""
+            else:
+                raw[-1] = (raw[-1][0] + c, raw[-1][1])
+        words = [("".join(TEX_ESCAPES.get(c, c) for c in text), sep, glyphs_em(text)) for text, sep in raw]
+    if unit not in ("", "1"):
+        words.append((f"[{_text(unit)}]", " ", glyphs_em(f"[{unit}]")))
+    return words
+
+
+def _line(words: list) -> tuple[str, float]:
+    """TeX and printed width (em) of words set on one line."""
+    tex = "".join((sep if i else "") + text for i, (text, sep, _) in enumerate(words))
+    return tex, sum(em + (glyphs_em(sep) if i else 0) for i, (_, sep, em) in enumerate(words))
+
+
+def title_lines(channel: dict, room: float, font_pt: float) -> list[tuple[str, float]]:
+    """(TeX, printed width in cm) of each line of a value-axis title: the whole title when it fits
+    ``room`` (cm), else two lines, never breaking a Latin word, a formula or the unit. Breaks, in
+    order of preference: before the unit when the name fits one line; at a space or a Latin/CJK
+    boundary; between CJK characters. Among breaks of one kind that fit, the most even lines win.
+    A line may still exceed ``room``; the caller then grows the rows."""
+    em = font_pt * PT_CM
+    words = _title_words(channel)
+    whole = (axis_title(channel), _line(words)[1] * em)
+    if whole[1] <= room:
+        return [whole]
+    splits = [k for k in range(1, len(words))
+              if words[k][0][0] not in NO_LINE_START and words[k - 1][0][-1] not in NO_LINE_END]
+    if not splits:
+        return [whole]
+    width = lambda part: _line(part)[1] * em
+    longer = lambda k: max(width(words[:k]), width(words[k:]))
+    if channel.get("unit", "") not in ("", "1") and len(words) - 1 in splits and width(words[:-1]) <= room:
+        best = len(words) - 1
+    else:
+        spaced = [k for k in splits if words[k][1] or has_wide(words[k][0][0]) != has_wide(words[k - 1][0][-1])]
+        fitting = [k for k in spaced if longer(k) <= room] or [k for k in splits if longer(k) <= room] or splits
+        best = min(fitting, key=lambda k: (longer(k), -k))
+    return [(_line(part)[0], width(part)) for part in (words[:best], words[best:])]
+
+
+def tick_width(label: str, font_pt: float) -> float:
+    """Printed width (cm) of a tick number such as "-0.002"."""
+    return glyphs_em(label) * font_pt * PT_CM
+
+
+def axis_titles(titles: list[dict], tick_labels: list[list[str]], row_cm: float, font_pt: float) -> dict:
+    """Lines of every row's value-axis title, the rows' height and the titles' common centre.
+
+    Each title is centred on its row and at most ``room`` long: neighbouring titles keep
+    TITLE_SPACING_CM between them even when both are that long. ``tick_labels`` are the numbers
+    printed on each row's axis (empty when not known: the titles then keep the default centre)."""
+    room = lambda height: height + ROW_GAP_CM - TITLE_SPACING_CM
+    lines = [title_lines(t, room(row_cm), font_pt) for t in titles]
+    longest = max(w for rows in lines for _, w in rows)
+    if longest > room(row_cm):
+        # Two lines do not fit: every row grows by the same amount, so the panels stay alike.
+        row_cm = math.ceil((longest - ROW_GAP_CM + TITLE_SPACING_CM) * 20 - 1e-9) / 20
+        if row_cm > MAX_ROW_CM:
+            label = next(t["label"] for t, rows in zip(titles, lines) if max(w for _, w in rows) == longest)
+            raise ValueError(f"纵轴标签 {label} 过长，折成两行也要超过 {MAX_ROW_CM} cm 高的坐标区，请缩短通道标签")
+        lines = [title_lines(t, room(row_cm), font_pt) for t in titles]
+    em = font_pt * PT_CM
+    pitch = em * 1.2                         # the figure's \baselineskip (emit.preamble)
+    half = (em + (max(map(len, lines)) - 1) * pitch) / 2
+    widest = max((tick_width(label, font_pt) for row in tick_labels for label in row), default=0)
+    clear = TICK_X_CM + TIKZ_INNER_SEP_EM * em + widest + TITLE_TICK_GAP_CM
+    centre = min(-TITLE_X_CM, -clear - half)
+    left = max(CHART_LEFT_CM, math.ceil((half - centre + TITLE_EDGE_CM) * 100 - 1e-9) / 100)
+    return {"lines": [[tex for tex, _ in rows] for rows in lines], "row_cm": row_cm, "x_cm": centre,
+            "pitch_cm": pitch, "left_cm": left}
+
+
+def title_line_x(centre: float, count: int, index: int, pitch: float) -> float:
+    """x (cm) of line ``index`` of a ``count``-line title: the first line is furthest from the axis."""
+    return centre + (index - (count - 1) / 2) * pitch
 
 
 def axis_groups(channels: list) -> list[list]:
@@ -569,7 +913,11 @@ def axis_groups(channels: list) -> list[list]:
 
 
 def plot_channels(data: Data, cfg: dict) -> list[dict]:
-    channels = [{**c, "points": samples(data, c["column"], cfg["window"])} for c in cfg["channels"]]
+    channels = []
+    for c in cfg["channels"]:
+        points, bands, slanted = drawn(data, c["column"], cfg["window"])
+        channels.append({**c, "points": points, **({"bands": bands} if bands else {}), **({"slanted": {
+            "edges": len(slanted), "window": edge_window(data, c["column"], cfg["window"], slanted[0])}} if slanted else {})})
     for group in axis_groups(channels):
         shared = axis(group[0], [p for c in group for p in c["points"]], cfg["window"])
         for channel in group:
@@ -577,25 +925,27 @@ def plot_channels(data: Data, cfg: dict) -> list[dict]:
     return channels
 
 
-def legend(group: list, width: float, font_pt: float, *, force=False, row_cm=ROW_CM) -> tuple[list, float]:
-    """Wrap whole colour keys above their shared axis, in printed cm."""
+def legend(group: list, width: float, font_pt: float, *, force=False, row_cm=ROW_CM, margin=0.) -> tuple[list, float]:
+    """Wrap whole colour keys above their shared axis, in printed cm; ``margin`` more is free left of it."""
     if len(group) == 1 and not force:
         return [], 0
     row_height = font_pt * 1.2 * PT_CM + LEGEND_GAP_CM
-    x, row, items = 0., 0, []
+    x, row, items, used = 0., 0, [], 0.
     for channel in group:
         text = _text(channel["label"])
         entry = LEGEND_LINE_CM + LEGEND_GAP_CM + text_size(text, font_pt)[0]
         if entry > width:
             raise ValueError(f"同轴图例 {channel['label']} 过长，请缩短通道标签")
-        if x and x + entry > width:
+        if x and x + entry > width + margin:
             x, row = 0., row + 1
         items.append({"text": text, "color": channel["color"], "x": x, "row": row,
                       **({"line":channel["line"]} if "line" in channel else {})})
+        used = max(used, x + entry)
         x += entry + LEGEND_GAP_CM * 2
     height = (row + 1) * row_height
+    shift = min(0., width - used)         # only keys wider than the axis reach into the margin
     for item in items:
-        item["at"] = [item.pop("x"), row_cm + height - (item.pop("row") + .5) * row_height]
+        item["at"] = [item.pop("x") + shift, row_cm + height - (item.pop("row") + .5) * row_height]
     return items, height
 
 
@@ -609,13 +959,14 @@ def spread(centres: list[float], widths: list[float], gap: float) -> list[float]
     return out
 
 
-def chart_profile(cfg: dict, profile: str, target="overview") -> str:
+def chart_profile(cfg: dict, profile: str | Profile, target="overview") -> str | Profile:
     if target not in ("overview", "standalone"):
         raise ValueError("波形预览目标只能是 overview 或 standalone")
     return "ieee-single" if target == "overview" and cfg.get("arrange") == "side" else profile
 
 
-def chart_labels(cfg: dict, width: float, font_pt: float, names: list, row_cm=ROW_CM) -> list[dict]:
+def chart_labels(cfg: dict, width: float, font_pt: float, names: list, row_cm=ROW_CM,
+                 left_cm=CHART_LEFT_CM) -> list[dict]:
     """Label anchors in paper cm, before manual offsets; both renderers use these."""
     left, right = cfg["window"]
     xs = [(t - left) / (right - left) * width for t in cfg["boundaries"]]
@@ -633,7 +984,7 @@ def chart_labels(cfg: dict, width: float, font_pt: float, names: list, row_cm=RO
                 text = texts[i] if first == i else f"{texts[first]}--{texts[i]}"
                 half = text_size(text, font_pt)[0] / 2
                 centre = min(width + CHART_RIGHT_CM - half,
-                             max(-CHART_LEFT_CM + half, (xs[first] + xs[i]) / 2))
+                             max(-left_cm + half, (xs[first] + xs[i]) / 2))
                 if not groups or groups[-1][1] + groups[-1][2] + LABEL_GAP_CM <= centre - half:
                     break
                 first = groups.pop()[0]
@@ -649,34 +1000,73 @@ def chart_labels(cfg: dict, width: float, font_pt: float, names: list, row_cm=RO
     return labels
 
 
-def paper(cfg: dict, profile: str, target="overview", names=None, *, width_cm=None) -> dict:
-    """Printed geometry and defaults. Screen zoom never changes these values."""
+def mark_room(cfg: dict, font_pt: float) -> float:
+    """Height (cm) a chart keeps under its axis title for the mark of unaccepted data; 0 without one."""
+    return MARK_LINES * font_pt * PT_CM if unaccepted(cfg) else 0
+
+
+def mark_tex(cfg: dict, width: float, bottom: float, *, mono=False) -> list[str]:
+    """The mark of unaccepted data, right-aligned with the plot on the chart's last line (``bottom`` cm down)."""
+    text = unaccepted(cfg)
+    if not text:
+        return []
+    return [insets.CJK_FONTS, rf"\node[anchor=south east,inner sep=0pt,text={'black' if mono else MARK_INK}] "
+                              rf"at ({width:g},-{bottom - .04:g}) {{{text}}};"]
+
+
+def paper(cfg: dict, profile: str | Profile, target="overview", names=None, *, width_cm=None,
+          channels=None, card_row_cm=None) -> dict:
+    """Printed geometry and defaults. Screen zoom never changes these values.
+
+    ``channels`` are the plotted channels (plot_channels): their tick numbers decide how far left
+    the value-axis titles sit. Without them the titles keep the default centre.  ``card_row_cm``
+    puts the chart on a card of a page that lays out several: it is the height of each axis (a
+    chart's own plot style wins), colour keys may start left of the axis, and the ends of a window
+    with no boundary inside are not marked."""
     prof = get_profile(chart_profile(cfg, profile, target))
-    width = prof.width_cm - 1.6 if width_cm is None else width_cm - CHART_LEFT_CM - CHART_RIGHT_CM
+    style = insets.style_of(cfg)
+    groups = axis_groups(cfg["channels"])
+    ticks = {c["column"]: c["axis"]["labels"] for c in channels or []}
+    titles = axis_titles([group[0] if len(group) == 1 else {**group[0], "label": "Amplitude"} for group in groups],
+                         [ticks.get(group[0]["column"], []) for group in groups],
+                         style.get("row_cm", ROW_CM if card_row_cm is None else card_row_cm), prof.font_pt)
+    row_cm, left = titles["row_cm"], titles["left_cm"]
+    # A wider left margin narrows the plot: the figure keeps its column (or given) width.
+    width = (prof.width_cm - 1.6 if width_cm is None else width_cm - CHART_LEFT_CM - CHART_RIGHT_CM) - (left - CHART_LEFT_CM)
     if width <= 0:
         raise ValueError("波形子图宽度不足以容纳坐标轴，请减少列数或增大纸面宽度")
     rows, offset = [], 0.
-    style = insets.style_of(cfg)
-    row_cm = style.get("row_cm", ROW_CM)
     placed_legends = {i["channel"] for i in cfg.get("insets", []) if i["kind"] == "legend"}
-    for group in axis_groups(cfg["channels"]):
-        keys, legend_height = ([], 0) if any(c["column"] in placed_legends for c in group) else legend(group, width, prof.font_pt, row_cm=row_cm)
+    for group, lines in zip(groups, titles["lines"]):
+        margin = 0 if card_row_cm is None else left - LEGEND_GAP_CM
+        keys, legend_height = ([], 0) if any(c["column"] in placed_legends for c in group) else legend(
+            group, width, prof.font_pt, row_cm=row_cm, margin=margin)
         if rows:
             offset += row_cm + ROW_GAP_CM + legend_height
         title = group[0] if len(group) == 1 else {**group[0], "label": "Amplitude"}
         rows.append({"columns": [c["column"] for c in group], "offset_cm": offset,
-                     "legend": keys, "legend_cm": legend_height, "title": axis_title(title)})
-    top = CHART_TOP_CM + rows[0]["legend_cm"]
+                     "legend": keys, "legend_cm": legend_height, "title": axis_title(title),
+                     "title_lines": lines})
+    marked = card_row_cm is None and cfg.get("time_marks", True) or len(cfg["boundaries"]) > 2 or any(cfg["intervals"])
+    top = (CHART_TOP_CM if marked else CARD_TOP_CM) + rows[0]["legend_cm"]
+    below = CHART_BOTTOM_CM + mark_room(cfg, prof.font_pt)
     height = offset + row_cm
-    labels = chart_labels(cfg, width, prof.font_pt, names or [], row_cm)
+    labels = chart_labels(cfg, width, prof.font_pt, names or [], row_cm, left) if marked else []
     for label in labels:
         label["at"][1] += rows[0]["legend_cm"]
+    # the plot area of a reference picture (style_presets.waveform): a tinted ground in a closed frame
+    box = {} if style else cfg.get("plot_box") or {}
+    background = insets.tint(style) if style else box.get("ground", "#ffffff")
+    grid = insets.grid_settings(cfg)
+    if box:
+        grid = {**grid, "horizontal": "solid", "vertical": "solid", "color": box["grid"], "line_pt": .3}
     return {"profile": prof.name, "width_cm": width, "row_cm": row_cm, "gap_cm": ROW_GAP_CM,
-            "plot_style": style, "background": insets.tint(style) if style else "#ffffff", "grid": insets.grid_settings(cfg),
-            "left_cm": CHART_LEFT_CM, "right_cm": CHART_RIGHT_CM,
-            "top_cm": top, "bottom_cm": CHART_BOTTOM_CM, "rows": rows,
-            "total_width_cm": width + CHART_LEFT_CM + CHART_RIGHT_CM,
-            "total_height_cm": height + top + CHART_BOTTOM_CM,
+            "plot_style": style, "background": background, "grid": grid, "closed": bool(box),
+            "left_cm": left, "right_cm": CHART_RIGHT_CM,
+            "title_x_cm": titles["x_cm"], "title_pitch_cm": titles["pitch_cm"],
+            "top_cm": top, "bottom_cm": below, "mark": unaccepted(cfg), "rows": rows,
+            "total_width_cm": width + left + CHART_RIGHT_CM,
+            "total_height_cm": height + top + below,
             "font_pt": prof.font_pt, "line_pt": prof.line_pt, "pt_cm": PT_CM,
             "arrow_head_cm": LINE_HEAD, "arrow_weight": NOTE_WEIGHT, "radius_cm": DOT_CM,
             "note_limits": NOTE_LIMITS, "nudge_cm": NUDGE_CM, "max_offset_cm": MAX_OFFSET_CM,
@@ -745,17 +1135,19 @@ def _notes_tex(notes: list, x, y, prof) -> list[str]:
     return out
 
 
-def wave_tex(data: Data, cfg: dict, profile: str, names: list | None = None, *, width_cm=None, base_dir=None, mono=False) -> str:
+def wave_tex(data: Data, cfg: dict, profile: str | Profile, names: list | None = None, *, width_cm=None, base_dir=None, mono=False,
+             card_row_cm=None) -> str:
     """``names`` is the table's mode order; with slice_style "shade" each
     interval gets a band and its "Mode k" tag, k as in the mode files."""
     prof = get_profile(profile)
-    sizes = paper(cfg, profile, "standalone", names, width_cm=width_cm)
+    plotted = plot_channels(data, cfg)
+    sizes = paper(cfg, profile, "standalone", names, width_cm=width_cm, channels=plotted, card_row_cm=card_row_cm)
     width, height = sizes["width_cm"], sizes["row_cm"]
     left, right = cfg["window"]
     factor = UNITS[cfg["display_unit"]]
     origin = left if cfg.get("relative_time", False) else 0
     time_unit = r"$\mu$s" if cfg["display_unit"] == "us" else cfg["display_unit"]
-    groups = axis_groups(plot_channels(data, cfg))
+    groups = axis_groups(plotted)
     objects = insets.objects(data, cfg, sizes, [c for group in groups for c in group])
     rows = len(groups)
     bottom = sizes["rows"][-1]["offset_cm"]
@@ -766,10 +1158,11 @@ def wave_tex(data: Data, cfg: dict, profile: str, names: list | None = None, *, 
              for k in ("text", "label", "unit")):
         out.append(insets.CJK_FONTS)
     # Fix the chart width so individual figures and a composed sheet agree.
-    out.append(rf"\path[use as bounding box] (-{CHART_LEFT_CM:g},-{bottom+CHART_BOTTOM_CM:g}) rectangle ({width+CHART_RIGHT_CM:g},{height+sizes['top_cm']:g});")
+    out.append(rf"\path[use as bounding box] (-{sizes['left_cm']:g},-{bottom+sizes['bottom_cm']:g}) rectangle ({width+CHART_RIGHT_CM:g},{height+sizes['top_cm']:g});")
     x = lambda t: (t - left) / (right - left) * width
     shade = cfg.get("slice_style", "shade") == "shade"
-    marks = cfg["boundaries"]
+    # a card leaves the ends of an undivided window unmarked (paper)
+    marks = cfg["boundaries"] if sizes["labels"] or card_row_cm is None and cfg.get("time_marks", True) else []
     offsets = cfg.get("label_offsets", {})
     notes = [n for n in cfg.get("notes", [])
              if all(left <= p[0] <= right for p in (n.get("at"), n.get("from"), n.get("to")) if p)]
@@ -783,6 +1176,8 @@ def wave_tex(data: Data, cfg: dict, profile: str, names: list | None = None, *, 
         if sizes["plot_style"]:
             bg = ink_tikz(insets.tint(sizes["plot_style"], mono))
             out.append(rf"\fill[fill={bg}] (0,0) rectangle ({width:g},{height:g});")
+        elif sizes["closed"]:
+            out.append(rf"\fill[fill={ink_tikz(sizes['background'])}] (0,0) rectangle ({width:g},{height:g});")
         for key in row_paper["legend"]:
             px, py = key["at"]
             colour = ink_tikz(key["color"])
@@ -794,13 +1189,16 @@ def wave_tex(data: Data, cfg: dict, profile: str, names: list | None = None, *, 
             for i in range(0, len(marks) - 1, 2):
                 if sizes["plot_style"] and cfg["intervals"][i] is None:
                     continue
-                shade_fill = "black,opacity=.07" if sizes["plot_style"] else "black!7"
+                shade_fill = "black,opacity=.07" if sizes["plot_style"] or sizes["closed"] else "black!7"
                 out.append(rf"\fill[{shade_fill}] ({x(marks[i]):.7f},0) rectangle ({x(marks[i+1]):.7f},{height:g});")
         out += insets.tex_grid(sizes["grid"], width, height, (x(t*factor+origin) for t in times),
                                (y(v) for v in ax["ticks"]))
         for v, label in zip(ax["ticks"], ax["labels"]):
             out.append(rf"\node[anchor=east] at (-.1,{y(v):.6f}) {{{label}}};")
-        out.append(rf"\node[rotate=90] at (-1.05,{height/2:g}) {{{row_paper['title']}}};")
+        lines = row_paper["title_lines"]
+        for k, line in enumerate(lines):
+            tx = title_line_x(sizes["title_x_cm"], len(lines), k, sizes["title_pitch_cm"])
+            out.append(rf"\node[rotate=90] at ({tx:g},{height/2:g}) {{{line}}};")
         out.append(r"\begin{scope}" + rf"\clip (0,0) rectangle ({width:g},{height:g});")
         # A narrow period between sparse samples can exceed TeX's coordinate
         # limit even inside a clip. Trim the two outside neighbours first.
@@ -812,6 +1210,9 @@ def wave_tex(data: Data, cfg: dict, profile: str, names: list | None = None, *, 
                 if t < left or t > right:
                     other_t, other_value = points[neighbour]
                     points[index] = [edge, value + (other_value - value) * (edge - t) / (other_t - t)]
+            for band in channel.get("bands", ()):
+                outline = " -- ".join(f"({x(t):.7f},{y(v):.7f})" for t, v in band)
+                out.append(rf"\fill[trace] {outline} -- cycle;")
             coords = " -- ".join(f"({x(t):.7f},{y(v):.7f})" for t, v in points)
             line = ","+insets.LINE_STYLES[channel["line"]] if "line" in channel else ""
             out.append(rf"\draw[trace{line},line width={prof.line_pt:g}pt,line join=round] {coords};")
@@ -823,7 +1224,8 @@ def wave_tex(data: Data, cfg: dict, profile: str, names: list | None = None, *, 
                 cx, cy = label["at"]
                 dx, dy = offsets.get(label["key"], [0, 0])
                 out.append(rf"\node[anchor=south,inner sep=1pt] at ({cx + dx:.7f},{cy + dy:g}) {{{label['text']}}};")
-        out.append(rf"\draw[line width=.35pt] (0,{height:g}) -- (0,0) -- ({width:g},0);")
+        rest = f" -- ({width:g},{height:g}) -- cycle" if sizes["closed"] else ""
+        out.append(rf"\draw[line width=.35pt] (0,{height:g}) -- (0,0) -- ({width:g},0){rest};")
         # One shared time axis: tick marks on every row, numbers on the bottom one.
         for t in times:
             tx = x(t * factor + origin)
@@ -833,42 +1235,58 @@ def wave_tex(data: Data, cfg: dict, profile: str, names: list | None = None, *, 
         out += _notes_tex([n for n in notes if n["channel"] in row_paper["columns"]], x, y, prof)
         out += insets.tex_row(objects, cfg, row_paper, sizes, ax, base_dir, mono)
         out.append(r"\end{scope}")
-    title = r"Time $t-t_0$" if cfg.get("relative_time", False) else "Time"
+    title = r"Time $t-t_0$" if cfg.get("relative_time", False) and marks else "Time"
     out.append(rf"\node[anchor=north] at ({width/2:g},-{bottom+.42:g}) {{{title} [{time_unit}]}};")
+    out += mark_tex(cfg, width, bottom + sizes["bottom_cm"], mono=mono)
     out.append(r"\end{tikzpicture}")
     return "\n".join(out)
 
 
 def export_waveforms(lay: Layout, store: WaveStore, out_dir: Path, stem: str,
                      profile="ieee-single", formats=("pdf", "svg", "png"),
-                     include_modes=True, *, xy_only=False) -> dict:
+                     include_modes=True, *, xy_only=False, spectrum_only=False) -> dict:
     if not isinstance(formats, (list, tuple)) or not formats or any(f not in ("pdf", "svg", "png", "tex") for f in formats):
         raise ValueError("请选择 PDF、SVG、PNG 或 TeX 导出格式")
     if not re.fullmatch(r"[\w-]+", stem):
         raise ValueError("文件名只能包含文字、数字、下划线与连字符")
     prof = get_profile(profile)
-    report = check(lay, prof)
-    if not report.ok:
-        raise ValueError("电路校验未通过，不能导出波形与模态图")
     cfg = lay.extra.get("waveform", {})
     data = store.read(cfg)
+    if xy_only and spectrum_only:
+        raise ValueError('“仅导出 XY 图”和“仅导出谐波柱状图”只能选一个。')
     if xy_only:
         if 'xy' not in cfg:
             raise ValueError('请先选择并应用 XY 图的横轴和纵轴通道。')
         include_modes = False
+    if spectrum_only:
+        if 'spectrum' not in cfg:
+            raise ValueError('这份波形设置没有谐波柱状图；谐波图用 MCP export_harmonic_figure 从原始记录生成。')
+        include_modes = False
+    alone = xy_only or spectrum_only
+    # The circuit is drawn only beside the modes: a waveform chart alone does not depend on how the
+    # circuit fits this column width (a cramped single-column drawing must not block it).
+    if include_modes and not check(lay, prof).ok:
+        raise ValueError("电路校验未通过，不能导出波形与模态图")
     validate_settings(lay, cfg, data, bound=include_modes)
     from .auto_modes import source_status
     provenance = source_status(lay, profile, store.path.parent)
     if provenance["waveform_stale"]:
-        raise ValueError("电路连接或仿真参数已改变，请重新载入对应工况的 CSV")
+        raise ValueError(provenance["waveform_note"])
     if include_modes and any(lay.modes[i].get("name") in cfg["intervals"] for i in provenance["stale_modes"]):
         raise ValueError("绑定的仿真模态已过期，请重新识别并核对区间绑定。")
     names = [m.get("name") for m in lay.modes]
-    chart = wave_tex(data, cfg, profile, names, base_dir=store.path.parent) if not xy_only else ''
-    docs = {f"{stem}_waveforms": preamble(prof) + chart + "\n\\end{document}\n"} if not xy_only else {}
-    if 'xy' in cfg:
+    from .style_presets import wave_settings
+    cfg, preset = wave_settings(lay.to_dict(), cfg, profile)
+    chart = wave_tex(data, cfg, profile, names, base_dir=store.path.parent) if not alone else ''
+    docs = {f"{stem}_waveforms": preamble(prof) + chart + "\n\\end{document}\n"} if not alone else {}
+    if 'xy' in cfg and not spectrum_only:
         from .waveform_xy import tex as xy_tex
-        docs[f"{stem}_xy"] = preamble(prof) + xy_tex(data, cfg, profile, names) + "\n\\end{document}\n"
+        docs[f"{stem}_xy"] = preamble(prof) + xy_tex(data, cfg, profile, names, preset=preset) + "\n\\end{document}\n"
+    if 'spectrum' in cfg and not xy_only:
+        # the harmonic bar chart: its own components CSV, redrawn as stored (waveform_spectrum)
+        from .waveform_spectrum import tex as spectrum_tex
+        docs[f"{stem}_spectrum"] = (preamble(prof) + spectrum_tex(cfg, profile, store.path.parent, preset=preset)
+                                    + "\n\\end{document}\n")
     if include_modes:
         arrange = cfg.get("arrange", "stack")
         if arrange == "side" and prof.name != "ieee-double":

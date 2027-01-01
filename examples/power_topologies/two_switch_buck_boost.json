@@ -298,6 +298,86 @@
    "condition": "Ideal CCM; positive inductor current; switching transitions omitted"
   }
  ],
+ "simulation": {
+  "version": 1,
+  "ground": "Vin.a",
+  "components": {
+   "Vin": {
+    "dc": "12"
+   },
+   "S1": {
+    "ron": "10m",
+    "roff": "1G",
+    "frequency": "100k",
+    "duty": "0.6",
+    "delay": "0",
+    "rise": "20n",
+    "fall": "20n",
+    "model": "ideal_switch"
+   },
+   "S2": {
+    "ron": "10m",
+    "roff": "1G",
+    "frequency": "100k",
+    "duty": "0.6",
+    "delay": "0",
+    "rise": "20n",
+    "fall": "20n",
+    "model": "ideal_switch"
+   },
+   "D1": {
+    "model": "generic_diode",
+    "is": "1n",
+    "n": "1",
+    "rs": "0.01"
+   },
+   "D2": {
+    "model": "generic_diode",
+    "is": "1n",
+    "n": "1",
+    "rs": "0.01"
+   },
+   "L1": {
+    "value": "22u",
+    "initial": "0"
+   },
+   "Co": {
+    "value": "220u",
+    "initial": "18"
+   },
+   "RL": {
+    "value": "9"
+   }
+  },
+  "transient": {
+   "step": "100n",
+   "stop": "4m",
+   "max_step": "100n"
+  },
+  "probes": [
+   {
+    "name": "v_out",
+    "kind": "voltage",
+    "positive": "RL.a",
+    "negative": "RL.b"
+   },
+   {
+    "name": "i_L",
+    "kind": "current",
+    "element": "L1"
+   },
+   {
+    "name": "i_in",
+    "kind": "current",
+    "element": "Vin"
+   },
+   {
+    "name": "pwm",
+    "kind": "drive",
+    "element": "S1"
+   }
+  ]
+ },
  "waveform": {
   "version": 1,
   "source": "waveforms-data/two_switch_buck_boost.csv",
@@ -341,7 +421,7 @@
     "color": "#17845a"
    }
   ],
-  "circuit_signature": "41c22467bff19308b0dfee87198ee293fc4c44a6b0cd5d295ea6a7c95099ad8c",
+  "circuit_signature": "e14cc5c9a5296b42e9a2cc08a576fa6e79f68ae8c995cd940c9a4cbf8a30c126",
   "notes": [
    {
     "kind": "text",

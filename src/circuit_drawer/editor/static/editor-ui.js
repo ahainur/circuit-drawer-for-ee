@@ -58,7 +58,7 @@ function updateEditorChrome() {
   document.getElementById('drawingStats').style.color = unassembled ? 'var(--bad)' : '';
   document.getElementById('emptyCanvas').hidden = !!(modular || count || layout.wires.length ||
     (layout.annotations || []).length || (layout.regions || []).length || (layout.images || []).length ||
-    (layout.callouts || []).length || (layout.blocks || []).length || (layout.wave_symbols || []).length);
+    (layout.callouts || []).length || (layout.blocks || []).length || (layout.wave_symbols || []).length || (layout.meters || []).length);
   if (view && fittedViewWidth) document.getElementById('zoomStatus').textContent = `${Math.round(fittedViewWidth / view.w * 100)}%`;
   const tip = document.getElementById('modeTip');
   const text = document.body.classList.contains('figure-open') ? '点选对象；拖动标签；中键平移纸面' :
@@ -97,35 +97,41 @@ function drawCanvasGrid(root) {
     el('text', {x:view.x0 + 8 / px, y:-y}, group).textContent = r4(y);
 }
 
+// Chinese names for the built-in templates; the interface translates them back.
+const TEMPLATE_TITLES = {
+  'Buck converter (diode freewheel)':'Buck 降压', 'Boost converter (diode rectifier)':'Boost 升压',
+  'Flyback converter':'反激', 'Bidirectional CLLC / CLLLC (explicit Lm)':'双向 CLLC／CLLLC（含励磁电感）',
+  'Ćuk converter':'Ćuk 变换器', 'Dual active bridge converter':'双有源桥 DAB',
+  'Multi-module DAB, outputs in series (coloured module regions)':'多模块 DAB 输出串联',
+  'Four-switch buck-boost':'四开关升降压', 'Two-phase interleaved boost':'两相交错 Boost',
+  'Two-phase interleaved buck':'两相交错 Buck', 'Inverting buck-boost':'反相升降压',
+  'Half-bridge LLC (center-tapped rectifier)':'半桥 LLC（中心抽头整流）',
+  'Full-bridge LLC resonant converter':'全桥 LLC 谐振变换器',
+  'Two half-bridge LLC modules, input parallel, output series (coloured module regions)':'双模块 LLC 输入并联输出串联',
+  'Three-phase three-level diode-clamped NPC inverter':'三相三电平 NPC 逆变器',
+  'Phase-shift full-bridge converter':'移相全桥变换器', 'SEPIC converter':'SEPIC 变换器',
+  'Single-phase diode bridge':'单相二极管桥', 'Single-phase full-bridge inverter':'单相全桥逆变器',
+  'Single-phase half-bridge inverter':'单相半桥逆变器', 'Synchronous Boost':'同步 Boost',
+  'Synchronous Buck':'同步 Buck', 'Three-phase diode bridge':'三相二极管桥',
+  'Three-phase two-level voltage-source inverter':'三相两电平电压源逆变器',
+  'Three-phase thyristor bridge':'三相晶闸管桥', 'Two-switch buck-boost':'双开关升降压',
+  'Two-switch forward converter':'双管正激变换器', 'Zeta converter':'Zeta 变换器',
+  'Z-source three-phase inverter':'Z 源三相逆变器', 'Three-phase Vienna rectifier':'三相 Vienna 整流器',
+  'Totem-pole bridgeless PFC':'图腾柱无桥 PFC', 'Boost PFC (diode bridge)':'Boost PFC（二极管整流桥）',
+  'Totem-pole PFC with three-phase inverter':'图腾柱 PFC 加三相逆变器',
+  'Three-phase cascaded H-bridge (star)':'三相级联 H 桥（星接）'
+};
+function templateTitle(title) { return TEMPLATE_TITLES[title] || title; }
+
 async function openExamplePicker() {
   showDialog('打开示例', '<p>载入已有手画模板，先查看，再按需保存。</p><div class="example-list" id="exampleChoices"></div><p id="exampleError" role="status"></p>');
   const choices = document.getElementById('exampleChoices'), errorLine = document.getElementById('exampleError');
-  const titles = {
-    'Buck converter (diode freewheel)':'Buck 降压', 'Boost converter (diode rectifier)':'Boost 升压',
-    'Flyback converter':'反激', 'Bidirectional CLLC / CLLLC (explicit Lm)':'双向 CLLC／CLLLC（含励磁电感）',
-    'Ćuk converter':'Ćuk 变换器', 'Dual active bridge converter':'双有源桥 DAB',
-    'Multi-module DAB, outputs in series (coloured module regions)':'多模块 DAB 输出串联',
-    'Four-switch buck-boost':'四开关升降压', 'Two-phase interleaved boost':'两相交错 Boost',
-    'Two-phase interleaved buck':'两相交错 Buck', 'Inverting buck-boost':'反相升降压',
-    'Half-bridge LLC (center-tapped rectifier)':'半桥 LLC（中心抽头整流）',
-    'Full-bridge LLC resonant converter':'全桥 LLC 谐振变换器',
-    'Two half-bridge LLC modules, input parallel, output series (coloured module regions)':'双模块 LLC 输入并联输出串联',
-    'Three-phase three-level diode-clamped NPC inverter':'三相三电平 NPC 逆变器',
-    'Phase-shift full-bridge converter':'移相全桥变换器', 'SEPIC converter':'SEPIC 变换器',
-    'Single-phase diode bridge':'单相二极管桥', 'Single-phase full-bridge inverter':'单相全桥逆变器',
-    'Single-phase half-bridge inverter':'单相半桥逆变器', 'Synchronous Boost':'同步 Boost',
-    'Synchronous Buck':'同步 Buck', 'Three-phase diode bridge':'三相二极管桥',
-    'Three-phase two-level voltage-source inverter':'三相两电平电压源逆变器',
-    'Three-phase thyristor bridge':'三相晶闸管桥', 'Two-switch buck-boost':'双开关升降压',
-    'Two-switch forward converter':'双管正激变换器', 'Zeta converter':'Zeta 变换器',
-    'Z-source three-phase inverter':'Z 源三相逆变器', 'Three-phase Vienna rectifier':'三相 Vienna 整流器'
-  };
   let data;
   try { data = await api('/api/templates', {}); }
   catch (error) { errorLine.textContent = error.message; return; }
   if (!choices.isConnected || !document.getElementById('dlg').open) return;
   for (const {name, title, profile: templateProfile} of data.templates) {
-    const button = document.createElement('button'); button.textContent = titles[title] || title;
+    const button = document.createElement('button'); button.textContent = templateTitle(title);
     button.dataset.example = name; button.title = name;
     button.onclick = async () => {
       const before = JSON.stringify(layout);

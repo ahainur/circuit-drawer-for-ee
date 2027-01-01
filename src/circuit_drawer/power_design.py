@@ -19,6 +19,17 @@ class PowerError(ValueError):
     pass
 
 
+def read_json(path):
+    try:
+        with path.open('rb') as stream:
+            raw = stream.read(MAX_FILE_BYTES + 1)
+        if len(raw) > MAX_FILE_BYTES:
+            raise PowerError(f"数据文件超过 10 MiB：{path}")
+        return json.loads(raw), raw
+    except (OSError, ValueError) as exc:
+        raise PowerError(f"无法读取损耗数据 {path}：{exc}") from exc
+
+
 def positive_moments(times, values, threshold=0.):
     """Duration, charge and squared-current integral strictly above a threshold."""
     durations, charges, squares = [], [], []
@@ -52,6 +63,11 @@ def switching_currents(times, data, ref, end, period):
     return currents[a], currents[b], [times[a], times[b]]
 
 
+# The package has no public download: 2.2.0 told its users to install it and they could not find it (public issue 1,
+# 2026-12-03). Name only a version checked on Windows: docs/WINDOWS_INSTALLER_BUILD.md 二、7 (3.0.0: checked).
+LIBRARY_MISSING = "缺少损耗库 powerdesignkit 或版本过旧。Windows 安装包从 3.0.0 起附带这个库；用 Python 安装的版本不含，目前也没有公开下载。不填损耗配置，其余指标照常计算。"
+
+
 class PowerDesign:
     def __init__(self, file, physical):
         try:
@@ -59,7 +75,7 @@ class PowerDesign:
             from powerdesignkit.device import validate
             from powerdesignkit.losses import models, operating
         except ImportError as exc:
-            raise PowerError("请安装或更新 powerdesignkit，需包含磁件计算与器件快照接口。") from exc
+            raise PowerError(f"{LIBRARY_MISSING}这个库须包含磁件计算与器件快照接口。") from exc
         self.magnetics, self.validate, self.models, self.operating = magnetics, validate, models, operating
         self.files = {}
         self.path = Path(file).resolve()
@@ -86,21 +102,8 @@ class PowerDesign:
                 raise PowerError(f"{section} 必须逐一提供当前实际器件的数据：{', '.join(sorted(want))}。")
         self.devices, self.inductors, self.capacitors = {}, {}, {}
         for ref, item in d['devices'].items():
-            if not isinstance(item, dict) or set(item) != {'file', 'operating'} or not isinstance(item['operating'], dict):
-                raise PowerError(f"{ref} 需填写器件 file 与静态 operating 工况。")
-            op = item['operating']
-            if set(op) - operating.FIELDS.keys() or set(op) & (MEASURED | {'format', 'device', 'role', 'profile'}):
-                raise PowerError(f"{ref} 的电流、电压与频率由本次仿真提取；operating 只填写温度、驱动、统计列与恢复假设。")
-            if type(op.get('hard_recovery')) is not bool:
-                raise PowerError(f"{ref} 必须明确填写 hard_recovery 假设。")
-            raw = self._read_reference(item['file'])
-            issues = validate.errors(validate.check(raw))
-            if issues:
-                raise PowerError(f"{ref} 器件文件未通过 powerdesignkit 校验：{issues[0]}")
-            if raw.get('technology') == 'gan':
-                raise PowerError("当前理想开关波形未建模 GaN 第三象限通路，不能用于此损耗映射。")
-            self.devices[ref] = (raw, {'format': operating.FORMAT, 'device': item['file'],
-                                     'role': 'switch' if elements[ref].kind == 'nmos' else 'diode', **op})
+            role = 'switch' if elements[ref].kind == 'nmos' else 'diode'
+            self.devices[ref] = self.device_input(ref, item, role, self._read_reference)
         for ref, files in d['magnetics'].items():
             if not isinstance(files, list) or not 1 <= len(files) <= 32:
                 raise PowerError(f"{ref} 需提供 1–32 份对应不同电感值的明确设计文件。")
@@ -122,16 +125,48 @@ class PowerDesign:
         self.signature = self._signature()
 
     def _read(self, path):
-        try:
-            with path.open('rb') as stream:
-                raw = stream.read(MAX_FILE_BYTES + 1)
-            if len(raw) > MAX_FILE_BYTES:
-                raise PowerError(f"数据文件超过 10 MiB：{path}")
-            value = json.loads(raw)
-        except (OSError, ValueError) as exc:
-            raise PowerError(f"无法读取损耗数据 {path}：{exc}") from exc
+        value, raw = read_json(path)
         self.files[path] = raw
         return value
+
+    @staticmethod
+    def device_input(ref, item, role, read_reference):
+        from powerdesignkit.device import validate
+        from powerdesignkit.losses import operating
+        if role == 'igbt' and role not in operating.ROLES:
+            raise PowerError("当前 powerdesignkit 不含 IGBT 损耗模型，IGBT 损耗请先按手册手算。")
+        if not isinstance(item, dict) or set(item) != {'file', 'operating'} or not isinstance(item['operating'], dict):
+            raise PowerError(f"{ref} 需填写器件 file 与静态 operating 工况。")
+        if not isinstance(item['file'], str) or not item['file'].strip():
+            raise PowerError(f"{ref} 的器件文件路径必须为非空文字。")
+        op = item['operating']
+        if set(op) - operating.FIELDS.keys() or set(op) & (MEASURED | {'format', 'device', 'role', 'profile'}):
+            raise PowerError(f"{ref} 的电流、电压与频率由本次仿真提取；operating 只填写温度、驱动、统计列与恢复假设。")
+        if role != 'igbt' and type(op.get('hard_recovery')) is not bool:
+            raise PowerError(f"{ref} 必须明确填写 hard_recovery 假设。")
+        raw = read_reference(item['file'])
+        issues = validate.errors(validate.check(raw))
+        if issues:
+            raise PowerError(f"{ref} 器件文件未通过 powerdesignkit 校验：{issues[0]}")
+        if raw.get('technology') == 'gan':
+            raise PowerError("当前理想开关波形未建模 GaN 第三象限通路，不能用于此损耗映射。")
+        return raw, {'format': operating.FORMAT, 'device': item['file'], 'role': role, **op}
+
+    @staticmethod
+    def device_loss(ref, raw, op):
+        from powerdesignkit.losses import models, operating
+        issues, device = operating.check(op, device_data=raw)
+        errors = [issue for issue in issues if issue.level == 'error']
+        if errors:
+            raise PowerError(f'{ref} 工况未通过 powerdesignkit 校验：{errors[0]}')
+        try:
+            result = models.calculate(device, op)
+        except models.Missing as exc:
+            raise PowerError(f'{ref}：{exc}') from exc
+        limit = device.get('tj_max')
+        if not result.converged or (limit and result.tj > limit.value):
+            raise PowerError(f'{ref} 结温计算未收敛或超过器件温度上限。')
+        return device, result
 
     def _read_reference(self, file):
         if not isinstance(file, str) or not file.strip():
@@ -165,7 +200,7 @@ class PowerDesign:
         for ref, (_, op) in self.devices.items():
             pins = ('d', 's') if op['role'] == 'switch' else ('a', 'b')
             nodes = [deck.pin_nodes[f'{aliases.get(ref, ref)}.{pin}'] for pin in pins]
-            vectors['power-voltage:' + ref] = ' - '.join('0' if n == '0' else f'v({n})' for n in nodes)
+            vectors['power-voltage:' + ref] = spice._voltage_vector(*nodes)
         return vectors
 
     def evaluate(self, physical, times, data, window):
@@ -192,17 +227,7 @@ class PowerDesign:
                 _, charge, square = positive_moments(ts, currents)
                 op.update(i_avg=charge / period, i_rms=math.sqrt(square / period))
                 pulse = None
-            issues, device = self.operating.check(op, device_data=raw)
-            errors = [issue for issue in issues if issue.level == 'error']
-            if errors:
-                raise PowerError(f'{ref} 工况未通过 powerdesignkit 校验：{errors[0]}')
-            try:
-                result = self.models.calculate(device, op)
-            except self.models.Missing as exc:
-                raise PowerError(f'{ref}：{exc}') from exc
-            limit = device.get('tj_max')
-            if not result.converged or (limit and result.tj > limit.value):
-                raise PowerError(f'{ref} 结温计算未收敛或超过器件温度上限。')
+            device, result = self.device_loss(ref, raw, op)
             external = 0.
             for item in result.items:
                 if 'driver_total_watts' in item.extra:

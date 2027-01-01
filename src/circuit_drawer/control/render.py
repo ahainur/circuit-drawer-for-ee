@@ -38,6 +38,7 @@ class Rejected(ValueError):
 class Result:
     report: Report
     files: dict[str, Path]
+    bound: bool | None = None     # explicit circuit mapping, or None for an independent diagram
 
 
 def available(directory: Path | None = None) -> dict[str, str]:
@@ -56,8 +57,9 @@ def template(name: str, directory: Path | None = None, *, asset_dir=None) -> dic
     from .library import user_templates
     saved = user_templates(directory).get(name)
     if saved is None:
-        raise KeyError(f"unknown control template {name!r}; "
-                       f"choose from {sorted(available(directory))}")
+        from ..templates import UnknownTemplateError
+        raise UnknownTemplateError(f"unknown control template {name!r}; "
+                                   f"choose from {sorted(available(directory))}")
     raw = json.loads(saved[1].read_text(encoding="utf-8"))
     if asset_dir is not None:
         from ..figure_images import copy_assets
@@ -75,15 +77,20 @@ def load(source: str) -> dict[str, Any]:
 
 def render(raw: dict[str, Any], profile: str | None = None, out_dir: str | Path = "out",
            name: str | None = None, formats: tuple[str, ...] = FORMATS, mono: bool = False,
-           grid: bool = False, *, base_dir=None) -> Result:
+           grid: bool = False, *, base_dir=None, preview: bool = False) -> Result:
     """Check, then write the figure.  Refuses a table with errors."""
     prof = get_profile(profile or str(raw.get("profile") or "ieee-double"))
     rep = check(raw, prof)
     if not rep.ok:
         raise Rejected(rep)
+    if not preview:
+        from .house import require_exportable
+        require_exportable(raw)
+    from .circuit import validate_binding
+    bound = validate_binding(raw, base_dir, allow_missing=True)
     tex = emit(rep, prof, mono=mono, grid=grid, base_dir=base_dir)
     stem = name or rep.diagram.name
-    return Result(rep, build(tex, Path(out_dir), stem, formats))
+    return Result(rep, build(tex, Path(out_dir), stem, formats), bound)
 
 
 def bode(raw: dict[str, Any], profile: str = "ieee-single", out_dir: str | Path = "out",

@@ -21,14 +21,18 @@
     <div id="waveInsertMenu" class="wave-row" hidden><button data-wave-insert="legend" draggable="true">当前曲线图例</button><button data-wave-insert="topology">拓扑示意…</button><button data-wave-insert="icon">系统图标…</button><button data-wave-insert="image">图片与个人图标…</button></div>
     <div class="wave-paper-toolbar"><label>纸面尺寸 <select id="wavePaperTarget" aria-describedby="hint-wavePaper"><option value="overview">总览中的波形</option><option value="standalone">独立波形图</option></select></label>
     <label>查看比例 <select id="waveViewZoom" aria-describedby="hint-wavePaper"><option value="fit">适合画布</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
-    ${editorHint("wavePaper")}<span id="wavePaperSize"></span><span class="hint">数学文字为编辑示意，最终字体用“真实出图预览”核对。</span></div>
+    ${editorHint("wavePaper")}<span id="wavePaperSize"></span><span class="hint">屏幕上的公式字体仅作示意，以“真实出图预览”为准。</span></div>
     <div class="wave-body"><div class="wave-chart-wrap"><svg id="waveChart" tabindex="0" role="img" aria-label="电压、电流波形及时间分界线"></svg></div>
     <div class="wave-sidebar"><div id="waveProperties"></div><div class="wave-settings" id="waveSettings"></div></div></div><div id="waveNotice" role="status" aria-live="polite"></div>`;
 
   const artwork=window.createWaveformInsets({state:()=>({info,box,cfg:layout?.waveform}),cm:CM,
     stamp:()=>JSON.stringify([editorFilePath,profile,revision,layout]), request,change,draw,properties,note,svgPoint,dataAt,
     clearNotes:()=>{selNote=null;selLabel=null;if(tool) setTool(null);}});
-  function note(text, bad=false) { $("waveNotice").textContent=text; $("waveNotice").className=bad?"bad":"ok"; }
+  // Several remarks go in as one text node each: the interface translation looks sentences up node by node.
+  function note(text, bad=false) {
+    $("waveNotice").replaceChildren(...[].concat(text).flatMap((part,i)=>i?[" ",part]:[part]));
+    $("waveNotice").className=bad?"bad":"ok";
+  }
   function request(path, cfg, extra={}) {
     return api(path, {layout:{...layout,waveform:cfg},profile,preview_target:previewTarget,...extra});
   }
@@ -40,9 +44,15 @@
     active=Math.min(active,layout.waveform.intervals.length-1);
     controls(); draw(); properties();
     const warnings=[];
-    if (info.stale) warnings.push("电路连接或仿真参数已改变，请重新载入对应工况的 CSV 后导出。");
+    if (info.stale) warnings.push(info.source_note);
     if (info.binding_errors.length) warnings.push("有绑定的模态已删除、改名或重名，请重新选择。");
-    note(warnings.join(" ") || `${info.rows.toLocaleString()} 行原始数据；拖动分界线，点击区间切换电路模态。模态对应由你确认。`, !!warnings.length);
+    const lines=warnings.length ? [...warnings] : [info.source_note || `${info.rows.toLocaleString()} 行原始数据。拖动分界线调整区间，框选曲线可放大。`];
+    // Edges too dense for the chart's points (waveforms.py drawn): say so, with a window that shows them upright.
+    // A remark about the picture, not a fault: it stands beside the line above and does not turn it red.
+    const steep=(info.channels||[]).filter(c=>c.slanted);
+    if(steep.length) lines.push(`${steep.map(c=>c.label||c.column).join("、")} 跳变太密，部分跳变画成斜线；时间范围缩到 ${
+      +(Math.min(...steep.map(c=>c.slanted.window[1]-c.slanted.window[0]))*1e3).toPrecision(3)} ms 以内可看清动作时刻。`);
+    note(lines, !!warnings.length);
   }
   async function change(cfg) {
     const id=++revision;
@@ -51,8 +61,7 @@
       if (id===revision) installed(result);
     } catch (e) { if(id===revision) { note(e.message,true); controls(); draw(); } }
   }
-  async function importCsv(args, isCurrent = () => true) {
-    const id=++revision;
+  async function importCsv(args, isCurrent = () => true, id=++revision) {
     note("正在读取 CSV…");
     const result=await api("/api/waveform-import",{layout,profile,preview_target:previewTarget,...args});
     if (!isCurrent()) throw new Error("图纸已改变，请重新选择对应版本的波形。");
@@ -60,6 +69,7 @@
   }
   window.openWaveforms=async (options={}) => {
     if (!layout) return;
+    const id=++revision;
     artwork.reset();
     panel.hidden=false;
     updateComposition=options.onCompose || null;
@@ -70,11 +80,12 @@
       $('wavePaperTarget').value=previewTarget;
     }
     try {
-      if (options.source) await importCsv({source:options.source}, options.isCurrent);
-      else if (options.config) installed(await request('/api/waveform-view', options.config));
-      else if (layout.waveform?.source) installed(await request("/api/waveform-view",layout.waveform),false);
-      else { info=null; controls(); draw(); note("先导入仿真或测量 CSV。第一行是列名，随后是数值数据。"); }
-    } catch (e) { info=null; controls(); draw(); note(e.message,true); }
+      if (options.source) await importCsv({source:options.source}, options.isCurrent, id);
+      else if (options.config || layout.waveform?.source) {
+        const result=await request("/api/waveform-view",options.config || layout.waveform);
+        if (id===revision) installed(result,!!options.config);
+      } else { info=null; controls(); draw(); note("先导入仿真或测量 CSV。第一行是列名，随后是数值数据。"); }
+    } catch (e) { if (id===revision) { info=null; controls(); draw(); note(e.message,true); } }
   };
   $("waveforms").onclick=()=>window.openWaveforms();
   $("waveClose").onclick=()=>{panel.hidden=true;artwork.reset();};
@@ -93,7 +104,7 @@
     if(!info) return;
     showDialog("波形 AI 标注", `<div id="waveAIForm">
       <label class="wave-note-text">标注需求<textarea id="waveAIDescription" rows="3" placeholder="例如，在 i_L 峰值标 $I_{L,max}$，在上升段画箭头标 $V_{in}/L$。"></textarea></label>
-      <p class="hint">使用当前 AI 设置。发送所选通道各区间的候选点摘要，生成后可预览并采用。</p>
+      <p class="hint">会把所选通道的关键点摘要发给 AI 接口。生成后先预览，再决定是否采用。</p>
       <div class="wave-row"><button id="waveAIGenerate" class="primary">生成标注</button><button id="waveAICancel" disabled>取消生成</button><button id="waveAIApply" disabled>采用标注</button></div>
       <p id="waveAIState" role="status" aria-live="polite"></p>
       <div id="waveAIResult" hidden><svg id="waveAIChart" role="img" aria-label="AI 标注预览"></svg></div></div>`);
@@ -179,8 +190,8 @@
       if(snapshot!==JSON.stringify(layout.waveform) || target!==previewTarget || savedProfile!==profile) {
         note("编译期间设置已改变，请重新预览。",true);return;
       }
-      showDialog("波形真实出图预览",`<p>${target==='overview'?'总览中的波形':'独立波形图'} · ${r.profile==='ieee-single'?'单栏':'双栏'}。与导出共用出图器，查看数学字体和标注间距。</p><img style="display:block;width:100%;height:auto" alt="波形真实出图预览" src="data:image/svg+xml;base64,${r.svg}">`);
-      note("真实出图预览完成。");
+      showDialog("波形真实出图预览",`<p>${target==='overview'?'总览中的波形':'独立波形图'} · ${r.profile==='ieee-single'?'单栏':'双栏'}。与导出共用出图器，查看数学字体和标注间距。</p>${r.source_note ? '<p>'+esc(r.source_note)+'</p>' : ''}<img style="display:block;width:100%;height:auto" alt="波形真实出图预览" src="data:image/svg+xml;base64,${r.svg}">`);
+      note(r.source_note || "真实出图预览完成。", !!r.stale);
     } catch(e) {note(e.message,true);} finally {button.disabled=false;}
   };
   window.addEventListener("circuit-drawer:simulation-complete",ev=> {
@@ -189,13 +200,14 @@
     window.openWaveforms({source:ev.detail.csv});
   });
   window.addEventListener("circuit-drawer:layout-changed",async()=> {
+    const id=++revision;
     if(panel.hidden) return;
     artwork.reset();
-    selNote=null;selLabel=null;
-    const id=++revision;
-    // A restored drawing must not accept edits through the previous drawing's form.
-    info=null; controls(); properties();
-    if(!layout.waveform?.source) {draw();return;}
+    gesture=null;selNote=null;selLabel=null;
+    // Clear the previous drawing's click targets while the restored view loads.
+    info=null; controls(); properties(); draw();
+    if(!layout.waveform?.source) return;
+    note("正在读取 CSV…");
     try {
       const result=await request("/api/waveform-view",layout.waveform);
       if(id===revision) installed(result,false);
@@ -203,22 +215,30 @@
   });
 
   $("waveImport").onclick=()=> {
-    showDialog("导入波形 CSV", `<p>选择文件，或填写本机 CSV 路径。首行为列名；支持逗号、分号及制表符分隔。</p>
-      <p>Simulink／PLECS 导出包中的波形脚本可生成数值 CSV。导入后可选通道、加标注，并加入多工况组合图。</p>
-      <p><input id="waveCsvFile" type="file" accept=".csv,.tsv,.txt"></p>
+    showDialog("导入波形 CSV", `<div class="help-row"><span>选择 CSV 文件，或填写本机路径。</span>${helpTip("CSV 格式", [
+        "第一行为列名，用逗号、分号或制表符分隔。",
+        "UTF-8 编码，最多 64 MiB、100 万行。",
+        "Simulink / PLECS 导出包里的波形脚本可生成这种 CSV。",
+        "导入时在电路旁存一份数据副本，同名同内容不重复保存。"])}</div>
+      <p><input id="waveCsvFile" type="file" accept=".csv,.tsv,.txt,.json" multiple></p>
+      ${layout.closed_loop ? '<label><input type="checkbox" id="waveExternal"> 实测或其他工具的外部数据</label><p class="hint">本机仿真结果：同时选择 CSV 和同名的 .source.json。</p>' : ''}
       <div class="export-row"><input id="waveCsvPath" type="text" placeholder="CSV 路径（相对电路 JSON 所在目录）" value="${esc(layout.waveform?.source || '')}"></div>
       <div class="export-row"><label>时间列 <input id="waveTimeColumn" aria-describedby="hint-waveInput" placeholder="留空使用第一列"></label>
       <label>CSV 时间单位 <select id="waveTimeUnit" aria-describedby="hint-waveInput"><option>s</option><option>ms</option><option>us</option></select></label>${editorHint("waveInput")}</div>
-      <p class="hint">UTF-8 编码，最多 64 MiB、100 万行。导入时在电路旁保存一份数据快照；同名同内容不重复复制。</p>
       <button id="waveCsvLoad" class="primary">载入 CSV</button><p id="waveImportState" role="status"></p>`);
     $("waveCsvLoad").onclick=async()=> {
       const button=$("waveCsvLoad"), state=$("waveImportState"); button.disabled=true;
       try {
-        const file=$("waveCsvFile").files[0];
+        const files=Array.from($("waveCsvFile").files);
+        const file=files.find(f=>!/\.source\.json$/i.test(f.name));
+        const record=file && files.find(f=>f.name===file.name+'.source.json');
+        if(files.length !== Number(!!file)+Number(!!record)) throw new Error("请选择一个 CSV，可同时选择它的 .source.json。");
         if(file && file.size>64*1024*1024) throw new Error("CSV 最大支持 64 MiB");
-        const args={time_column:$("waveTimeColumn").value.trim() || undefined,time_unit:$("waveTimeUnit").value};
+        const args={time_column:$("waveTimeColumn").value.trim() || undefined,time_unit:$("waveTimeUnit").value,
+          external:$("waveExternal")?.checked === true};
         if(file) Object.assign(args,{text:await file.text(),filename:file.name});
         else args.source=$("waveCsvPath").value.trim();
+        if(record) args.run_source=JSON.parse(await record.text());
         state.textContent="正在读取…";
         await importCsv(args); $("dlg").close();
       } catch(e) {state.textContent=e.message;state.className="bad";}
@@ -244,7 +264,7 @@
       <fieldset class="wave-group"><legend><span>区间与模态</span> ${editorHint("waveBindings")}</legend>
       <div class="wave-row"><select id="wavePwm" aria-describedby="hint-wavePeriod" aria-label="周期参考通道">${info.columns.filter(c=>c!==cfg.time_column).map(c=>`<option ${c===(cfg.period_column || info.columns.find(n=>/pwm|gate|drive/i.test(n)))?'selected':''}>${esc(c)}</option>`).join('')}</select>
       <button id="wavePeriod" aria-describedby="hint-wavePeriod">末尾一个 PWM 周期</button>${editorHint("wavePeriod")}</div>
-      <p class="hint">PWM 只用于建议分界时间；各区间的模态需自行选择。框选曲线区域可放大。</p>
+      <p class="hint">按 PWM 建议分界后，逐个区间选择对应模态。</p>
       <div id="waveIntervals">${cfg.intervals.map((name,i)=>`<div class="wave-binding">
         <button data-interval="${i}" class="${i===active?'active':''}" title="显示这个区间的电路模态">t${i}→t${i+1}</button>
         <select aria-describedby="hint-waveBindings" data-binding="${i}" aria-label="区间 ${i+1} 对应模态"><option value="">请选择模态</option>
@@ -424,7 +444,13 @@
   function draw(candidate=layout?.waveform, svg=$("waveChart")) {
     svg.replaceChildren();
     $("waveNoteDelete").disabled=selNote===null && !artwork.current();
-    if(!info || !candidate) {svg.setAttribute("viewBox","0 0 800 200");el("text",{x:30,y:80,fill:"#6b6b70"},svg).textContent="导入 CSV，查看波形并标注模态区间";return;}
+    if(!info || !candidate) {
+      if(!candidate?.source) {
+        svg.setAttribute("viewBox","0 0 800 200");
+        el("text",{x:30,y:80,fill:"#6b6b70"},svg).textContent="导入 CSV，查看波形并标注模态区间";
+      }
+      return;
+    }
     const p=info.paper, width=p.total_width_cm*CM, height=p.total_height_cm*CM;
     const left=p.left_cm*CM, right=left+p.width_cm*CM, top=p.top_cm*CM;
     const rowHeight=p.row_cm*CM, font=p.font_pt*p.pt_cm*CM;
@@ -447,7 +473,7 @@
       const y0=top+row.offset_cm*CM, [lo,hi]=channel.axis.range;
       const y=v=>y0+rowHeight-(v-lo)/(hi-lo)*rowHeight;
       const axisRow={y0,lo,hi,y};channels.forEach(c=>rows[c.column]=axisRow);
-      if(p.plot_style?.font) el('rect',{x:left,y:y0,width:right-left,height:rowHeight,fill:p.background,'pointer-events':'none','data-plot-tint':i},svg);
+      if(p.plot_style?.font || p.closed) el('rect',{x:left,y:y0,width:right-left,height:rowHeight,fill:p.background,'pointer-events':'none','data-plot-tint':i},svg);
       row.legend.forEach(key=> {
         const lx=left+key.at[0]*CM, ly=y0+rowHeight-key.at[1]*CM;
         el('line',{x1:lx,y1:ly,x2:lx+p.legend_line_cm*CM,y2:ly,stroke:key.color,'stroke-width':p.line_pt*p.pt_cm*CM,...artwork.dash(key.line,p)},svg);
@@ -461,16 +487,22 @@
       channel.axis.ticks.forEach((value,k)=> {
         textAt(svg,left-.1*CM,y(value),'east',channel.axis.labels[k],{"pointer-events":"none"});
       });
-      const labelX=left-1.05*CM, labelY=y0+rowHeight/2;
-      el("text",{x:labelX,y:labelY,transform:`rotate(-90 ${labelX} ${labelY})`,"text-anchor":"middle","dominant-baseline":"central","font-size":font,'data-axis':i},svg).textContent=plain(row.title);
+      // A long title is two lines (paper.rows[].title_lines); all titles share paper.title_x_cm.
+      const lines=row.title_lines||[row.title], labelX=left+p.title_x_cm*CM, labelY=y0+rowHeight/2;
+      const title=el("text",{x:labelX,y:labelY,transform:`rotate(-90 ${labelX} ${labelY})`,"text-anchor":"middle","dominant-baseline":"central","font-size":font,'data-axis':i},svg);
+      if(lines.length===1) title.textContent=plain(lines[0]);
+      else lines.forEach((line,k)=>el("tspan",{x:labelX,y:labelY+(k-(lines.length-1)/2)*p.title_pitch_cm*CM,"dominant-baseline":"central"},title).textContent=plain(line));
       const clipId=`${svg.id}Clip${i}`;
       const clip=el("clipPath",{id:clipId},el("defs",{},svg));
       el("rect",{x:left,y:y0,width:right-left,height:rowHeight},clip);
       channels.forEach(c=> {
-        const d=c.points.map(([t,v],j)=>`${j?'L':'M'}${x(t).toFixed(5)},${y(v).toFixed(5)}`).join(' ');
+        const line=points=>points.map(([t,v],j)=>`${j?'L':'M'}${x(t).toFixed(5)},${y(v).toFixed(5)}`).join(' ');
+        // Slices holding several switching periods are filled from lowest to highest (waveforms.py trace).
+        if(c.bands) el("path",{d:c.bands.map(b=>line(b)+'Z').join(' '),fill:c.color,"clip-path":`url(#${clipId})`,"pointer-events":"none",'data-band':c.column},svg);
+        const d=line(c.points);
         el("path",{d,fill:"none",stroke:c.color,"stroke-width":p.line_pt*p.pt_cm*CM,...artwork.dash(c.line,p),"stroke-linejoin":"round","clip-path":`url(#${clipId})`,"pointer-events":"none",'data-channel':c.column},svg);
       });
-      el("path",{d:`M${left},${y0} V${y0+rowHeight} H${right}`,fill:"none",stroke:"#111","stroke-width":.35*p.pt_cm*CM,"pointer-events":"none"},svg);
+      el("path",{d:`M${left},${y0} V${y0+rowHeight} H${right}`+(p.closed?` V${y0} Z`:""),fill:"none",stroke:"#111","stroke-width":.35*p.pt_cm*CM,"pointer-events":"none"},svg);
       times.forEach(t=> {
         const tx=x(t*factor+origin);
         el("line",{x1:tx,y1:y0+rowHeight,x2:tx,y2:y0+rowHeight-.06*CM,stroke:"#111","stroke-width":.35*p.pt_cm*CM,"pointer-events":"none"},svg);
@@ -479,7 +511,7 @@
     });
     candidate.boundaries.forEach((t,i)=> {
       const group=el("g",{"data-marker":i,class:"wave-marker"},svg);
-      [...new Set(Object.values(rows))].forEach(row=>el("line",{x1:x(t),y1:row.y0,x2:x(t),y2:row.y0+rowHeight,stroke:"gray","stroke-width":.3*p.pt_cm*CM,"stroke-dasharray":`${3*p.pt_cm*CM} ${3*p.pt_cm*CM}`},group));
+      if(p.labels.length) [...new Set(Object.values(rows))].forEach(row=>el("line",{x1:x(t),y1:row.y0,x2:x(t),y2:row.y0+rowHeight,stroke:"gray","stroke-width":.3*p.pt_cm*CM,"stroke-dasharray":`${3*p.pt_cm*CM} ${3*p.pt_cm*CM}`},group));
       el("line",{x1:x(t),y1:top,x2:x(t),y2:box.bottom,stroke:"transparent","stroke-width":.18*CM},group);
       el("title",{},group).textContent=`t${i} = ${Number((t/factor).toPrecision(12))} ${candidate.display_unit}，拖动调整`;
     });
@@ -493,7 +525,9 @@
     drawNotes(svg,candidate,x);
     artwork.draw(svg,candidate,box);
     if(gesture?.draft) el("line",{x1:gesture.px[0],y1:gesture.px[1],x2:gesture.now[0],y2:gesture.draft==='dimension'?gesture.px[1]:gesture.now[1],stroke:"#2457d6","stroke-dasharray":"3 3","pointer-events":"none"},svg);
-    textAt(svg,(left+right)/2,box.bottom+.42*CM,'north',`Time ${candidate.relative_time?'t − t₀ ':''}[${candidate.display_unit==='us'?'μs':candidate.display_unit}]`);
+    textAt(svg,(left+right)/2,box.bottom+.42*CM,'north',`Time ${candidate.relative_time && p.labels.length?'t − t₀ ':''}[${candidate.display_unit==='us'?'μs':candidate.display_unit}]`);
+    // Data no acceptance run made (a quick screening's): the same words the export prints.
+    if(p.mark) el('text',{x:right,y:height-.04*CM,'text-anchor':'end','font-size':font,fill:'#bf0000','data-wave-mark':true,'pointer-events':'none'},svg).textContent=p.mark;
     // Like TeX's minimum bounding box, include notes dragged into a margin.
     // Only annotations expand it; off-window trace samples are clipped.
     let x0=0,y0=0,x1=width,y1=height;
@@ -750,7 +784,12 @@
       positions[i].forEach((pos,j)=> {
         label(i?[-.1,pos]:[pos,-.04],i?'east':'north',axis.labels[j]);
       });
-      if(i) {const [x,y]=at([-1.05,h/2]);el('text',{x,y,transform:`rotate(-90 ${x} ${y})`,'text-anchor':'middle','dominant-baseline':'central','font-size':p.font_pt*p.pt_cm*CM},svg).textContent=plain(view.titles[i]);}
+      if(i) {
+        const lines=view.y_title_lines||[view.titles[i]], [x,y]=at([p.title_x_cm,h/2]);
+        const title=el('text',{x,y,transform:`rotate(-90 ${x} ${y})`,'text-anchor':'middle','dominant-baseline':'central','font-size':p.font_pt*p.pt_cm*CM},svg);
+        if(lines.length===1) title.textContent=plain(lines[0]);
+        else lines.forEach((line,k)=>el('tspan',{x,y:y+(k-(lines.length-1)/2)*p.title_pitch_cm*CM,'dominant-baseline':'central'},title).textContent=plain(line));
+      }
       else label([w/2,-.48],'north',view.titles[i]);
     });
     line([0,h],[0,0],'#111',.35);line([0,0],[w,0],'#111',.35);
@@ -773,6 +812,7 @@
     el('circle',{cx:end[0],cy:end[1],r:p.end_radius_cm*CM,fill:'white',stroke:'black','stroke-width':p.line_pt*p.pt_cm*CM,'data-xy-end':'end'},svg);
     el('circle',{cx:start[0],cy:start[1],r:p.start_radius_cm*CM,fill:'black','data-xy-end':'start'},svg);
     label([w/2,-.86],'north','Start: filled; End: open');
+    if(p.mark) el('text',{x:(p.left_cm+w)*CM,y:(p.top_cm+h+p.bottom_cm-.04)*CM,'text-anchor':'end','font-size':p.font_pt*p.pt_cm*CM,fill:'#bf0000','data-wave-mark':true},svg).textContent=p.mark;
   }
   $("waveXY").onclick=()=> {
     if(!info) return;
@@ -780,12 +820,12 @@
     const base=clone(layout.waveform), columns=info.columns.filter(c=>c!==base.time_column);
     const grid=info.xy?.paper.grid || {horizontal:"solid",vertical:"solid",...base.grid};
     const xy=base.xy || {x:columns[0],y:columns[1] || columns[0]}, options=value=>columns.map(c=>`<option value="${esc(c)}" ${c===value?'selected':''}>${esc(c)}</option>`).join('');
-    showDialog('XY / 状态平面',`<p>按同一时刻配对两个通道；箭头表示时间前进方向。时间范围和模态分界沿用波形面板。</p>
+    showDialog('XY / 状态平面',`<p>两个通道按同一时刻配成一点。时间范围和模态分界沿用波形面板。</p>
       <div class="wave-row"><label>横轴通道 <select id="waveXYX" aria-describedby="hint-waveXY">${options(xy.x)}</select></label><label>纵轴通道 <select id="waveXYY" aria-describedby="hint-waveXY">${options(xy.y)}</select></label></div>
       <div class="wave-row"><label><input id="waveXYArrows" aria-describedby="hint-waveXY" type="checkbox" ${xy.arrows!==false?'checked':''}> 显示轨迹方向</label>
       <label><input id="waveXYModes" aria-describedby="hint-waveXY" type="checkbox" ${xy.color_by_mode!==false?'checked':''}> 按已绑定模态着色</label>${editorHint("waveXY")}</div>
       <div class="wave-row">${artwork.gridFields(grid,"hint-xyGrid")}${editorHint("waveGrid","hint-xyGrid")}</div>
-      <p class="hint">起点为实心圆，终点为空心圆；未绑定区间显示灰色。此图展示数据轨迹，不自动判断稳定性。</p>
+      <p class="hint">起点实心圆、终点空心圆，灰色段尚未绑定模态。</p>
       <div id="waveXYPreview" style="max-height:48vh;overflow:auto;background:#eee;padding:10px"></div>
       <p id="waveXYState" role="status"></p><div class="wave-row"><button id="waveXYApply" class="primary">应用到当前图</button>
       <button id="waveXYTrue">真实出图预览</button><button id="waveXYExport">应用并导出…</button>
@@ -835,14 +875,15 @@
     preview();
   };
   $("waveExport").onclick=()=> {
-    showDialog("导出波形与模态",`<p>独立波形图、用到的模态图各一份；勾选模态时另有带 t₀、t₁… 对应关系的总览。</p>
+    showDialog("导出波形与模态",`<p>导出波形图和用到的模态图。包含模态时另出一张总览图。</p>
       <div class="export-row"><label><input id="waveIncludeModes" aria-describedby="hint-waveExport" type="checkbox" checked> 包含对应模态与总览</label>${editorHint("waveExport")}</div>
-      ${layout.waveform.xy?'<div class="export-row"><label><input id="waveXYOnly" type="checkbox"> 仅导出 XY 图</label></div><p class="hint">已应用的 XY 图会另存一份；勾选后只输出 XY 图。</p>':''}
+      ${layout.waveform.xy?'<div class="export-row"><label title="不勾选时，XY 图随波形一起另存一份。"><input id="waveXYOnly" type="checkbox"> 仅导出 XY 图</label></div>':''}
+      ${layout.waveform.spectrum?'<div class="export-row"><label title="谐波数据来自原始仿真记录，按判定 THD 的同一整周期窗算出；不勾选时随波形一起另存一份。"><input id="waveSpectrumOnly" type="checkbox"> 仅导出谐波柱状图</label></div>':''}
       <div class="export-row"><label><input id="waveShade" type="checkbox" ${(layout.waveform.slice_style || 'shade')==='shade'?'checked':''}> 波形按模态切片：区间交替灰底，上方标 Mode k</label></div>
       <div class="export-row"><label>总览排版 <select id="waveArrange" aria-describedby="hint-waveExport">${[["stack","竖排：波形下依次放各区间模态"],["side","并排：左波形、右模态（需双栏）"],["grid","上波形、下模态两列（双栏）"]].map(([v,t])=>`<option value="${v}" ${(layout.waveform.arrange || 'stack')===v?'selected':''}>${t}</option>`).join('')}</select></label></div>
-      <p class="hint">并排与两列排版时每个模态只画一次，图注列出它对应的全部区间；模态图按单栏宽度绘制，字号与波形一致。当前图幅：${/double|双栏/.test(profile)?'双栏':'单栏'}。</p>
+      <p class="hint">${/double|双栏/.test(profile)?'并排和两列排版中，同一模态只画一次。当前为双栏。':'并排和两列排版需要双栏，当前为单栏。'}</p>
       <div class="export-row">${['svg','png','pdf','tex'].map(f=>`<label><input type="checkbox" name="waveFormat" value="${f}" ${f==='svg'?'checked':''}> ${f==='tex'?'TeX 源码（可选）':f.toUpperCase()}</label>`).join('')}</div>
-      <p class="hint">Word 可选 SVG / PNG；LaTeX 可选 PDF。TeX 为可独立编译的源码。只生成勾选的格式，编译中间文件不放入输出目录。</p>
+      <p class="hint">Word 用 SVG / PNG，LaTeX 用 PDF。</p>
       <div class="export-row"><input id="waveOutDir" type="text" value="${esc(defaultExportDir+'/waveforms')}"><button id="waveBrowse">浏览文件夹…</button></div>
       <div id="waveFolders" hidden></div><button id="waveExportRun" class="primary">导出</button><p id="waveExportState" role="status"></p><div id="waveExportResult"></div>`);
     async function browse(path) {
@@ -863,7 +904,8 @@
       try {
         const cfg={...clone(layout.waveform),slice_style:$("waveShade").checked?"shade":"lines",arrange:$("waveArrange").value};
         const r=await request("/api/waveform-export",cfg,{out_dir:$("waveOutDir").value,
-          formats:[...document.querySelectorAll('[name=waveFormat]:checked')].map(c=>c.value),include_modes:$("waveIncludeModes").checked,xy_only:$('waveXYOnly')?.checked || false});
+          formats:[...document.querySelectorAll('[name=waveFormat]:checked')].map(c=>c.value),include_modes:$("waveIncludeModes").checked,xy_only:$('waveXYOnly')?.checked || false,
+          spectrum_only:$('waveSpectrumOnly')?.checked || false});
         installed(await request('/api/waveform-view',cfg),false);
         state.className="ok";state.textContent="导出完成。排版设置已记在当前图里，保存文件即可保留。";
         $("waveExportResult").replaceChildren();

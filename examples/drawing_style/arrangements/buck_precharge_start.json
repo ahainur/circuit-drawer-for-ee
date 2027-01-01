@@ -1,0 +1,32 @@
+{
+  "frames": [
+    {"title": "Buck Converter", "parts": ["S1", "D1", "L1"]}
+  ],
+  "arrangement": {
+    "blocks": {
+      "byp": {"at": ["K1", -2.3], "faces": {"e": "n"}},
+      "uv": {"at": ["Vin+0.55", "byp"], "faces": {"w": "n"}},
+      "en": {"at": ["byp+1.6", "byp"]},
+      "im": {"at": ["S1", "byp"], "faces": {"w": "s", "e": "n", "n": "w"}},
+      "il": {"at": ["im+1.1", -3.5], "flow": "left"},
+      "ic": {"at": ["il+1.1", "il"], "flow": "left"},
+      "ie": {"at": ["L1.b+0.35", "il"], "faces": {"w": "e", "e": "w", "s": "n"}},
+      "vl": {"at": ["ie+1.0", "il"], "flow": "left"},
+      "vc": {"at": ["vl+1.05", "il"], "flow": "left"},
+      "ve": {"at": ["vc+1.1", "il"], "faces": {"w": "s", "e": "w", "s": "n"}},
+      "vref": {"at": ["ve", "ve-0.8"], "faces": {"e": "n"}}
+    },
+    "drivers": [
+      {"at": ["K1", -1.0], "size": [1.9, 0.55], "inputs": {"byp.y": "s"}},
+      {"at": ["S1", -1.0], "size": [1.9, 0.55], "inputs": {"im.y": "s"}}
+    ],
+    "via": {
+      "uv.w": [],
+      "drive:byp.y": [],
+      "en.w": [["byp", "byp+0.55"], ["byp+0.85", "byp+0.55"], ["byp+0.85", "en"]],
+      "im.w": [["im", "il"]],
+      "ie.s": [],
+      "ve.s": [["ve", "Ro.a"]]
+    }
+  }
+}

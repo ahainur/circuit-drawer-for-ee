@@ -1,0 +1,846 @@
+{
+ "template": {
+  "name": "pfc_three_phase_inverter",
+  "title": "Totem-pole PFC with three-phase inverter",
+  "aliases": [
+   "pfc three phase inverter",
+   "pfc加三相逆变",
+   "pfc+三相逆变",
+   "pfc三相逆变器",
+   "整流逆变两级",
+   "图腾柱pfc三相逆变"
+  ],
+  "description": "Two-stage AC-DC-AC system: totem-pole PFC onto a shared DC bus, three-phase two-level inverter, LC filter with star capacitors and star R load. Topology only; no control or modes.",
+  "default_profile": "ieee-double",
+  "references": [],
+  "simulation_note": "36 Vrms 50 Hz in. PFC fast leg S1/S2 held off (body-diode rectification) until a controller drives it; line leg S3/S4 at 50 Hz. Inverter open-loop six-step at 60 Hz with 1% dead time into the LC filter and 9.2 ohm star load; sinusoidal PWM needs a controller. transient.gear_reltol 1m selects ngspice's second-order Gear integration: with the default integrator the start-up (all inverter switches changing state at once) stops on \"timestep too small\" or runs 100 times slower; repeat with a tighter value before trusting fast transients."
+ },
+ "layout": {
+  "name": "pfc_three_phase_inverter",
+  "elements": [
+   {
+    "id": "Vs",
+    "kind": "vac",
+    "pins": {
+     "a": [
+      0.0,
+      1.2
+     ],
+     "b": [
+      0.0,
+      2.8
+     ]
+    },
+    "label": "$u_\\mathrm{s}$",
+    "label_pos": "left"
+   },
+   {
+    "id": "Lb",
+    "kind": "L",
+    "pins": {
+     "a": [
+      0.5,
+      2.8
+     ],
+     "b": [
+      2.0,
+      2.8
+     ]
+    },
+    "label": "$L_\\mathrm{b}$",
+    "label_pos": "above",
+    "opts": {
+     "current": "$i_\\mathrm{s}$"
+    }
+   },
+   {
+    "id": "S1",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      2.8,
+      4.2
+     ],
+     "s": [
+      2.8,
+      3.2
+     ]
+    },
+    "label": "$S_{1}$"
+   },
+   {
+    "id": "S2",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      2.8,
+      1.0
+     ],
+     "s": [
+      2.8,
+      0.0
+     ]
+    },
+    "label": "$S_{2}$"
+   },
+   {
+    "id": "S3",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      4.2,
+      4.2
+     ],
+     "s": [
+      4.2,
+      3.2
+     ]
+    },
+    "label": "$S_{3}$"
+   },
+   {
+    "id": "S4",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      4.2,
+      1.0
+     ],
+     "s": [
+      4.2,
+      0.0
+     ]
+    },
+    "label": "$S_{4}$"
+   },
+   {
+    "id": "Cdc",
+    "kind": "C",
+    "pins": {
+     "a": [
+      5.6,
+      4.2
+     ],
+     "b": [
+      5.6,
+      0.0
+     ]
+    },
+    "label": "$C_\\mathrm{dc}$",
+    "label_pos": "right"
+   },
+   {
+    "id": "S5",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      7.0,
+      4.2
+     ],
+     "s": [
+      7.0,
+      3.2
+     ]
+    },
+    "label": "$S_{5}$"
+   },
+   {
+    "id": "S6",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      7.0,
+      1.0
+     ],
+     "s": [
+      7.0,
+      0.0
+     ]
+    },
+    "label": "$S_{6}$"
+   },
+   {
+    "id": "S7",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      8.4,
+      4.2
+     ],
+     "s": [
+      8.4,
+      3.2
+     ]
+    },
+    "label": "$S_{7}$"
+   },
+   {
+    "id": "S8",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      8.4,
+      1.0
+     ],
+     "s": [
+      8.4,
+      0.0
+     ]
+    },
+    "label": "$S_{8}$"
+   },
+   {
+    "id": "S9",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      9.8,
+      4.2
+     ],
+     "s": [
+      9.8,
+      3.2
+     ]
+    },
+    "label": "$S_{9}$"
+   },
+   {
+    "id": "S10",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      9.8,
+      1.0
+     ],
+     "s": [
+      9.8,
+      0.0
+     ]
+    },
+    "label": "$S_{10}$"
+   },
+   {
+    "id": "Lfa",
+    "kind": "L",
+    "pins": {
+     "a": [
+      11.0,
+      2.7
+     ],
+     "b": [
+      12.4,
+      2.7
+     ]
+    },
+    "label": "$L_\\mathrm{f}$",
+    "label_pos": "above"
+   },
+   {
+    "id": "Cfa",
+    "kind": "C",
+    "pins": {
+     "a": [
+      13.0,
+      0.9
+     ],
+     "b": [
+      13.0,
+      0.1
+     ]
+    }
+   },
+   {
+    "id": "Ra",
+    "kind": "R",
+    "pins": {
+     "a": [
+      15.4,
+      2.7
+     ],
+     "b": [
+      16.8,
+      2.7
+     ]
+    },
+    "label": "$R_\\mathrm{L}$",
+    "label_pos": "above"
+   },
+   {
+    "id": "Lfb",
+    "kind": "L",
+    "pins": {
+     "a": [
+      11.0,
+      2.1
+     ],
+     "b": [
+      12.4,
+      2.1
+     ]
+    }
+   },
+   {
+    "id": "Cfb",
+    "kind": "C",
+    "pins": {
+     "a": [
+      13.6,
+      0.9
+     ],
+     "b": [
+      13.6,
+      0.1
+     ]
+    }
+   },
+   {
+    "id": "Rb",
+    "kind": "R",
+    "pins": {
+     "a": [
+      15.4,
+      2.1
+     ],
+     "b": [
+      16.8,
+      2.1
+     ]
+    }
+   },
+   {
+    "id": "Lfc",
+    "kind": "L",
+    "pins": {
+     "a": [
+      11.0,
+      1.5
+     ],
+     "b": [
+      12.4,
+      1.5
+     ]
+    }
+   },
+   {
+    "id": "Cfc",
+    "kind": "C",
+    "pins": {
+     "a": [
+      14.2,
+      0.9
+     ],
+     "b": [
+      14.2,
+      0.1
+     ]
+    },
+    "label": "$C_\\mathrm{f}$",
+    "label_pos": "right"
+   },
+   {
+    "id": "Rc",
+    "kind": "R",
+    "pins": {
+     "a": [
+      15.4,
+      1.5
+     ],
+     "b": [
+      16.8,
+      1.5
+     ]
+    }
+   }
+  ],
+  "wires": [
+   [
+    [
+     0.0,
+     2.8
+    ],
+    [
+     0.5,
+     2.8
+    ]
+   ],
+   [
+    [
+     2.0,
+     2.8
+    ],
+    [
+     2.8,
+     2.8
+    ]
+   ],
+   [
+    [
+     2.8,
+     3.2
+    ],
+    [
+     2.8,
+     1.0
+    ]
+   ],
+   [
+    [
+     4.2,
+     3.2
+    ],
+    [
+     4.2,
+     1.0
+    ]
+   ],
+   [
+    [
+     0.0,
+     1.2
+    ],
+    [
+     4.2,
+     1.2
+    ]
+   ],
+   [
+    [
+     7.0,
+     3.2
+    ],
+    [
+     7.0,
+     1.0
+    ]
+   ],
+   [
+    [
+     8.4,
+     3.2
+    ],
+    [
+     8.4,
+     1.0
+    ]
+   ],
+   [
+    [
+     9.8,
+     3.2
+    ],
+    [
+     9.8,
+     1.0
+    ]
+   ],
+   [
+    [
+     2.8,
+     4.2
+    ],
+    [
+     9.8,
+     4.2
+    ]
+   ],
+   [
+    [
+     2.8,
+     0.0
+    ],
+    [
+     9.8,
+     0.0
+    ]
+   ],
+   [
+    [
+     7.0,
+     2.7
+    ],
+    [
+     11.0,
+     2.7
+    ]
+   ],
+   [
+    [
+     12.4,
+     2.7
+    ],
+    [
+     15.4,
+     2.7
+    ]
+   ],
+   [
+    [
+     13.0,
+     2.7
+    ],
+    [
+     13.0,
+     0.9
+    ]
+   ],
+   [
+    [
+     8.4,
+     2.1
+    ],
+    [
+     11.0,
+     2.1
+    ]
+   ],
+   [
+    [
+     12.4,
+     2.1
+    ],
+    [
+     15.4,
+     2.1
+    ]
+   ],
+   [
+    [
+     13.6,
+     2.1
+    ],
+    [
+     13.6,
+     0.9
+    ]
+   ],
+   [
+    [
+     9.8,
+     1.5
+    ],
+    [
+     11.0,
+     1.5
+    ]
+   ],
+   [
+    [
+     12.4,
+     1.5
+    ],
+    [
+     15.4,
+     1.5
+    ]
+   ],
+   [
+    [
+     14.2,
+     1.5
+    ],
+    [
+     14.2,
+     0.9
+    ]
+   ],
+   [
+    [
+     13.0,
+     0.1
+    ],
+    [
+     14.2,
+     0.1
+    ]
+   ],
+   [
+    [
+     16.8,
+     2.7
+    ],
+    [
+     16.8,
+     1.5
+    ]
+   ]
+  ],
+  "hops": [
+   [
+    2.8,
+    1.2
+   ],
+   [
+    8.4,
+    2.7
+   ],
+   [
+    9.8,
+    2.7
+   ],
+   [
+    9.8,
+    2.1
+   ],
+   [
+    13.0,
+    2.1
+   ],
+   [
+    13.0,
+    1.5
+   ],
+   [
+    13.6,
+    1.5
+   ]
+  ],
+  "annotations": [],
+  "netlist": {
+   "Vs.a": "AC_N",
+   "Vs.b": "AC_L",
+   "Lb.a": "AC_L",
+   "Lb.b": "SW",
+   "S1.d": "DCP",
+   "S1.s": "SW",
+   "S2.d": "SW",
+   "S2.s": "DCN",
+   "S3.d": "DCP",
+   "S3.s": "AC_N",
+   "S4.d": "AC_N",
+   "S4.s": "DCN",
+   "Cdc.a": "DCP",
+   "Cdc.b": "DCN",
+   "S5.d": "DCP",
+   "S5.s": "PHa",
+   "S6.d": "PHa",
+   "S6.s": "DCN",
+   "S7.d": "DCP",
+   "S7.s": "PHb",
+   "S8.d": "PHb",
+   "S8.s": "DCN",
+   "S9.d": "DCP",
+   "S9.s": "PHc",
+   "S10.d": "PHc",
+   "S10.s": "DCN",
+   "Lfa.a": "PHa",
+   "Lfa.b": "OUTa",
+   "Cfa.a": "OUTa",
+   "Cfa.b": "CSTAR",
+   "Ra.a": "OUTa",
+   "Ra.b": "RSTAR",
+   "Lfb.a": "PHb",
+   "Lfb.b": "OUTb",
+   "Cfb.a": "OUTb",
+   "Cfb.b": "CSTAR",
+   "Rb.a": "OUTb",
+   "Rb.b": "RSTAR",
+   "Lfc.a": "PHc",
+   "Lfc.b": "OUTc",
+   "Cfc.a": "OUTc",
+   "Cfc.b": "CSTAR",
+   "Rc.a": "OUTc",
+   "Rc.b": "RSTAR"
+  },
+  "simulation": {
+   "version": 1,
+   "ground": "S2.s",
+   "components": {
+    "Vs": {
+     "dc": "0",
+     "wave": {
+      "kind": "sine",
+      "offset": "0",
+      "amplitude": "50.91",
+      "frequency": "50",
+      "delay": "0",
+      "phase": "0"
+     }
+    },
+    "Lb": {
+     "value": "1m",
+     "initial": "0"
+    },
+    "S1": {
+     "ron": "10m",
+     "roff": "1G",
+     "model": "ideal_switch",
+     "state": "off"
+    },
+    "S2": {
+     "ron": "10m",
+     "roff": "1G",
+     "model": "ideal_switch",
+     "state": "off"
+    },
+    "S3": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "50",
+     "duty": "0.49",
+     "delay": "0.01",
+     "rise": "1u",
+     "fall": "1u",
+     "model": "ideal_switch"
+    },
+    "S4": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "50",
+     "duty": "0.49",
+     "delay": "0",
+     "rise": "1u",
+     "fall": "1u",
+     "model": "ideal_switch"
+    },
+    "Cdc": {
+     "value": "2200u",
+     "initial": "48"
+    },
+    "S5": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "60",
+     "duty": "0.49",
+     "delay": "0",
+     "rise": "1u",
+     "fall": "1u",
+     "model": "ideal_switch"
+    },
+    "S6": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "60",
+     "duty": "0.49",
+     "delay": "0.00833333",
+     "rise": "1u",
+     "fall": "1u",
+     "model": "ideal_switch"
+    },
+    "S7": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "60",
+     "duty": "0.49",
+     "delay": "0.00555556",
+     "rise": "1u",
+     "fall": "1u",
+     "model": "ideal_switch"
+    },
+    "S8": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "60",
+     "duty": "0.49",
+     "delay": "0.0138889",
+     "rise": "1u",
+     "fall": "1u",
+     "model": "ideal_switch"
+    },
+    "S9": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "60",
+     "duty": "0.49",
+     "delay": "0.0111111",
+     "rise": "1u",
+     "fall": "1u",
+     "model": "ideal_switch"
+    },
+    "S10": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "60",
+     "duty": "0.49",
+     "delay": "0.00277778",
+     "rise": "1u",
+     "fall": "1u",
+     "model": "ideal_switch"
+    },
+    "Lfa": {
+     "value": "1m",
+     "initial": "0"
+    },
+    "Lfb": {
+     "value": "1m",
+     "initial": "0"
+    },
+    "Lfc": {
+     "value": "1m",
+     "initial": "0"
+    },
+    "Cfa": {
+     "value": "10u",
+     "initial": "0"
+    },
+    "Cfb": {
+     "value": "10u",
+     "initial": "0"
+    },
+    "Cfc": {
+     "value": "10u",
+     "initial": "0"
+    },
+    "Ra": {
+     "value": "9.2"
+    },
+    "Rb": {
+     "value": "9.2"
+    },
+    "Rc": {
+     "value": "9.2"
+    }
+   },
+   "transient": {
+    "step": "2u",
+    "stop": "100m",
+    "max_step": "2u",
+    "gear_reltol": "1m"
+   },
+   "probes": [
+    {
+     "name": "v_dc",
+     "kind": "voltage",
+     "positive": "Cdc.a",
+     "negative": "Cdc.b"
+    },
+    {
+     "name": "i_s",
+     "kind": "current",
+     "element": "Vs"
+    },
+    {
+     "name": "v_ab",
+     "kind": "voltage",
+     "positive": "Ra.a",
+     "negative": "Rb.a"
+    },
+    {
+     "name": "v_bc",
+     "kind": "voltage",
+     "positive": "Rb.a",
+     "negative": "Rc.a"
+    },
+    {
+     "name": "i_a",
+     "kind": "current",
+     "element": "Lfa"
+    },
+    {
+     "name": "i_b",
+     "kind": "current",
+     "element": "Lfb"
+    },
+    {
+     "name": "i_c",
+     "kind": "current",
+     "element": "Lfc"
+    },
+    {
+     "name": "g_S5",
+     "kind": "drive",
+     "element": "S5"
+    }
+   ]
+  }
+ }
+}

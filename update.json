@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "version": "3.0.0",
+  "date": "2026-12-31",
+  "notes": [
+    "外部助手可以从一句话需求做到仿真结果、论文图和论文初稿",
+    "改完设计可以先快速筛查最紧的工况，再跑整张指标表",
+    "论文图新增两套整套配色、场景图和 IEEE 双栏英文初稿"
+  ],
+  "release_url": "https://github.com/ahainur/circuit-drawer-for-ee/releases/tag/v3.0.0",
+  "installer": {
+    "name": "CircuitDrawer-Setup-3.0.0.exe",
+    "size": 112511870,
+    "sha256": "c6ad1750ef561f1b24e9443cae35f262ec8c4efaa60526afdc04bf09c563b4d4",
+    "urls": [
+      "https://github.com/ahainur/circuit-drawer-for-ee/releases/download/v3.0.0/CircuitDrawer-Setup-3.0.0.exe"
+    ]
+  },
+  "pip": "git+https://github.com/ahainur/circuit-drawer-for-ee@v3.0.0"
+}

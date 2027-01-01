@@ -754,6 +754,7 @@
     if (savedAck?.taskId === taskId) pendingAck = {token:savedAck.token, applied:savedAck.applied};
     nodes.panel.innerHTML = `<div class="header row"><strong id="agentTaskTitle" class="grow"></strong><button id="agentNew">${escape(t('new_task'))}</button><button id="agentHistory">${escape(t('history'))}</button><button id="agentResetLayout" type="button">${escape(tr('恢复布局'))}</button><button id="agentClose" aria-label="${escape(t('close'))}">×</button></div>
       <div id="agentBody"></div><div id="agentDraftReturn" hidden></div><div id="agentReadiness" hidden></div><div id="agentNotice" role="status"></div><div id="agentActions" class="row actions"></div>
+      <button type="button" id="agentSetupModel" hidden>${escape(t('setup_model'))}</button>
       <div class="composer"><div class="agent-compose-fields"><div id="agentStartOptions" class="row"><label><span id="agentStartLabel">${escape(t('start_from'))}</span><select id="agentStartFrom"><option value="current">${escape(t('current'))}</option><option value="blank">${escape(t('blank'))}</option>${editor.kind === 'control' ? '<option value="selection">'+escape(t('selection'))+'</option>' : ''}</select></label><button id="agentPresets">${escape(t('presets'))}</button>
       ${editor.snapshot().table.algorithm ? '' : `<label><span id="agentTaskModeLabel">${escape(tr('任务方式'))}</span><select id="agentTaskMode" aria-describedby="hint-agentMode"><option value="">${escape(tr('按任务描述'))}</option><option value="draw">${escape(tr('只画图'))}</option><option value="example">${escape(tr('示例仿真'))}</option></select></label>${editorHint("agentMode")}`}
       </div><div class="agent-reference-options"><details id="agentRefs"><summary aria-describedby="hint-agentRefs">${escape(t('optional_reference'))}</summary><select id="agentRefUse" aria-describedby="hint-agentRefs" aria-label="${escape(t('optional_reference'))}"><option value="structure">${escape(t('sketch'))}</option><option value="style">${escape(t('style_reference'))}</option></select><div data-reference-images></div></details>${editorHint("agentRefs")}</div>
@@ -827,11 +828,23 @@
       } else if (e.key === 'Enter' && mod && el('agentCandidate')?.contains(document.activeElement)) { e.preventDefault(); act('adopt'); }
       else if (e.key === 'Enter' && !e.shiftKey && document.activeElement === el('agentInput')) { e.preventDefault(); el('agentSubmit').click(); }
     }, true);
-    document.addEventListener('editor-language-change', () => { renderKey = ''; resultKey = ''; render(); });
+    const setupModel = el('agentSetupModel');
+    setupModel.onclick = () => el('aiSettings').click();
+    async function refreshSetup() {
+      try {
+        const response = await fetch('/api/ai-status', {cache:'no-store'});
+        if (response.ok) setupModel.hidden = (await response.json()).key_set !== false;
+      } catch { /* Settings remain accessible from the AI menu. */ }
+    }
+    window.addEventListener('circuit-drawer:ai-settings-applied', refreshSetup);
+    document.addEventListener('editor-language-change', () => {
+      setupModel.textContent = t('setup_model'); renderKey = ''; resultKey = ''; render();
+    });
     window.addEventListener('circuit-drawer:layout-changed', () => { if (editor.ready()) context(); });
     window.addEventListener('circuit-drawer:agent-visibility', () => {
-      if (nodes.panel.hidden) clearPreview(); else { render(); poll(); }
+      if (nodes.panel.hidden) clearPreview(); else { render(); poll(); refreshSetup(); }
     });
+    if (!nodes.panel.hidden) refreshSetup();
     new ResizeObserver(() => { if (task?.status === 'waiting_candidate') { previewKey = ''; render(); } }).observe(nodes.canvas);
     await poll(); setInterval(poll, 800);
   }

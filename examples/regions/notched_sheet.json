@@ -1,0 +1,15 @@
+{
+  "name": "Inductor in the upper band of a notched sheet",
+  "drawing_scale": [1, 1],
+  "elements": [
+    {"id":"IN", "kind":"port", "pins":{"p":[0,3]}, "label":"IN", "label_pos":"below"},
+    {"id":"L", "kind":"L", "pins":{"a":[0,3],"b":[3,3]}, "label":"$L$"},
+    {"id":"C", "kind":"C", "pins":{"a":[3,3],"b":[3,-0.5]}, "label":"$C$"},
+    {"id":"OUT", "kind":"port", "pins":{"p":[4.7,3]}, "label":"OUT", "label_pos":"below"},
+    {"id":"RET", "kind":"port", "pins":{"p":[3,-0.5]}}
+  ],
+  "wires": [[[3,3],[4.7,3]]],
+  "netlist": {"IN.p":"input","L.a":"input","L.b":"output","C.a":"output","OUT.p":"output","C.b":"return","RET.p":"return"},
+  "regions": [{"id":"phase","from":[-0.55,-0.2],"to":[4,3.8],"cutout":[0.45,0.55],
+               "fill":"blue","border":"dashed","corner_radius":0.08,"shadow":true}]
+}

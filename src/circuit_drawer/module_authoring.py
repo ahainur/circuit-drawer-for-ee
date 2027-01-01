@@ -401,6 +401,12 @@ def validate_metadata(source, full=None):
                 all(isinstance(ref, str) for ref in loops) or
                 all(isinstance(loop, list) and all(isinstance(ref, str) for ref in loop) for loop in loops))):
             raise ModuleError(f"{where}.loops 必须是支路名称列表或回路列表")
+        if "loop_colors" in mode:
+            from .modes import validate_loop_colors
+            try:
+                validate_loop_colors(mode["loop_colors"], loops)
+            except ValueError as exc:
+                raise ModuleError(f"{where}: {exc}") from exc
     if full is None:
         return
     actual_ids = {e.id for e in full.elements}
@@ -461,10 +467,16 @@ def _prune_parameters(definition, raw, name):
             mode["on"] = [ref for ref in mode["on"] if not touches(ref)]
         loops = mode.get("loops") or []
         flat = bool(loops) and isinstance(loops[0], str)
-        kept = [loop for loop in ([loops] if flat else loops) if not any(touches(ref) for ref in loop)]
-        if len(kept) != (1 if flat else len(loops)):
+        ordered = [loops] if flat else loops
+        kept_indices = [i for i, loop in enumerate(ordered) if not any(touches(ref) for ref in loop)]
+        if len(kept_indices) != len(ordered):
             # Removing just one branch could invent a different current path.
+            kept = [ordered[i] for i in kept_indices]
             mode["loops"] = kept[0] if flat and kept else kept
+            if "loop_colors" in mode:
+                colors = mode.pop("loop_colors")
+                if kept:
+                    mode["loop_colors"] = [colors[i] for i in kept_indices]
             mode.pop("arrows", None)
     from .spice import FIELDS, OPTIONAL_FIELDS
     parts = {e.id: e.kind for e in lay.elements if e.kind != "port"}

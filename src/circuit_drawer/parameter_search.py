@@ -15,6 +15,7 @@ import math
 from pathlib import Path
 import shutil
 import tempfile
+import time
 import uuid
 
 from . import auto_modes as am, spice
@@ -23,6 +24,9 @@ from .spice_recommend import apply_parameters, tuning_parameters
 
 # Interactive batch budget, not an engineering feasibility threshold.
 MAX_CASES = 32
+# A surface or a map wants a grid; whoever starts one from the command line names the number of runs themselves.
+MOST_CASES = 400
+KEEP = ("all", "readings")      # readings: the records of a settled case are not kept, input.json and circuit.cir make them again
 CASE_TIMEOUT = 120
 MAX_OUTPUT_SAMPLES = 1000000  # interactive batch storage budget, no truncated runs
 # Equal target accuracy across cases prevents a nearly-off converter winning
@@ -45,15 +49,15 @@ def source_signature(layout, profile, base_dir):
     return _hash([layout.to_dict(), spice.make_deck(layout, profile, base_dir).text])
 
 
-def range_values(spec):
+def range_values(spec, most=MAX_CASES):
     if not isinstance(spec, dict) or set(spec) - {"paths", "min", "max", "count", "spacing"}:
         raise SearchError("扫描范围只接受 paths、min、max、count、spacing。")
     if not {"paths", "min", "max", "count"} <= spec.keys():
         raise SearchError("每条扫描范围需填写参数、下限、上限和点数。")
     lo, hi = spice.number(spec["min"], "min"), spice.number(spec["max"], "max")
     count, spacing = spec["count"], spec.get("spacing", "linear")
-    if type(count) is not int or not 2 <= count <= MAX_CASES or lo >= hi:
-        raise SearchError(f"下限必须小于上限，点数须为 2–{MAX_CASES} 的整数。")
+    if type(count) is not int or not 2 <= count <= most or lo >= hi:
+        raise SearchError(f"下限必须小于上限，点数须为 2–{most} 的整数。")
     if spacing not in ("linear", "log") or (spacing == "log" and lo <= 0):
         raise SearchError("间隔只支持 linear 或 log；对数范围必须大于零。")
     a, b = (math.log(lo), math.log(hi)) if spacing == "log" else (lo, hi)
@@ -102,7 +106,10 @@ def voltage_metrics(times, values, target, signed_peak):
 
 
 class Search:
-    def __init__(self, layout, config=None, *, profile="ieee-single", base_dir=None):
+    def __init__(self, layout, config=None, *, profile="ieee-single", base_dir=None, max_cases=MAX_CASES):
+        if type(max_cases) is not int or not 1 <= max_cases <= MOST_CASES:
+            raise SearchError(f"最多组数写 1–{MOST_CASES} 的整数。")
+        self.max_cases = max_cases
         self.layout = Layout.from_dict(layout.to_dict())
         self.profile, self.base_dir = profile, base_dir
         deck, scene, _, _, _ = am._prepare(self.layout, profile=profile, base_dir=base_dir, purpose="参数搜索")
@@ -137,7 +144,7 @@ class Search:
 
     def describe(self):
         return {"parameters": {k: {"value": v["value"], "label": v["label"]} for k, v in self.catalog.items()},
-                "voltages": list(self.voltages), "max_cases": MAX_CASES, "limits": dict(DEFAULT_LIMITS),
+                "voltages": list(self.voltages), "max_cases": self.max_cases, "limits": dict(DEFAULT_LIMITS),
                 "source_hash": self.source_hash}
 
     def _config(self, config):
@@ -163,7 +170,7 @@ class Search:
             raise SearchError("请至少添加一条参数扫描范围。")
         seen, count, normalized = set(), 1, []
         for spec in ranges:
-            values = range_values(spec)
+            values = range_values(spec, self.max_cases)
             paths = spec["paths"]
             if not isinstance(paths, list) or not paths or any(not isinstance(p, str) for p in paths):
                 raise SearchError("每条范围的 paths 需要非空参数名称列表。")
@@ -171,8 +178,8 @@ class Search:
                 raise SearchError("扫描参数不能重复，且只能来自当前可调参数清单。")
             seen.update(paths)
             count *= len(values)
-            if count > MAX_CASES:
-                raise SearchError(f"扫描组合超过 {MAX_CASES} 组，请减少范围点数。")
+            if count > self.max_cases:
+                raise SearchError(f"扫描组合超过 {self.max_cases} 组，请减少范围点数。")
             normalized.append({"paths": list(paths), "min": values[0], "max": values[-1],
                                "count": len(values), "spacing": spec.get("spacing", "linear")})
         return {"ranges": normalized, "voltage": voltage, "target_v": target, "limits": limits,
@@ -183,9 +190,10 @@ class Search:
             raise SearchError("尚未填写扫描范围。")
         ranges = self.config["ranges"]
         return [{path: value for spec, value in zip(ranges, values) for path in spec["paths"]}
-                for values in itertools.product(*(range_values(spec) for spec in ranges))]
+                for values in itertools.product(*(range_values(spec, self.max_cases) for spec in ranges))]
 
     def _evaluate(self, candidate, stage, engine, should_stop):
+        since = time.monotonic()
         deck, scene, _, period, _ = am._prepare(candidate, profile=self.profile, base_dir=self.base_dir,
                                                purpose="参数搜索")
         column = self.config["voltage"]
@@ -195,7 +203,10 @@ class Search:
         if self.power:
             vectors.update(self.power.vectors(deck, aliases))
         measured, columns = am._instrument(scene.layout, deck, aliases, extra_vectors=vectors)
-        spice._simulate(measured, engine, stage, CASE_TIMEOUT, should_stop=should_stop)
+        before = list(measured.notes)
+        spice._simulate(measured, engine, stage, CASE_TIMEOUT, should_stop=should_stop, auto_timeout=True,
+                        deadline=spice.ends_after(measured.limits.get("timeout_s"), since))
+        changed = [n for n in measured.notes if n not in before]        # what the solver had to change to get through
         index = columns.index(trace_name) + 1
         sign = math.copysign(1, self.config["target_v"])
         peak = {"value": -math.inf, "at_s": 0., "first_s": None, "samples": 0}
@@ -224,7 +235,8 @@ class Search:
                 "feasible": settled and not violations, "metrics": metrics, "limits_exceeded": violations,
                 "settling": checks, "window_s": [edges[-2], edges[-1]],
                 "checked_periods": len(edges) - 1, "period_s": period, "stop_s": deck.stop,
-                "peak": peak, "waveform_sha256": hashlib.sha256((stage / "waveforms.csv").read_bytes()).hexdigest()}
+                "peak": peak, "waveform_sha256": hashlib.sha256((stage / "waveforms.csv").read_bytes()).hexdigest(),
+                **({"solver_notes": changed} if changed else {})}
         if self.power and settled:
             try:
                 power = self.power.evaluate(scene.layout, times, data, result['window_s'])
@@ -236,7 +248,9 @@ class Search:
                 result.update(status='failed', feasible=False, error=str(exc))
         return result
 
-    def run(self, out_dir, *, ngspice=None, should_stop=None, on_progress=None):
+    def run(self, out_dir, *, ngspice=None, should_stop=None, on_progress=None, keep="all"):
+        if keep not in KEEP:
+            raise SearchError(f"keep 只支持 {' 或 '.join(KEEP)}。")
         combinations = self.updates()
         if self.power and not self.power.unchanged():
             raise SearchError("损耗或磁件文件已改变，请重新开始搜索。")
@@ -250,7 +264,8 @@ class Search:
             self.power.save_sources(root / 'power-data')
         result = {"version": 1, "source_hash": self.source_hash, "config": deepcopy(self.config),
                   "total": len(combinations), "points": [], "complete": False, "cancelled": False,
-                  "directory": str(root), "objectives": list(self.objectives), "pareto_ids": []}
+                  "directory": str(root), "objectives": list(self.objectives), "pareto_ids": [],
+                  **({"kept": keep} if keep != "all" else {})}
         for index, updates in enumerate(combinations, 1):
             if should_stop and should_stop():
                 result["cancelled"] = True
@@ -271,11 +286,12 @@ class Search:
                     point["error"] = str(exc)
                 finally:
                     # Preserve each case's own evidence, including failed runs.
-                    for name in ("circuit.cir", "simulation.log", "waveforms.csv", "checked_trace.csv", "power.json"):
+                    lean = keep == "readings" and point["status"] in ("passed", "rejected")
+                    for name in ("circuit.cir", "simulation.log", "power.json", *(() if lean else ("waveforms.csv", "checked_trace.csv"))):
                         if (stage / name).is_file():
                             shutil.copyfile(stage / name, destination / name)
                     raw = stage / 'device_states.dat'
-                    if raw.is_file():
+                    if raw.is_file() and not lean:
                         with raw.open('rb') as source, gzip.open(destination / 'device_states.dat.gz', 'wb', compresslevel=1) as target:
                             shutil.copyfileobj(source, target)
             point["directory"] = str(destination)

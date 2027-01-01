@@ -25,8 +25,8 @@ DEFAULTS = {"vin": 24, "power": 24, "frequency": 50000,
 INPUTS = {"vin": "输入电压 (V)", "vout": "输出电压 (V)", "power": "输出功率 (W)",
           "frequency": "开关频率 (Hz)", "current_ripple_pct": "电感纹波峰峰值 / 平均值 (%)",
           "voltage_ripple_pct": "输出纹波峰峰值 / 输出电压 (%)"}
-# Bound preview cost separately from the proposed full simulation. Keep the
-# original integration/sample resolution, and report the actual checked window.
+# Default preview budget. A sine source needs its full first cycle at the
+# configured resolution, still subject to the validated full run and timeout.
 CHECK_SECONDS = 0.01
 CHECK_POINTS = 100_000
 CHECK_TIMEOUT = 20
@@ -170,14 +170,30 @@ def quick_check(layout, profile, base_dir=None, *, should_stop=None):
     if not spice.executable():
         return {"status": "unavailable", "message": "未找到 ngspice，尚未做短仿真，不能采用。安装并配置后重新推荐。"}
     candidate = Layout.from_dict(layout.to_dict())
-    stop = min(deck.stop, CHECK_SECONDS, deck.step * CHECK_POINTS)
+    default_stop = min(deck.stop, CHECK_SECONDS, deck.step * CHECK_POINTS)
+    # Every timed excitation (AC cycle, PWM/thyristor first period after its
+    # delay, step or pulse edge) must fit in the shortened preview as well.
+    floors = deck.stop_floors or deck.sine_cycle_ends
+    source = max(floors, key=floors.get, default=None)
+    timing = {"timing_source": source, "timing_floor_s": floors.get(source),
+              "sine_source": source if source in deck.sine_cycle_ends else None,
+              "sine_cycle_end_s": deck.sine_cycle_ends.get(source)}
+    stop = min(deck.stop, max(default_stop, floors.get(source, 0)))
+    if stop < deck.stop:
+        # Round up to a whole output sample so the run ends on the sampled grid.
+        stop = min(deck.stop, math.ceil(stop / deck.step - 1e-9) * deck.step)
+    timeout = spice.SINE_RUN_TIMEOUT if stop > default_stop else CHECK_TIMEOUT
     if stop <= deck.step:
         raise spice.SpiceError("parameter-window: 采样间隔太大，10 ms 内不足两个采样点；请缩短采样间隔")
-    candidate.extra["simulation"]["transient"]["stop"] = f"{stop:.12g}"
+    candidate.extra["simulation"]["transient"]["stop"] = stop
     with tempfile.TemporaryDirectory(prefix="cd_recommend_") as folder:
-        spice.export_spice(candidate, folder, "preview", profile=profile, run=True,
-                           timeout=CHECK_TIMEOUT, base_dir=base_dir,
-                           **({"should_stop": should_stop} if should_stop else {}))
+        try:
+            spice.export_spice(candidate, folder, "preview", profile=profile, run=True,
+                               timeout=timeout, base_dir=base_dir, should_stop=should_stop)
+        except spice.SpiceTimeout:
+            return {"status": "timeout", "planned_stop_s": stop, "timeout_s": timeout, **timing,
+                    "message": f"预检计划算到 {stop*1000:g} ms。ngspice 在 {timeout:g} 秒内未算完，"
+                               "尚无完整波形。建议值可供检查，请核对开关时序、初始条件及器件模型后重试。"}
         with (Path(folder) / "preview.csv").open(encoding="utf-8", newline="") as file:
             reader = csv.DictReader(file)
             columns = [c for c in reader.fieldnames if c != "time_s"]
@@ -192,7 +208,7 @@ def quick_check(layout, profile, base_dir=None, *, should_stop=None):
                     stats["sum"] += val; stats["min"] = min(stats["min"], val); stats["max"] = max(stats["max"], val)
     if not count:
         raise spice.SpiceError("parameter-window: 短仿真没有末段样本，请缩短采样间隔")
-    return {"status": "completed", "stop_s": stop, "window_start_s": stop * .8,
+    return {"status": "completed", "stop_s": stop, "window_start_s": stop * .8, **timing,
             "samples": count, "channels": {c: {"mean": s["sum"]/count, "min": s["min"], "max": s["max"]}
                                             for c, s in totals.items()},
             "message": "短仿真完成；以下是末段 20% 时窗统计，不代表已稳态或满足纹波、损耗和额定值要求。"}
@@ -226,7 +242,7 @@ def tuning_parameters(layout, profile, base_dir):
                   [*spice.FIELDS.get(e.kind, []), *spice.OPTIONAL_FIELDS.get(e.kind, [])] if k in values]
         wave = values.get("wave", {})
         fields += [("wave", label, ("wave", k)) for k, label, _ in
-                   spice.SOURCE_WAVE_FIELDS.get(wave.get("kind"), []) if k in wave]
+                   spice.SOURCE_WAVE_FIELDS.get(wave.get("kind"), []) if k in wave and k not in spice.LIST_WAVE_FIELDS]
         for field, label, tail in fields:
             value = values[tail[0]] if len(tail) == 1 else wave[tail[1]]
             if owner in instances and local:
@@ -343,6 +359,7 @@ class RecommendationWorkflow:
         self.description = description.strip()
         self.topology, self.preset = (None, None) if self.tuning or not use_formula else recognize(self.layout, profile)
         self.should_stop = should_stop
+        self.checking = False
         self.preview_simulation = preview_simulation
         self.use_ai = self.topology is None or bool(self.description)
 
@@ -455,8 +472,12 @@ class RecommendationWorkflow:
         if self.example_name:
             data["assumptions"].insert(0, f"匹配示例工况 {self.example_name}，复用其连接对应的参数与测量通道。")
         if self.preview_simulation:
-            data["verification"] = quick_check(candidate, self.profile, self.base_dir,
-                                               **({"should_stop": self.should_stop} if self.should_stop else {}))
+            self.checking = True
+            try:
+                data["verification"] = quick_check(candidate, self.profile, self.base_dir,
+                                                   **({"should_stop": self.should_stop} if self.should_stop else {}))
+            finally:
+                self.checking = False
         else:
             # Agent tasks run the requested simulation after candidate adoption.
             data["verification"] = {"status": "not_run", "message": "配置已校验，采用后由仿真步骤运行。"}

@@ -11,7 +11,8 @@
   "default_profile": "ieee-double",
   "references": [
    "https://www.ti.com/lit/eb/slyu036a/slyu036a.pdf"
-  ]
+  ],
+  "simulation_note": "Vin 24 V, fs 100 kHz, D 0.5 (S2 complementary, 1% dead time each edge) -> about 12 V / 5 A."
  },
  "layout": {
   "name": "synchronous_buck",
@@ -234,6 +235,74 @@
      ]
     ]
    }
-  ]
+  ],
+  "simulation": {
+   "version": 1,
+   "ground": "Vin.a",
+   "components": {
+    "Vin": {
+     "dc": "24"
+    },
+    "S1": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "100k",
+     "duty": "0.49",
+     "delay": "0",
+     "rise": "20n",
+     "fall": "20n",
+     "model": "ideal_switch"
+    },
+    "S2": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "100k",
+     "duty": "0.49",
+     "delay": "5e-06",
+     "rise": "20n",
+     "fall": "20n",
+     "model": "ideal_switch"
+    },
+    "L1": {
+     "value": "22u",
+     "initial": "0"
+    },
+    "Co": {
+     "value": "100u",
+     "initial": "12"
+    },
+    "RL": {
+     "value": "2.4"
+    }
+   },
+   "transient": {
+    "step": "100n",
+    "stop": "3m",
+    "max_step": "100n"
+   },
+   "probes": [
+    {
+     "name": "v_out",
+     "kind": "voltage",
+     "positive": "RL.a",
+     "negative": "RL.b"
+    },
+    {
+     "name": "i_L",
+     "kind": "current",
+     "element": "L1"
+    },
+    {
+     "name": "i_in",
+     "kind": "current",
+     "element": "Vin"
+    },
+    {
+     "name": "pwm",
+     "kind": "drive",
+     "element": "S1"
+    }
+   ]
+  }
  }
 }

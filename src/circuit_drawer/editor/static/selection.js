@@ -124,6 +124,7 @@ function circuitScaleSelection() {
     if (selected.type === 'el') chosen.elements.push(selected.id);
     else if (selected.type === 'modulePart') chosen.parts = [selected.id];
     else if (selected.type === 'wave_symbols') chosen.wave_symbols = [selected.index];
+    else if (selected.type === 'meters') chosen.meters = [selected.index];
     else if (selected.type in objectSelection) chosen[selectionSection(selected.type)].push(selected.index);
   }
   if (!selectionCount() && focusedModuleId) chosen.instances = [focusedModuleId];
@@ -144,7 +145,7 @@ document.getElementById('scaleCircuit').onclick = () => {
     <label>范围 <select id="circuitScaleScope"><option value="selected">当前选区</option><option value="all">整张电路</option></select></label>
     <label>缩放倍率 <input id="circuitScaleFactor" type="number" value="0.8" min="0.01" step="0.1"></label>
     <label><input id="circuitScaleText" type="checkbox" checked>同步缩放字号</label>
-    <p class="hint">0.8 表示缩小到 80%。缩放后固定当前图纸比例，避免自动适配抵消改变；过小或超出栏宽会提示。</p>
+    <p class="hint">0.8 表示缩小到 80%。缩放后图纸比例固定，不会被自动适配抵消。</p>
     <p><button id="circuitScalePreview">预览缩放</button> <button id="circuitScaleApply" disabled>应用到当前图</button>
     <button id="circuitScaleAuto">恢复自动适配</button></p>
     <p id="circuitScaleState" role="status"></p><img id="circuitScaleImage" alt="缩放预览" hidden style="max-width:100%;max-height:55vh;object-fit:contain">`);
@@ -191,6 +192,45 @@ document.getElementById('scaleCircuit').onclick = () => {
   reset.onclick=()=>{
     if(!unchanged()){state.textContent='图纸已变化，请重新打开缩放窗口。';return;}
     pushHistory();delete layout.drawing_scale;changed(false);dlg.close();
+  };
+};
+
+// Printed-size spacing (spacing.py): computed on the server in the
+// background, previewed, and installed only by "采用" as one undo step.
+// Nothing here runs while parts are dragged or wired.
+document.getElementById('tidySpacing').onclick = () => {
+  const before = editorTableSnapshot(layout), source = clone(layout), requestedProfile = profile;
+  showDialog('按印刷尺寸整理间距', `<p>按符号和标签的实际印刷尺寸重新分配列距和行距：挤的地方加宽，空的导线段收窄，总宽尽量不超过栏宽。元件的左右上下顺序、导线走向和电气连接都不变。</p>
+    <p><button id="tidySpacingRun">开始整理</button> <button id="tidySpacingApply" disabled>采用</button></p>
+    <p id="tidySpacingState" role="status"></p><ol id="tidySpacingNotes" class="hint"></ol>
+    <img id="tidySpacingImage" alt="整理后预览" hidden style="max-width:100%;max-height:55vh;object-fit:contain">`);
+  const run = document.getElementById('tidySpacingRun'), apply = document.getElementById('tidySpacingApply');
+  const state = document.getElementById('tidySpacingState'), notes = document.getElementById('tidySpacingNotes');
+  const image = document.getElementById('tidySpacingImage');
+  let candidate = null;
+  const open = () => dlg.open && apply.isConnected;
+  const unchanged = () => before === editorTableSnapshot(layout) && profile === requestedProfile;
+  run.onclick = async () => {
+    run.disabled = true; apply.disabled = true; candidate = null; image.hidden = true; notes.replaceChildren();
+    state.className = 'hint'; state.textContent = '计算中…（最多约 5 秒，期间可以继续操作）';
+    try {
+      const result = await api('/api/tidy-spacing', {layout: source, profile: requestedProfile});
+      if (!open()) return;
+      for (const note of result.notes) { const li = document.createElement('li'); li.textContent = note; notes.appendChild(li); }
+      if (!result.changed) { state.textContent = '没有需要整理的地方。'; return; }
+      const shown = await api('/api/preview', {layout: result.layout, profile: requestedProfile});
+      if (!open()) return;
+      if (!unchanged()) throw new Error('图纸已变化，请重新打开这个窗口。');
+      image.src = 'data:image/png;base64,' + shown.png; image.hidden = false;
+      candidate = result.layout; apply.disabled = false;
+      state.textContent = result.too_narrow ? '已整理，但仍比当前栏宽，建议换双栏。采用后可一步撤销。' : '预览已就绪；采用后可一步撤销。';
+    } catch (error) { if (open()) { state.className = 'bad'; state.textContent = error.message; } }
+    finally { if (open()) run.disabled = false; }
+  };
+  apply.onclick = () => {
+    if (!candidate || !unchanged()) { state.textContent = '图纸已变化，请重新打开这个窗口。'; apply.disabled = true; return; }
+    pushHistory(); layout = candidate; selected = null; clearGroupSelection(); changed(false);
+    dlg.close();
   };
 };
 
@@ -263,7 +303,8 @@ function startGroupDrag(ev) {
   selected = null;
   const before = clone(layout), parts = clone(selectedParts()), objects=selectedObjects(before), start = toUnits(ev);
   const instances=[...instanceSelection];
-  const d = {group:true, source:before, members:[...instances.map(id=>({type:'instance',id})),...parts.map(e=>({type:'el',id:e.id})),...objects.map(({type,index})=>({type,index}))],moved:false, delta:[0,0], move(p) {
+  const viewScale = report?.scale_cm_per_unit || [1, 1];
+  const d = {group:true, viewScale, source:before, members:[...instances.map(id=>({type:'instance',id})),...parts.map(e=>({type:'el',id:e.id})),...objects.map(({type,index})=>({type,index}))],moved:false, delta:[0,0], move(p) {
     this.delta = p.map((v,k) => r4(snap(v-start[k])));
     if (!this.plan || !this.moved && same(this.delta,[0,0])) return;
     if (!this.moved) { pushHistory(); this.moved = true; }
@@ -279,7 +320,8 @@ function startGroupDrag(ev) {
     .catch(e => { d.error = e.message; });
 }
 async function finishGroupDrag(d) {
-  await d.ready;
+  // A click selects immediately. Only a move needs the server's attachment plan.
+  if (d.moved || !same(d.delta, [0, 0])) await d.ready;
   if (drag !== d) return;
   drag = null; selectionBusy = false;
   if (d.error) flash(d.error,true);

@@ -49,6 +49,10 @@ def output_signals(section, network):
     return outputs
 
 
+class MissingCircuitSource(ValueError):
+    """The standalone drawing outlived its associated power circuit file."""
+
+
 def load_source(section, base_dir):
     root = Path(base_dir or ".").resolve()
     path = (root / section["source"]).resolve()
@@ -56,6 +60,8 @@ def load_source(section, base_dir):
         raise ValueError("circuit.source 需要位于当前图纸的项目目录内")
     try:
         raw = json.loads(path.read_text(encoding="utf-8-sig"))
+    except FileNotFoundError as exc:
+        raise MissingCircuitSource(f"无法读取关联电路 {section['source']}：{exc}") from None
     except (OSError, ValueError) as exc:
         raise ValueError(f"无法读取关联电路 {section['source']}：{exc}") from None
     if not isinstance(raw, dict) or raw.get("kind") not in (None, "circuit") or "elements" not in raw:
@@ -71,8 +77,8 @@ def resolve(raw, base_dir):
     from ..profiles import get_profile
 
     report = check(raw, get_profile(raw.get("profile") or "ieee-double"))
-    if not report.ok:
-        raise ValueError("控制图未通过检查：" + "；".join(report.errors[:5]))
+    if report.graph_errors():      # a drawing-only error does not change what is simulated
+        raise ValueError("控制图未通过检查：" + "；".join(report.graph_errors()[:5]))
     section = parse_section(raw, report.diagram)
     if section is None:
         raise ValueError("控制图还没有关联电路，请选择 circuit.source 并生成闭环候选")
@@ -114,6 +120,40 @@ def resolve(raw, base_dir):
                     component.update(delay="0", phase_shift="0", phase_ramp="0")
             notes.append("SPS 统一管理首周期关断、第二周期零相移和后续移相，生成模型中的独立 PWM 延迟与相移归零。")
     return circuit, source, notes
+
+
+def check_simulation(table, source):
+    """Reject a resolved circuit that no engine can run, with ngspice's reason.
+
+    A drawing is not an export, so what Simulink, PSIM or PLECS cannot represent (an electronic
+    load's vmin, a photovoltaic source) is refused by that export alone.  A circuit ngspice does
+    not take yet, such as one with several SPS groups, passes if the widest export (PLECS) does."""
+    from ..layout import Layout
+    from ..simulation_export import build_circuit
+    from ..spice import make_deck
+
+    layout, profile = Layout.from_dict(table), table.get("profile") or "ieee-double"
+    try:
+        make_deck(layout, profile, base_dir=source.parent)
+    except ValueError as refused:
+        try:
+            build_circuit(layout, profile, base_dir=source.parent, target="plecs")
+        except ValueError:
+            raise refused from None
+
+
+def validate_binding(raw, base_dir, *, allow_missing=False) -> bool | None:
+    """True for a working mapping, False for a missing file allowed for display, None for no mapping."""
+    if raw.get("circuit") is None:
+        return None
+    try:
+        table, source, _ = resolve(raw, base_dir)
+    except MissingCircuitSource:
+        if allow_missing:
+            return False
+        raise
+    check_simulation(table, source)
+    return True
 
 
 def available_sources(base_dir):

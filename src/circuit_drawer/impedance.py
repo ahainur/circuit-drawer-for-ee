@@ -17,7 +17,7 @@ import tempfile
 import uuid
 
 from . import spice
-from .closed_loop import controller, load, node
+from .closed_loop import controller, load_circuit, node
 from .layout import Layout
 from .waveforms import parse_csv
 
@@ -74,8 +74,7 @@ def prepare(lay, probe, cfg, profile, base_dir):
     closed = table.get("closed_loop")
     if not closed:
         raise ValueError("输出阻抗需要 closed_loop 平均桥臂模型，可打开 examples/impedance/buck_output.json")
-    loop = load(closed, base_dir, sim["components"], {e.id: e.kind for e in lay.elements},
-                [p.get("name") for p in probes])
+    loop = load_circuit(closed, base_dir, sim["components"], lay.elements, probes)
     if loop.digital:
         raise ValueError("digital 请使用离散环路分析与瞬态仿真，当前输出阻抗 AC 求解使用连续时间控制器")
     allowed = {"R", "L", "C", "V", "I", "nmos", "pmos", "igbt", "port"}
@@ -93,6 +92,7 @@ def prepare(lay, probe, cfg, profile, base_dir):
         raise ValueError("平均模型最高分析频率须不超过最低开关频率的十分之一")
     for item in closed["inputs"].values():
         item.pop("ramp", None)
+        item.pop("ramp_from", None)          # says where a ramp starts: goes with it
     deck = spice.make_deck(Layout.from_dict(table), profile, base_dir)
     positive, negative = (deck.pin_nodes[port[k]] for k in ("positive", "negative"))
     if positive == negative:
@@ -160,7 +160,7 @@ def _compare(body, source, volt, frequency, expected, cfg, engine, stage):
                 "wrdata waveforms.dat voltage injection"]
     text = body + injection + f".tran {step:.15g} {stop:.15g} 0 {step:.15g}\n" + _control(commands)
     deck = spice.Deck(text, ["time_s", "voltage_V", "injection_A"], step, stop)
-    spice._simulate(deck, engine, stage, 120)
+    spice._simulate(deck, engine, stage, 120, auto_timeout=True)
     data = parse_csv((stage / "waveforms.csv").read_bytes())
     # Exclude the final endpoint so each window contains exactly N whole cycles.
     count = SAMPLES_PER_CYCLE * MEASURE_CYCLES

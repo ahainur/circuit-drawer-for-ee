@@ -1,0 +1,245 @@
+{
+  "figure": {
+    "compositions": [
+      {
+        "id": "connections",
+        "preset": "paper",
+        "subfigures": [
+          {
+            "caption": "Filter and source groups sharing a neutral",
+            "kind": "module_overview"
+          },
+          {
+            "caption": "Filter connections",
+            "connection_signature": "b2abc8573d429c5c31c2c409879226834eaeebf75588c5d2325db76de4e10666",
+            "instances": [
+              "A",
+              "B",
+              "C"
+            ],
+            "kind": "branches"
+          },
+          {
+            "caption": "Filter A",
+            "instance": "A",
+            "kind": "detail",
+            "paper_labels": true
+          }
+        ]
+      },
+      {
+        "align": "content",
+        "caption_position": "below",
+        "font_pt": 8.5,
+        "gap_mm": 2,
+        "id": "paper-layers",
+        "preset": "paper",
+        "subfigures": [
+          {
+            "caption": "Power circuit",
+            "connection_signature": "42c79bd5a423012af8c8512955c1953c0e4fcfb6fea96949c329e9034770708a",
+            "expand_front": true,
+            "kind": "module_layers"
+          }
+        ],
+        "surface": "frosted-duo"
+      }
+    ]
+  },
+  "modules": {
+    "definitions": {
+      "filter": {
+        "layout": {
+          "elements": [
+            {
+              "id": "Input",
+              "kind": "port",
+              "pins": {
+                "p": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "Lf",
+              "kind": "L",
+              "label": "$L_f$",
+              "pins": {
+                "a": [
+                  0,
+                  0
+                ],
+                "b": [
+                  2,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "Rd",
+              "kind": "R",
+              "label": "$R_d$",
+              "pins": {
+                "a": [
+                  2,
+                  0
+                ],
+                "b": [
+                  4,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "Cf",
+              "kind": "C",
+              "label": "$C_f$",
+              "pins": {
+                "a": [
+                  4,
+                  0
+                ],
+                "b": [
+                  6,
+                  0
+                ]
+              }
+            },
+            {
+              "id": "Return",
+              "kind": "port",
+              "pins": {
+                "p": [
+                  6,
+                  0
+                ]
+              }
+            }
+          ],
+          "name": "Series RLC",
+          "netlist": {
+            "Cf.a": "RC",
+            "Cf.b": "N",
+            "Input.p": "X",
+            "Lf.a": "X",
+            "Lf.b": "LR",
+            "Rd.a": "LR",
+            "Rd.b": "RC",
+            "Return.p": "N"
+          }
+        },
+        "ports": {
+          "N": "Return.p",
+          "X": "Input.p"
+        },
+        "title": "Series RLC"
+      },
+      "supply": {
+        "layout": {
+          "elements": [
+            {
+              "id": "Pos",
+              "kind": "port",
+              "pins": {
+                "p": [
+                  0,
+                  2
+                ]
+              }
+            },
+            {
+              "id": "V",
+              "kind": "vac",
+              "pins": {
+                "a": [
+                  0,
+                  0
+                ],
+                "b": [
+                  0,
+                  2
+                ]
+              }
+            },
+            {
+              "id": "Neg",
+              "kind": "port",
+              "pins": {
+                "p": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ],
+          "name": "AC source",
+          "netlist": {
+            "Neg.p": "N",
+            "Pos.p": "P",
+            "V.a": "N",
+            "V.b": "P"
+          }
+        },
+        "ports": {
+          "N": "Neg.p",
+          "P": "Pos.p"
+        },
+        "title": "AC source"
+      }
+    },
+    "instances": [
+      {
+        "bindings": {
+          "N": "Neutral",
+          "X": "AX"
+        },
+        "definition": "filter",
+        "id": "A"
+      },
+      {
+        "bindings": {
+          "N": "Neutral",
+          "X": "BX"
+        },
+        "definition": "filter",
+        "id": "B"
+      },
+      {
+        "bindings": {
+          "N": "Neutral",
+          "X": "CX"
+        },
+        "definition": "filter",
+        "id": "C"
+      },
+      {
+        "bindings": {
+          "N": "Neutral",
+          "P": "AX"
+        },
+        "definition": "supply",
+        "id": "Va"
+      },
+      {
+        "bindings": {
+          "N": "Neutral",
+          "P": "BX"
+        },
+        "definition": "supply",
+        "id": "Vb"
+      },
+      {
+        "bindings": {
+          "N": "Neutral",
+          "P": "CX"
+        },
+        "definition": "supply",
+        "id": "Vc"
+      }
+    ],
+    "version": 1
+  },
+  "name": "Three AC branches with a common return",
+  "profile": "ieee-double"
+}

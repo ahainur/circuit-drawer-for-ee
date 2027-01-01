@@ -18,14 +18,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from ..compile import FORMATS, CompileError, convert_pdf
+from .. import __version__
+from ..compile import ALL_FORMATS, FORMATS, CompileError, convert_pdf
 from ..ai.settings import SettingsRoutes, WebSettings
+from ..updates import UpdateRoutes
 from ..geometry import region_label_box
 from ..profiles import PROFILES, get_profile
 from . import library
 from ..regions import (BORDERS, CALLOUT_DASHES, COLOR_ALIASES, INKS, INK_ALIASES,
                        PALETTE, REGION_BORDER_COLORS, canon, css_rgb, ink_rgb)
 from .check import CONTACT_R, OPPOSITE, PT_CM, SUM_R, check, port_point, select_point
+from .emit import HOP_R, diagram_hops, hop_spans
 from .model import (BOX_TYPES, CIRCLE_TYPES, POLE, SELECT, SIDES, TAG_FILLS, TAG_STYLE,
                     block_fill, fill_names, fill_options)
 from .render import TEMPLATES, Rejected, available, bode, render, template
@@ -85,6 +88,9 @@ def analyse(raw: dict, profile: str | None = None) -> dict:
         fill, border, ink = TAG_STYLE[b.style] if b.type == "tag" else ("white", "black", "black")
         d.update(fill=block_fill(b.fill or fill), border="none" if b.border == "none" else _ink_css(b.border or border),
                  ink=_ink_css(b.color or ink))
+        if b.shape:
+            from .shapes import preview
+            d["shape"] = preview(b)
         if b.icon:
             d["icon"] = icon_primitives(b.icon, b.rect(), b.icon_color)
             d["icon_name"], d["icon_box"] = b.icon, list(b.rect())
@@ -94,10 +100,10 @@ def analyse(raw: dict, profile: str | None = None) -> dict:
             d["on"] = b.on
         blocks.append(d)
     regions = []
-    for r in dia.regions:
+    from ..geometry import region_rect, box_decoration, shadows_under
+    for r, under in zip(dia.regions, shadows_under(dia.regions, g.scale)):
         lb = region_label_box(r, g.scale, prof)
-        from ..geometry import region_rect, box_decoration
-        regions.append({"decoration": box_decoration(region_rect(r, g.scale), r.corner_radius, r.shadow, g.scale, inner=r.inner_shadow, border_width=r.border_width),
+        regions.append({"shadow_under": under, "decoration": box_decoration(region_rect(r, g.scale), r.corner_radius, r.shadow, g.scale, inner=r.inner_shadow, border_width=r.border_width),
                         "rect": [r.x0, r.y0, r.x1, r.y1], "fill": css_rgb(r.fill) if r.fill != "none"
                         else None, "border": r.border,
                         "edge": css_rgb(r.border_color or (r.fill if r.fill != "none" else "gray"),
@@ -106,7 +112,9 @@ def analyse(raw: dict, profile: str | None = None) -> dict:
     from ..figure_images import safe_items
     from ..geometry import image_box
     images = [{"id": item["id"], "bounds": _box(image_box(item, g.scale), s)} for item in safe_items(raw)]
-    return {**rep.to_dict(), "images": images, "blocks": blocks, "constants": {**appearance_constants(), "font_pt":prof.font_pt,
+    hops = {i: hop_spans(g.paths[i], xs, s) for i, xs in diagram_hops(rep).items()}
+    return {**rep.to_dict(), "images": images, "blocks": blocks, "hops": hops, "hop_radius": HOP_R / s,
+            "constants": {**appearance_constants(), "font_pt":prof.font_pt,
                                                             "line_cm":prof.line_pt*PT_CM},
             "paths": [[list(map(_r, p)) for p in path] if path else None for path in g.paths],
             "dots": [list(map(_r, p)) for p in g.dots],
@@ -119,7 +127,8 @@ def analyse(raw: dict, profile: str | None = None) -> dict:
 def preview_png(raw: dict, profile: str | None, grid: bool, mono: bool,
                 dpi: int = PREVIEW_DPI, *, base_dir=None) -> str:
     with tempfile.TemporaryDirectory() as tmp:
-        res = render(raw, profile, tmp, "preview", ("pdf",), mono=mono, grid=grid, base_dir=base_dir)
+        res = render(raw, profile, tmp, "preview", ("pdf",), mono=mono, grid=grid, base_dir=base_dir,
+                     preview=True)
         convert_pdf(res.files["pdf"], Path(tmp) / "preview.png", dpi)
         return base64.b64encode((Path(tmp) / "preview.png").read_bytes()).decode()
 
@@ -192,7 +201,7 @@ class Editor:
         raw = json.loads(self.path.read_text(encoding="utf-8"))
         return {"table": raw, "file": str(self.path), "out_dir": str(self.out_dir),
                 "profile": self.profile or raw.get("profile") or "ieee-double",
-                "profiles": sorted(PROFILES), "formats": list(FORMATS),
+                "profiles": sorted(PROFILES), "formats": list(ALL_FORMATS), "version": __version__,
                 "constants": {"sum_r_cm": SUM_R, "contact_cm": CONTACT_R, "font_cm": 8 * PT_CM,
                               "tag_style": TAG_STYLE,
                               "tag_fills": {k: v[0] for k, v in TAG_FILLS.items()},
@@ -214,7 +223,7 @@ class Editor:
 
     def export(self, raw: dict, req: dict) -> dict:
         formats = req.get("formats") or list(FORMATS)
-        if not isinstance(formats, list) or any(f not in FORMATS for f in formats):
+        if not isinstance(formats, list) or any(f not in ALL_FORMATS for f in formats):
             raise ValueError("请选择至少一种导出格式：PDF、SVG、PNG、TeX")
         out = Path(str(req.get("out_dir") or self.out_dir)).expanduser()
         out = out if out.is_absolute() else self.path.parent / out
@@ -255,7 +264,7 @@ class Editor:
         if not hasattr(editor, "agent_tasks"):
             editor.agent_tasks = AgentTasks(editor, "control")
 
-        class H(AgentRoutes, SettingsRoutes, BaseHTTPRequestHandler):
+        class H(AgentRoutes, SettingsRoutes, UpdateRoutes, BaseHTTPRequestHandler):
             web_settings = editor.web_settings
             agent_tasks = editor.agent_tasks
             def log_message(self, *args):
@@ -296,7 +305,7 @@ class Editor:
                 if self.path in ("/", "/index.html"):
                     self._send(200, (STATIC / "editor.html").read_bytes(),
                                "text/html; charset=utf-8")
-                elif self.path in ("/prompt-library.js", "/i18n.js", "/i18n-messages.js", "/menu.js", "/menu.css", "/hints.css", "/hints.js", "/theme-eda.css", "/ai-settings.js", "/reference-images.js", "/digital-control.js"):
+                elif self.path in ("/prompt-library.js", "/i18n.js", "/i18n-messages.js", "/menu.js", "/menu.css", "/hints.css", "/hints.js", "/theme-eda.css", "/ai-settings.js", "/update-check.js", "/reference-images.js", "/digital-control.js"):
                     self._send(200, (MENU_STATIC / self.path[1:]).read_bytes(),
                                "text/javascript; charset=utf-8" if self.path.endswith(".js") else "text/css; charset=utf-8")
                 elif self.path == "/api/state":
@@ -369,7 +378,12 @@ class Editor:
             def _figure_check(self, req):
                 raw = req.get("table", req.get("layout"))
                 report = analyse(raw, req.get("profile") or editor.profile)
-                return {"report":report, "figure":{"shapes":[], "scale":[report["scale_cm_per_unit"]]*2}}
+                from ..style_presets import catalogue, summary
+                try:
+                    preset = summary(raw) if (raw.get("figure") or {}).get("style") else None
+                except ValueError:
+                    preset = None       # the check reports a bad preset
+                return {"report":report, "figure":{"shapes":[], "scale":[report["scale_cm_per_unit"]]*2, "presets":catalogue(), "preset":preset}}
 
             def _check(self, req: dict) -> dict:
                 return analyse(req["table"], req.get("profile") or editor.profile)
@@ -518,6 +532,7 @@ ROUTES = {
 
     "/api/agent": "_agent",
     "/api/ai-settings": "_set_ai_settings",
+    "/api/update": "_update_post",
     "/api/generate": "_ai_generate",
     "/api/cancel": "_ai_cancel",
     "/api/check": "_check",
@@ -538,7 +553,7 @@ ROUTES = {
     "/api/export-code": "_export_code",
 }
 
-AI_GET_ROUTES = {"/api/ai-status": "_ai_status", "/api/job/": "_ai_job", "/api/ai-settings": "_get_ai_settings"}
+AI_GET_ROUTES = {"/api/ai-status": "_ai_status", "/api/job/": "_ai_job", "/api/ai-settings": "_get_ai_settings", "/api/update": "_get_update"}
 
 
 def serve(path: Path, profile: str | None = None, port: int = 8766,

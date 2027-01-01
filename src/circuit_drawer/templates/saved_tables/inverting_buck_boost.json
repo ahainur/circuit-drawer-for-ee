@@ -11,7 +11,8 @@
   "default_profile": "ieee-double",
   "references": [
    "https://www.ti.com/lit/eb/slyu036a/slyu036a.pdf"
-  ]
+  ],
+  "simulation_note": "Dialog defaults: Vin 24 V, fs 100 kHz, D 0.5, 500 uH inductors, 100 uF capacitors, 10 ohm load."
  },
  "layout": {
   "name": "inverting_buck_boost",
@@ -243,6 +244,65 @@
     "caption": "Transfer",
     "condition": "Ideal CCM; positive inductor current; switching transitions omitted"
    }
-  ]
+  ],
+  "simulation": {
+   "version": 1,
+   "components": {
+    "Vin": {
+     "dc": "24"
+    },
+    "S1": {
+     "ron": "0.01",
+     "roff": "1G",
+     "frequency": "100k",
+     "duty": "0.5",
+     "delay": "0",
+     "rise": "20n",
+     "fall": "20n",
+     "model": "ideal_switch"
+    },
+    "L1": {
+     "value": "500u",
+     "initial": "0"
+    },
+    "D1": {
+     "is": "1n",
+     "n": "1",
+     "rs": "0.01",
+     "model": "generic_diode"
+    },
+    "Co": {
+     "value": "100u",
+     "initial": "0"
+    },
+    "RL": {
+     "value": "10"
+    }
+   },
+   "ground": "Vin.a",
+   "transient": {
+    "step": "100n",
+    "stop": "5m",
+    "max_step": "100n"
+   },
+   "probes": [
+    {
+     "name": "v_RL",
+     "kind": "voltage",
+     "positive": "RL.a",
+     "negative": "RL.b"
+    },
+    {
+     "name": "i_Vin",
+     "kind": "current",
+     "element": "Vin"
+    },
+    {
+     "name": "i_L1",
+     "kind": "current",
+     "element": "L1"
+    }
+   ]
+  }
  }
 }

@@ -69,6 +69,23 @@ def required_space(source, module_boxes, iid, frame, enlarged, scale, prof):
     return growth
 
 
+def transform_source_points(raw, point):
+    """Move authored geometry together when an explicit edit inserts a strip."""
+    for element in raw["elements"]:
+        element["pins"] = {name: point(p) for name, p in element["pins"].items()}
+    raw["wires"] = [[point(p) for p in w] for w in raw.get("wires", [])]
+    raw["hops"] = [point(p) for p in raw.get("hops", [])]
+    for section in ("annotations", *DECORATION_SECTIONS):
+        for item in raw.get(section, []):
+            for key in ("at", "from", "to"):
+                if key in item:
+                    item[key] = point(item[key])
+            if "via" in item:
+                item["via"] = [point(p) for p in item["via"]]
+    for key, route in raw["modules"].get("routes", {}).items():
+        raw["modules"]["routes"][key] = [point(p) for p in route]
+
+
 def expand(source, displays, profile="double"):
     """Insert strips around the old frame; never rewrite a shared definition."""
     prof = get_profile(profile)
@@ -110,19 +127,7 @@ def expand(source, displays, profile="double"):
                     for k, v in enumerate(p)]
 
         if any(lo or hi for lo, hi in growth):
-            for element in raw["elements"]:
-                element["pins"] = {name: point(p) for name, p in element["pins"].items()}
-            raw["wires"] = [[point(p) for p in w] for w in raw["wires"]]
-            raw["hops"] = [point(p) for p in raw["hops"]]
-            for section in ("annotations", *DECORATION_SECTIONS):
-                for item in raw.get(section, []):
-                    for key in ("at", "from", "to"):
-                        if key in item:
-                            item[key] = point(item[key])
-                    if "via" in item:
-                        item["via"] = [point(p) for p in item["via"]]
-            for key, route in raw["modules"].get("routes", {}).items():
-                raw["modules"]["routes"][key] = [point(p) for p in route]
+            transform_source_points(raw, point)
             for other, inst in instances.items():
                 if other == iid or other not in boxes:
                     continue

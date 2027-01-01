@@ -1,0 +1,50 @@
+{
+  "frames": [
+    {"title": "DC Source", "parts": ["u1_Vdc", "u1_Rn"]},
+    {"title": "Three-Phase Inverter", "parts": ["u1_S1", "u1_S2", "u1_S3", "u1_S4", "u1_S5", "u1_S6"]},
+    {"title": "Filter Inductors", "parts": ["u1_La", "u1_Lb", "u1_Lc"]},
+    {"title": "Three-Phase Load", "parts": ["Ra", "Rstepa", "Sstepa", "Rb", "Rstepb", "Sstepb", "Rc", "Rstepc", "Sstepc"]}
+  ],
+  "arrangement": {
+    "circuit": {"open": [{"right_of": "u1_S6", "by": 2.6}]},
+    "blocks": {
+      "u1_sv": {"at": ["u1_S3", -0.65], "size": [1.5, 0.72], "faces": {"w": "s", "e": "n", "n": "w"}, "flip": "e"},
+      "u1_ipk": {"at": ["u1_S3", -1.95], "size": [1.5, 0.8], "faces": {"e": "n", "n": "e", "w+0.4": "s", "w-0.4": "w"}},
+      "u1_zero": {"at": ["u1_S3-1.55", "u1_ipk"]},
+      "u1_clv": {"at": ["u1_S6+2.0", 0.75], "size": [1.35, 0.72], "faces": {"w": "n", "e": "s"}},
+      "u1_cli": {"at": ["u1_Lb.b+1.35", 0.75], "size": [1.35, 0.72], "faces": {"w": "n", "e": "s"}},
+      "u1_theta": {"at": ["u1_S3+2.2", "u1_ipk"], "flow": "left"},
+      "u1_omega": {"at": ["u1_theta+1.25", "u1_ipk"], "flow": "left"},
+      "u1_w0": {"at": ["u1_omega", "u1_omega+0.78"]},
+      "u1_dw": {"at": ["u1_omega+1.2", "u1_ipk"], "flow": "left"},
+      "u1_pf": {"at": ["u1_dw+1.7", "u1_ipk"], "flow": "left"},
+      "u1_em": {"at": ["u1_omega", -3.3], "flow": "left"},
+      "u1_e0": {"at": ["u1_em", "u1_em+0.78"]},
+      "u1_dv": {"at": ["u1_dw", "u1_em"], "flow": "left"},
+      "u1_qf": {"at": ["u1_pf", "u1_em"], "flow": "left"}
+    },
+    "merge": {
+      "pq": {"blocks": ["u1_paa", "u1_pbb", "u1_qba", "u1_qab", "u1_ps", "u1_p", "u1_qs", "u1_q"], "text": ["PQ", "calculation"], "at": [15.4, -2.625], "size": [2.1, 1.9], "ports": {"u1_paa.w": "n", "u1_pbb.w": "n", "u1_paa.s": "n", "u1_pbb.s": "n", "u1_p.e": "w", "u1_q.e": "w"}}
+    },
+    "drivers": [{"at": ["u1_S3", 1.05], "size": [3.6, 0.52], "inputs": {"u1_sv.da": "s", "u1_sv.db": "s", "u1_sv.dc": "s"}}],
+    "sensors": {
+      "u1_va": ["u1_clv.w+0.7", "u1_La.a"],
+      "u1_vb": ["u1_clv.w", "u1_Lb.a"],
+      "u1_vc": ["u1_clv.w-0.7", "u1_Lc.a"],
+      "u1_ia": ["u1_cli.w+0.7", "u1_La.b"],
+      "u1_ib": ["u1_cli.w", "u1_Lb.b"],
+      "u1_ic": ["u1_cli.w-0.7", "u1_Lc.b"],
+      "u1_vdc": [3.53, "u1_Vdc.b"]
+    },
+    "via": {
+      "u1_clv.w+0.7": [],
+      "u1_clv.w": [],
+      "u1_clv.w-0.7": [],
+      "u1_cli.w+0.7": [],
+      "u1_cli.w": [],
+      "u1_cli.w-0.7": [],
+      "u1_sv.n": [[3.53, "u1_Vdc.b"]]
+    },
+    "say": {"u1_p.e": "$P$", "u1_q.e": "$Q$", "u1_theta.e": "$\\theta$", "u1_em.e": "$E$"}
+  }
+}

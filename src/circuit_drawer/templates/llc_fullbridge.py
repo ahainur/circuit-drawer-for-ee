@@ -41,7 +41,7 @@ def build(o: dict) -> Layout:
     lay.hop((xb, Y_P))
     if o["currents"]:
         lay.current((1.65, Y_P), "$i_p$")
-    lay.add("Cr", "C", "$C_r$", a=(x_cr, Y_P), b=(x_lr, Y_P))
+    lay.add("Cr", "C", "$C_r$", "below", a=(x_cr, Y_P), b=(x_lr, Y_P))
     lay.add("Lr", "L", "$L_r$", a=(x_lr, Y_P), b=(x_p, Y_P))
     lay.wire((x_p, Y_P), (x_w, Y_P))
     lay.wire((x_w, Y_Q), (xb, Y_Q))

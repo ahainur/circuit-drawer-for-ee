@@ -1,0 +1,550 @@
+{
+  "kind": "research_framework",
+  "size": [508, 247],
+  "nodes": [
+    {
+      "id": "signals",
+      "kind": "panel",
+      "box": [3, 3, 151, 115],
+      "shadow": true,
+      "color": "blue",
+      "text": "(a) Early discharge cycles",
+      "font": 10.5,
+      "children": [
+        {
+          "id": "cohort",
+          "kind": "text",
+          "box": [3, 18, 145, 14],
+          "text": "124 LFP/graphite cells",
+          "font": 8.7,
+          "bold": false
+        },
+        {
+          "id": "profiles",
+          "kind": "plot",
+          "box": [20, 37, 115, 41],
+          "zero": 0,
+          "series": [
+            {
+              "color": "blue",
+              "points": [
+                [0.0, 0.9296],
+                [0.0214, 0.9218],
+                [0.0427, 0.9117],
+                [0.0641, 0.898],
+                [0.0855, 0.8797],
+                [0.1068, 0.8575],
+                [0.1282, 0.8342],
+                [0.1495, 0.8135],
+                [0.1709, 0.7973],
+                [0.1923, 0.7853],
+                [0.2136, 0.7764],
+                [0.235, 0.7693],
+                [0.2564, 0.7633],
+                [0.2777, 0.7579],
+                [0.2991, 0.7528],
+                [0.3205, 0.7479],
+                [0.3418, 0.743],
+                [0.3632, 0.7381],
+                [0.3845, 0.7332],
+                [0.4059, 0.7282],
+                [0.4273, 0.723],
+                [0.4486, 0.7176],
+                [0.47, 0.7117],
+                [0.4914, 0.7049],
+                [0.5127, 0.6966],
+                [0.5341, 0.686],
+                [0.5555, 0.6713],
+                [0.5768, 0.6503],
+                [0.5982, 0.6196],
+                [0.6195, 0.5758],
+                [0.6409, 0.5164],
+                [0.6623, 0.4429],
+                [0.6836, 0.3624],
+                [0.705, 0.2853],
+                [0.7264, 0.2203],
+                [0.7477, 0.171],
+                [0.7691, 0.136],
+                [0.7905, 0.1119],
+                [0.8118, 0.0953],
+                [0.8332, 0.0834],
+                [0.8545, 0.0744],
+                [0.8759, 0.0672],
+                [0.8973, 0.061],
+                [0.9186, 0.0554],
+                [0.94, 0.0502]
+              ]
+            },
+            {
+              "color": "orange",
+              "points": [
+                [0.0, 0.9274],
+                [0.0214, 0.9179],
+                [0.0427, 0.9051],
+                [0.0641, 0.8876],
+                [0.0855, 0.8648],
+                [0.1068, 0.8378],
+                [0.1282, 0.8099],
+                [0.1495, 0.7857],
+                [0.1709, 0.7676],
+                [0.1923, 0.7554],
+                [0.2136, 0.7475],
+                [0.235, 0.7421],
+                [0.2564, 0.7372],
+                [0.2777, 0.7317],
+                [0.2991, 0.7246],
+                [0.3205, 0.7155],
+                [0.3418, 0.7045],
+                [0.3632, 0.6917],
+                [0.3845, 0.6774],
+                [0.4059, 0.6619],
+                [0.4273, 0.6456],
+                [0.4486, 0.6289],
+                [0.47, 0.612],
+                [0.4914, 0.5951],
+                [0.5127, 0.5782],
+                [0.5341, 0.5607],
+                [0.5555, 0.5414],
+                [0.5768, 0.5183],
+                [0.5982, 0.4883],
+                [0.6195, 0.4476],
+                [0.6409, 0.3938],
+                [0.6623, 0.328],
+                [0.6836, 0.2569],
+                [0.705, 0.1903],
+                [0.7264, 0.1366],
+                [0.7477, 0.0986],
+                [0.7691, 0.0747],
+                [0.7905, 0.061],
+                [0.8118, 0.0539],
+                [0.8332, 0.0504],
+                [0.8545, 0.0486],
+                [0.8759, 0.0474],
+                [0.8973, 0.0462],
+                [0.9186, 0.0445],
+                [0.94, 0.0423]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "qAxis",
+          "kind": "text",
+          "box": [4, 32, 15, 13],
+          "text": "$Q$",
+          "font": 9,
+          "bold": false
+        },
+        {
+          "id": "vAxis",
+          "kind": "text",
+          "box": [133, 75, 16, 13],
+          "text": "$V$",
+          "font": 9,
+          "bold": false
+        },
+        {
+          "id": "cycle10",
+          "kind": "text",
+          "box": [30, 83, 43, 14],
+          "color": "blue",
+          "text": "Cycle 10",
+          "font": 8.4,
+          "bold": false
+        },
+        {
+          "id": "cycle100",
+          "kind": "text",
+          "box": [97, 83, 47, 14],
+          "color": "orange",
+          "text": "Cycle 100",
+          "font": 8.4,
+          "bold": false
+        },
+        {
+          "id": "schematic",
+          "kind": "text",
+          "box": [3, 98, 145, 12],
+          "color": "gray",
+          "text": "Schematic profiles",
+          "font": 8.2,
+          "bold": false
+        }
+      ]
+    },
+    {
+      "id": "difference",
+      "kind": "panel",
+      "box": [178, 3, 151, 115],
+      "shadow": true,
+      "color": "teal",
+      "text": "(b) Common voltage grid",
+      "font": 10.5,
+      "children": [
+        {
+          "id": "subtract",
+          "kind": "text",
+          "box": [2, 18, 147, 16],
+          "text": "$\\Delta Q(V)=Q_{100}(V)-Q_{10}(V)$",
+          "font": 9.2,
+          "bold": false
+        },
+        {
+          "id": "deltaQ",
+          "kind": "plot",
+          "box": [16, 37, 116, 41],
+          "zero": 0.93,
+          "series": [
+            {
+              "color": "teal",
+              "points": [
+                [0.0, 0.9179],
+                [0.0214, 0.9086],
+                [0.0427, 0.8937],
+                [0.0641, 0.8728],
+                [0.0855, 0.848],
+                [0.1068, 0.8216],
+                [0.1282, 0.7963],
+                [0.1495, 0.7771],
+                [0.1709, 0.7666],
+                [0.1923, 0.7655],
+                [0.2136, 0.7711],
+                [0.235, 0.7804],
+                [0.2564, 0.7864],
+                [0.2777, 0.7859],
+                [0.2991, 0.7749],
+                [0.3205, 0.7518],
+                [0.3418, 0.7183],
+                [0.3632, 0.6748],
+                [0.3845, 0.6231],
+                [0.4059, 0.5654],
+                [0.4273, 0.5043],
+                [0.4486, 0.4422],
+                [0.47, 0.3816],
+                [0.4914, 0.3261],
+                [0.5127, 0.2788],
+                [0.5341, 0.2408],
+                [0.5555, 0.2156],
+                [0.5768, 0.204],
+                [0.5982, 0.2078],
+                [0.6195, 0.2249],
+                [0.6409, 0.2557],
+                [0.6623, 0.2981],
+                [0.6836, 0.3498],
+                [0.705, 0.4075],
+                [0.7264, 0.4697],
+                [0.7477, 0.5318],
+                [0.7691, 0.5928],
+                [0.7905, 0.6501],
+                [0.8118, 0.7023],
+                [0.8332, 0.7485],
+                [0.8545, 0.7881],
+                [0.8759, 0.8211],
+                [0.8973, 0.8486],
+                [0.9186, 0.87],
+                [0.94, 0.8866]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "origin",
+          "kind": "text",
+          "box": [1, 33, 13, 13],
+          "text": "$0$",
+          "font": 8.4,
+          "bold": false
+        },
+        {
+          "id": "voltage",
+          "kind": "text",
+          "box": [132, 35, 16, 12],
+          "text": "$V$",
+          "font": 9,
+          "bold": false
+        },
+        {
+          "id": "logvar",
+          "kind": "text",
+          "box": [4, 81, 143, 16],
+          "color": "teal",
+          "text": "$\\log\\,\\mathrm{Var}_V[\\Delta Q(V)]$",
+          "font": 9.4,
+          "bold": false
+        },
+        {
+          "id": "descriptor",
+          "kind": "text",
+          "box": [2, 98, 147, 12],
+          "color": "gray",
+          "text": "One discharge feature",
+          "font": 8.2,
+          "bold": false
+        }
+      ]
+    },
+    {
+      "id": "estimator",
+      "kind": "panel",
+      "box": [353, 3, 151, 115],
+      "shadow": true,
+      "color": "blue",
+      "text": "(c) Cycle-life prediction",
+      "font": 10.5,
+      "children": [
+        {
+          "id": "ntrain",
+          "kind": "text",
+          "box": [3, 18, 145, 14],
+          "text": "Training set of 41 cells",
+          "font": 8.7,
+          "bold": false
+        },
+        {
+          "id": "regression",
+          "kind": "block",
+          "box": [16, 37, 119, 34],
+          "shadow": true,
+          "color": "blue",
+          "children": [
+            {
+              "id": "elastic",
+              "kind": "text",
+              "box": [2, 1, 115, 14],
+              "text": "Elastic net",
+              "bold": true,
+              "font": 9.1
+            },
+            {
+              "id": "formula",
+              "kind": "text",
+              "box": [2, 15, 115, 18],
+              "text": "$\\hat{y}_i=\\hat{w}^{\\mathrm{T}}x_i$",
+              "font": 9.5
+            }
+          ]
+        },
+        {
+          "id": "eol",
+          "kind": "text",
+          "box": [3, 84, 145, 26],
+          "text": "Cycles to 80% of\nnominal capacity",
+          "font": 8.6,
+          "bold": false
+        }
+      ]
+    },
+    {
+      "id": "comparison",
+      "kind": "text",
+      "box": [3, 126, 501, 16],
+      "text": "(d) Mean percent error on held-out cells",
+      "font": 10.2,
+      "bold": true
+    },
+    {
+      "id": "col0",
+      "kind": "text",
+      "box": [4, 148, 77, 14],
+      "text": "Model",
+      "font": 8.7,
+      "bold": true
+    },
+    {
+      "id": "col1",
+      "kind": "text",
+      "box": [81, 148, 86, 14],
+      "text": "Features used",
+      "font": 8.7,
+      "bold": true
+    },
+    {
+      "id": "col2",
+      "kind": "text",
+      "box": [169, 148, 160, 14],
+      "text": "Primary test (43)",
+      "font": 8.7,
+      "bold": true
+    },
+    {
+      "id": "col3",
+      "kind": "text",
+      "box": [337, 148, 163, 14],
+      "text": "Secondary test (40)",
+      "font": 8.7,
+      "bold": true
+    },
+    {
+      "id": "model0",
+      "kind": "text",
+      "box": [5, 168.0, 75, 16],
+      "text": "Variance",
+      "font": 8.7,
+      "bold": false
+    },
+    {
+      "id": "selected0",
+      "kind": "text",
+      "box": [81, 168.0, 86, 16],
+      "text": "1",
+      "font": 8.6,
+      "bold": false
+    },
+    {
+      "id": "primary0",
+      "kind": "bar",
+      "box": [169, 168.0, 160, 16],
+      "color": "blue",
+      "value": 14.7,
+      "max": 16,
+      "unit": "%",
+      "font": 8.4
+    },
+    {
+      "id": "secondary0",
+      "kind": "bar",
+      "box": [338, 168.0, 160, 16],
+      "color": "blue",
+      "value": 11.4,
+      "max": 16,
+      "unit": "%",
+      "font": 8.4
+    },
+    {
+      "id": "model1",
+      "kind": "text",
+      "box": [5, 186.5, 75, 16],
+      "text": "Discharge",
+      "font": 8.7,
+      "bold": false
+    },
+    {
+      "id": "selected1",
+      "kind": "text",
+      "box": [81, 186.5, 86, 16],
+      "text": "6 of 13",
+      "font": 8.6,
+      "bold": false
+    },
+    {
+      "id": "primary1",
+      "kind": "bar",
+      "box": [169, 186.5, 160, 16],
+      "color": "teal",
+      "value": 13.0,
+      "max": 16,
+      "unit": "%",
+      "font": 8.4
+    },
+    {
+      "id": "secondary1",
+      "kind": "bar",
+      "box": [338, 186.5, 160, 16],
+      "color": "teal",
+      "value": 8.6,
+      "max": 16,
+      "unit": "%",
+      "font": 8.4
+    },
+    {
+      "id": "model2",
+      "kind": "text",
+      "box": [5, 205.0, 75, 16],
+      "text": "Full*",
+      "font": 8.7,
+      "bold": false
+    },
+    {
+      "id": "selected2",
+      "kind": "text",
+      "box": [81, 205.0, 86, 16],
+      "text": "9 of 20",
+      "font": 8.6,
+      "bold": false
+    },
+    {
+      "id": "primary2",
+      "kind": "bar",
+      "box": [169, 205.0, 160, 16],
+      "color": "blue",
+      "value": 14.1,
+      "max": 16,
+      "unit": "%",
+      "font": 8.4
+    },
+    {
+      "id": "secondary2",
+      "kind": "bar",
+      "box": [338, 205.0, 160, 16],
+      "color": "blue",
+      "value": 10.7,
+      "max": 16,
+      "unit": "%",
+      "font": 8.4
+    },
+    {
+      "id": "credit",
+      "kind": "text",
+      "box": [0, 230, 508, 14],
+      "color": "gray",
+      "text": "* Four cells excluded for missing temperature data.  Test errors from Severson et al. (2019), Table 1.",
+      "font": 8.2,
+      "bold": false
+    }
+  ],
+  "links": [
+    {
+      "from": [16, 93],
+      "to": [32, 93],
+      "sample": "profiles:0"
+    },
+    {
+      "from": [83, 93],
+      "to": [99, 93],
+      "sample": "profiles:1"
+    },
+    {
+      "from": "regression.s",
+      "to": [428.5, 86],
+      "width": 0.8,
+      "color": "ink",
+      "head": "end"
+    },
+    {
+      "from": "signals.e",
+      "to": "difference.w",
+      "width": 0.8,
+      "color": "ink",
+      "head": "end"
+    },
+    {
+      "from": "difference.e",
+      "to": "estimator.w",
+      "width": 0.8,
+      "color": "ink",
+      "head": "end"
+    },
+    {
+      "from": [9, 146],
+      "to": [498, 146],
+      "width": 0.8,
+      "color": "ink",
+      "head": "none"
+    },
+    {
+      "from": [9, 165],
+      "to": [498, 165],
+      "width": 0.45,
+      "color": "gray",
+      "head": "none"
+    },
+    {
+      "from": [9, 226],
+      "to": [498, 226],
+      "width": 0.8,
+      "color": "ink",
+      "head": "none"
+    }
+  ],
+  "note": "After K. A. Severson et al., Nature Energy 4 (2019), pp. 383–391, Fig. 3 and Table 1. https://web.mit.edu/braatzgroup/Severson_NatureEnergy_2019.pdf . Curves are normalized illustrations only. Six bars use published mean percent errors, not a new fit. Primary errors include the outlier. Four cells lacked temperature data in the full model."
+}

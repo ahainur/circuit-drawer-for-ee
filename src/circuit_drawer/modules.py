@@ -297,7 +297,7 @@ def _link_nets(source, spec, instances, templates, root_ports):
     return _Links(pairs, linked, linked_globals, root_nets, nets)
 
 
-def _wire_contacts(source, view, ports, provisional):
+def _wire_contacts(source, view, ports, provisional, *, only=None):
     """Read ordinary wires at public pins, using the same junction graph as parts.
 
     The source wires remain the authored drawing. Only the all-expanded view
@@ -321,7 +321,7 @@ def _wire_contacts(source, view, ports, provisional):
         endpoints[point].append(ref)
     visited, touched, removed, pairs = set(), {}, set(), []
     for ref, point in public.items():
-        if point in visited:
+        if point in visited or (only is not None and ref not in only):
             continue
         pending, points, edges = [point], {point}, set()
         while pending:
@@ -928,8 +928,10 @@ class _Index:
             for cell in self._cells(box, 0):
                 self._wire_cells[cell].append(i)
         self._at = {}
-        self._pins = self._points(pins)
-        self._ends = self._points([x for w in self.wires for x in w])
+        self._pin_list = list(pins)
+        self._end_list = [x for w in self.wires for x in w]
+        self._pins = self._points(self._pin_list)
+        self._ends = self._points(self._end_list)
         self.bodies = list(bodies)
         self._body_cells = defaultdict(list)
         for i, box in enumerate(self.bodies):
@@ -966,9 +968,6 @@ class _Index:
                     out.append(items[i])
         return out
 
-    def wires_near(self, p, q, margin=0):
-        return self._near(self._wire_cells, self.wires, self.boxes, self._box(p, q), margin)
-
     def wires_at(self, v):
         # Grid vertices are visited from every neighbour: remember each answer.
         hit = self._at.get(v)
@@ -976,38 +975,71 @@ class _Index:
             hit = self._at[v] = self._near(self._wire_cells, self.wires, self.boxes, (v[0], v[1], v[0], v[1]), 0)
         return hit
 
-    def bodies_near(self, p, q):
-        return self._near(self._body_cells, self.bodies, self.bodies, self._box(p, q), 0)
-
-    def _points_near(self, cells, p, q):
-        box = self._box(p, q); m = 2 * EPS
-        out = []
-        for cell in self._cells(box, m):
-            for pt in cells.get(cell, ()):
-                if box[0] - m <= pt[0] <= box[2] + m and box[1] - m <= pt[1] <= box[3] + m:
-                    out.append(pt)
-        return out
-
-    def pins_near(self, p, q):
-        return self._points_near(self._pins, p, q)
-
-    def ends_near(self, p, q):
-        return self._points_near(self._ends, p, q)
-
+    def around(self, p, q, margin):
+        """(wires within ``margin`` of segment p-q, bodies, pins and wire ends touching it),
+        each by its bounding box widened by 2 EPS, in one pass: over the cells of the widest
+        margin, or over every item when the segment covers more cells than that is worth."""
+        x0, y0, x1, y1 = self._box(p, q)
+        mw, m = margin + 2 * EPS, 2 * EPS
+        wx0, wx1, wy0, wy1 = x0 - mw, x1 + mw, y0 - mw, y1 + mw
+        bx0, bx1, by0, by1 = x0 - m, x1 + m, y0 - m, y1 + m
+        cell = self.CELL
+        cxs = range(math.floor(wx0 / cell), math.floor(wx1 / cell) + 1)
+        cys = range(math.floor(wy0 / cell), math.floor(wy1 / cell) + 1)
+        if len(cxs) * len(cys) > 12:
+            boxes = self.boxes
+            return ([self.wires[i] for i, b in enumerate(boxes) if b[0] <= wx1 and b[2] >= wx0 and b[1] <= wy1 and b[3] >= wy0],
+                    [b for b in self.bodies if b[0] <= bx1 and b[2] >= bx0 and b[1] <= by1 and b[3] >= by0],
+                    [pt for pt in self._pin_list if bx0 <= pt[0] <= bx1 and by0 <= pt[1] <= by1],
+                    [pt for pt in self._end_list if bx0 <= pt[0] <= bx1 and by0 <= pt[1] <= by1])
+        wires, bodies, pins, ends = [], [], [], []
+        seen_w, seen_b = set(), set()
+        wire_cells, body_cells, pin_cells, end_cells = self._wire_cells, self._body_cells, self._pins, self._ends
+        boxes = self.boxes
+        for cx in cxs:
+            for cy in cys:
+                key = (cx, cy)
+                for i in wire_cells.get(key, ()):
+                    if i not in seen_w:
+                        seen_w.add(i)
+                        b = boxes[i]
+                        if b[0] <= wx1 and b[2] >= wx0 and b[1] <= wy1 and b[3] >= wy0:
+                            wires.append(self.wires[i])
+                for i in body_cells.get(key, ()):
+                    if i not in seen_b:
+                        seen_b.add(i)
+                        b = self.bodies[i]
+                        if b[0] <= bx1 and b[2] >= bx0 and b[1] <= by1 and b[3] >= by0:
+                            bodies.append(b)
+                for pt in pin_cells.get(key, ()):
+                    if bx0 <= pt[0] <= bx1 and by0 <= pt[1] <= by1:
+                        pins.append(pt)
+                for pt in end_cells.get(key, ()):
+                    if bx0 <= pt[0] <= bx1 and by0 <= pt[1] <= by1:
+                        ends.append(pt)
+        return wires, bodies, pins, ends
 
 # A perpendicular wire crossing costs half a bend on unconstrained module routes.
 ROUTE_CROSSING_COST = 0.5
 
 
 def _grid_route(a_end, b_end, wires, pins, bodies, same, target_wires=(), *, clearance=ROUTE_STEP * .75,
-                budget=None, insulated=(), min_run=0.0, check_cancelled=None, source_wires=(), crossing_cost=ROUTE_CROSSING_COST, port_exits=None):
+                budget=None, insulated=(), min_run=0.0, check_cancelled=None, source_wires=(), crossing_cost=ROUTE_CROSSING_COST, port_exits=None,
+                min_jog=0.0, near_gap=0.0, near_cost=0.0):
     """Visibility-grid fallback for ports picked inside a user's old drawing.
 
     Unlike the library's two-bend paths, this can navigate around several
     existing components. It changes only derived module links, never source
     coordinates. All output still goes through the ordinary validator.
     Control AI passes printed-scale clearance and a minimum straight run.
+    ``min_jog``: the port-lead paths may step between two facing ports with a middle
+    segment this short (``_short_runs``); the cell search keeps ``min_run`` everywhere.
     Module callers retain the existing three-quarter-lane default.
+    ``near_gap``, ``near_cost``: a run beside a parallel wire closer than ``near_gap`` (but no
+    closer than ``clearance``) costs ``near_cost`` for each such wire (_near_runs), so of the
+    tracks the grid already offers a line takes one farther from its neighbour when that costs
+    no bend and crosses nothing more (control diagrams: the run lead's track, 3.5 mm off, rather
+    than the clearance track 1 mm off).  No track is added: more tracks made layout twice as slow.
     """
     import heapq
     a, fa, sa = a_end
@@ -1038,6 +1070,16 @@ def _grid_route(a_end, b_end, wires, pins, bodies, same, target_wires=(), *, cle
     # Jump the minimum straight run after a bend. Remembering every possible
     # bend origin multiplies the state space on a densely populated grid.
     start = (ix[a[0]], iy[a[1]], -1)
+    # A strict port is left or entered only along its face: when the shortest such run
+    # already passes through an obstacle, no path exists and the search below would only
+    # find that out after exhausting the grid (seconds for each order and scale pass).
+    # Coincident ends already satisfy the goal without leaving either port.
+    if (sa and a != b and not source_wires and _blocked_lead(a, fa, xs, ys, ix, iy, bodies, port_exits, min_run)) or (
+            sb and a != b and not target_wires and not any(_on(b, *w) for w in source_wires)
+            and _blocked_lead(b, fb, xs, ys, ix, iy, bodies, port_exits, min_run)):
+        if check_cancelled is not None:
+            check_cancelled()
+        return None
     index = _Index(wires, pins, bodies)
     if min_run and not source_wires and fa and fb and a != b:
         # Try readable port-lead paths before a cell search. This covers long
@@ -1047,7 +1089,7 @@ def _grid_route(a_end, b_end, wires, pins, bodies, same, target_wires=(), *, cle
         shapes = [[first, (first[0], last[1]), last], [first, (last[0], first[1]), last]]
         shapes += [[first, (x, first[1]), (x, last[1]), last] for x in xs]
         shapes += [[first, (first[0], y), (last[0], y), last] for y in ys]
-        best = None
+        best, memo = None, {}       # every shape runs from a to b
         for number, middle in enumerate(shapes):
             if check_cancelled is not None and number % 128 == 0:
                 check_cancelled()
@@ -1059,14 +1101,20 @@ def _grid_route(a_end, b_end, wires, pins, bodies, same, target_wires=(), *, cle
             if any(point in insulated for point in path):
                 continue
             segments = _segs(path)
-            if any(abs(p[0] - q[0]) + abs(p[1] - q[1]) < min_run - EPS for p, q in segments):
+            if best is not None and (len(segments) - 1) + 0.05 * sum(
+                    abs(p[0] - q[0]) + abs(p[1] - q[1]) for p, q in segments) >= best[0]:
+                # bends and length alone already cost no less than the best: _cost only adds
+                # non-negative terms to the same sum, so this shape cannot replace it
+                continue
+            if _short_runs(segments, min_run, min_jog):
                 continue
             if any(_overlap(*one, *other) or _cross(*one, *other)
                    for i, one in enumerate(segments) for other in segments[i + 1:]):
                 continue
             if not _leaves(path, a, fa, sa) or not _leaves(path, b, fb, sb):
                 continue
-            cost = _cost(path, a_end, b_end, wires, pins, bodies, same, clearance, index, crossing_cost, port_exits)
+            cost = _cost(path, a_end, b_end, wires, pins, bodies, same, clearance, index, crossing_cost, port_exits, memo,
+                         near_gap, near_cost)
             if cost is not None and (best is None or cost < best[0]):
                 best = cost, path
         if best is not None:
@@ -1109,7 +1157,66 @@ def _grid_route(a_end, b_end, wires, pins, bodies, same, target_wires=(), *, cle
     queue = [(0, 0, 0, state) for state in sorted(starts)]
     heapq.heapify(queue)
     distance, previous, cache = {state: 0 for state in starts}, {}, {}
+    # Both depend on the grid vertex alone and are asked again from every neighbour.
+    left, hops = {}, {}
+
+    def foreign(v):
+        hit = hops.get(v)
+        if hit is None:
+            hit = hops[v] = v in insulated or any(_on(v, *w, interior=True) and not _same_wire(w, same)
+                                                  for w in index.wires_at(v))
+        return hit
+    bad = {}
+
+    def vertex_bad(v):
+        # a vertex of a one-edge path is one of its ends
+        hit = bad.get(v)
+        if hit is None:
+            hit = bad[v] = _vertex_bad(v, a, b, True, same, clearance, index.wires_at(v))
+        return hit
     expanded = 0
+    nx_max, ny_max, lim, inf = len(xs), len(ys), min_run - EPS, float("inf")
+    weight = CONTROL_ROUTE_WEIGHT
+    moves = ((1, 0, 0), (-1, 0, 0), (0, 1, 1), (0, -1, 1))
+    jumps = {}
+
+    def jump(k, d, line):
+        # the minimum straight run after a bend: the first grid line at least min_run away
+        # along this axis (the other coordinate is unchanged: its difference is 0.0)
+        key = (k, d, line is xs)
+        hit = jumps.get(key)
+        if hit is None:
+            start, n = line[k], k + d
+            while 0 <= n < len(line) and abs(line[n] - start) < lim:
+                n += d
+            hit = jumps[key] = n
+        return hit
+    steps = {}
+
+    def advance(x, y, p, dx, dy, jumped):
+        """(nx, ny, q, edge cost) of a move from vertex (x, y) = p, or False."""
+        if jumped:
+            nx, ny = (jump(x, dx, xs), y) if dx else (x, jump(y, dy, ys))
+        else:
+            nx, ny = x + dx, y + dy
+        # A hop must cross a wire inside a segment, never stop/turn on it.
+        # Skip grid vertices on foreign wire interiors to permit that hop.
+        while 0 <= nx < nx_max and 0 <= ny < ny_max and foreign((xs[nx], ys[ny])):
+            nx += dx; ny += dy
+        if not (0 <= nx < nx_max and 0 <= ny < ny_max):
+            return False
+        q = (xs[nx], ys[ny])
+        if p == a and not _leaves([p, q], a, fa, sa):
+            return False
+        if q == b and not _leaves([p, q], b, fb, sb):
+            return False
+        # Edge cost is direction-independent; the reverse visit reuses it.
+        edge = (p, q) if p < q else (q, p)
+        extra = cache.get(edge, cache)
+        if extra is cache:
+            extra = cache[edge] = _segment_cost(p, q, a_end, b_end, same, clearance, index, crossing_cost, port_exits, vertex_bad,
+                                                near_gap, near_cost)
+        return False if extra is None else (nx, ny, q, extra)
     while queue:
         expanded += 1
         if check_cancelled is not None and expanded % 128 == 1:
@@ -1127,42 +1234,85 @@ def _grid_route(a_end, b_end, wires, pins, bodies, same, target_wires=(), *, cle
                 path.append((xs[state[0]], ys[state[1]])); state = previous[state]
             path.append((xs[state[0]], ys[state[1]])); path.reverse()
             return [p for i, p in enumerate(path) if i in (0, len(path) - 1) or not _on(p, path[i - 1], path[i + 1])]
-        for heading, (dx, dy, axis) in enumerate(((1, 0, 0), (-1, 0, 0), (0, 1, 1), (0, -1, 1))):
+        for heading, (dx, dy, axis) in enumerate(moves):
             next_direction = heading if min_run else axis
             if min_run and direction != -1 and heading == direction ^ 1:
                 continue
-            nx, ny = x + dx, y + dy
-            if min_run and next_direction != direction:
-                while 0 <= nx < len(xs) and 0 <= ny < len(ys) and abs(xs[nx] - p[0]) + abs(ys[ny] - p[1]) < min_run - EPS:
-                    nx += dx; ny += dy
-            # A hop must cross a wire inside a segment, never stop/turn on it.
-            # Skip grid vertices on foreign wire interiors to permit that hop.
-            while 0 <= nx < len(xs) and 0 <= ny < len(ys) and ((xs[nx], ys[ny]) in insulated or any(
-                    _on((xs[nx], ys[ny]), *w, interior=True) and not _same_wire(w, same)
-                    for w in index.wires_at((xs[nx], ys[ny])))):
-                nx += dx; ny += dy
-            if not (0 <= nx < len(xs) and 0 <= ny < len(ys)):
+            jumped = bool(min_run) and next_direction != direction
+            # where this move lands and what its edge costs depend on the vertex alone, and a
+            # vertex is popped about eight times (each heading it arrives with, stale entries)
+            move = steps.get((x, y, heading, jumped))
+            if move is None:
+                move = steps[x, y, heading, jumped] = advance(x, y, p, dx, dy, jumped)
+            if not move:
                 continue
-            q = (xs[nx], ys[ny])
-            if p == a and not _leaves([p, q], a, fa, sa):
-                continue
-            if q == b and not _leaves([p, q], b, fb, sb):
-                continue
-            # Edge cost is direction-independent; the reverse visit reuses it.
-            edge = (p, q) if p < q else (q, p)
-            if edge not in cache:
-                cache[edge] = _cost([p, q], a_end, b_end, wires, pins, bodies, same, clearance, index, crossing_cost, port_exits)
-            extra = cache[edge]
-            if extra is None:
-                continue
+            nx, ny, q, extra = move
             next_state = (nx, ny, next_direction)
             candidate = cost + extra + (1 if direction not in (-1, next_direction) else 0)
-            if candidate < distance.get(next_state, float("inf")):
+            if candidate < distance.get(next_state, inf):
                 distance[next_state] = candidate; previous[next_state] = state
                 # Obstacle-free length and turns bound the remaining cost.
-                remaining = remaining_cost(q, next_direction)
-                heapq.heappush(queue, (candidate + CONTROL_ROUTE_WEIGHT * remaining, remaining, candidate, next_state))
+                remaining = left.get((q, next_direction))
+                if remaining is None:
+                    remaining = left[q, next_direction] = remaining_cost(q, next_direction)
+                heapq.heappush(queue, (candidate + weight * remaining, remaining, candidate, next_state))
     return None
+
+
+def _z_step(segments):
+    """Is this path a Z: three segments, the outer two running the same way (the middle one
+    a step between them, not the bottom of a U)?"""
+    if len(segments) != 3:
+        return False
+    (p0, p1), _, (q0, q1) = segments
+    return all((u > 0) == (v > 0) and (u < 0) == (v < 0)
+               for u, v in ((p1[0] - p0[0], q1[0] - q0[0]), (p1[1] - p0[1], q1[1] - q0[1])))
+
+
+def _short_runs(segments, min_run, min_jog=0.0):
+    """Is a segment shorter than ``min_run``?  The middle step of a Z (``_z_step``) may be
+    as short as ``min_jog``: two ports facing each other a little apart, closer than one
+    straight run, are otherwise joined only by a detour that loops past the target and back
+    (2026-12-03 weekly run: a limiter 0.28 cm beside a MIN input went down, back and up
+    again, crossing a line three times)."""
+    for k, (p, q) in enumerate(segments):
+        length = abs(p[0] - q[0]) + abs(p[1] - q[1])
+        if length < min_run - EPS and not (min_jog and k == 1 and _z_step(segments) and length >= min_jog - EPS):
+            return True
+    return False
+
+
+def _blocked_lead(end, face, xs, ys, ix, iy, bodies, port_exits, min_run):
+    """Does every way out of ``end`` along ``face`` pass through an obstacle, other than along
+    the outward ray of one of that obstacle's own ports (``port_exits``, as _segment_check lets
+    it)?  The search leaves (or enters) a strict port only along its face, and every
+    straight run is at least ``min_run`` long (it jumps that far after each bend and from
+    the start), so each run out of ``end`` covers every grid step up to the first grid line
+    that far out; a run edge holding a step overlaps the obstacle at least as much.  The block
+    at the line's other end is an obstacle too: a block standing close under the bottom port it
+    feeds from its right side leaves no room for the turn into that port."""
+    if not face:
+        return False
+    axis = 0 if face[0] else 1
+    line, at = (xs, ix) if axis == 0 else (ys, iy)
+    k, d = at.get(end[axis]), 1 if face[axis] > 0 else -1
+    if k is None:       # an end off the grid lines (not rounded like them): leave it to the search
+        return False
+    here = end
+    while 0 <= k + d < len(line):
+        k += d
+        step = (line[k], end[1]) if axis == 0 else (end[0], line[k])
+        if any(_through(here, step, box) and not _own_port(here, step, box, port_exits) for box in bodies):
+            return True
+        if abs(line[k] - end[axis]) >= min_run - EPS:
+            break
+        here = step
+    return False
+
+
+def _own_port(p, q, box, port_exits):
+    """Does segment p-q, inside the clearance of ``box``, run along the way out of one of its own ports?"""
+    return bool(port_exits) and any(_on_port_exit(p, q, point, face) for point, face in port_exits.get(box, ()))
 
 
 def _leaves(path, end, face, strict):
@@ -1201,55 +1351,135 @@ def _on_port_exit(p, q, point, face):
 
 
 def _cost(path, a_end, b_end, wires, pins, bodies, same=(), clearance=0, index=None,
-          crossing_cost=ROUTE_CROSSING_COST, port_exits=None):
+          crossing_cost=ROUTE_CROSSING_COST, port_exits=None, memo=None, near_gap=0.0, near_cost=0.0):
     """``index``: an ``_Index`` over the same wires, pins and bodies; it only
-    narrows each scan to nearby candidates, every predicate is unchanged."""
+    narrows each scan to nearby candidates, every predicate is unchanged.
+    ``memo``: a dict kept across calls whose paths all share the same two ends (the
+    shapes tried from one port to another); each segment's and each vertex's verdict
+    depends only on it and those ends, and is looked up instead of judged again."""
     (a, fa, sa), (b, fb, sb) = a_end, b_end
     if len(path) < 2:
         return None
     segs = _segs(path)
     ends = (path[0], path[-1])
+    crossings = 0
     for p, q in segs:
-        near = index.wires_near(p, q, clearance) if index else wires
-        if clearance:
-            # Reserve three quarters of a routing lane between parallel runs;
-            # the final validator still checks actual printed-scale clearance.
-            for c, d in near:
-                horizontal = abs(p[1] - q[1]) < EPS and abs(c[1] - d[1]) < EPS
-                vertical = abs(p[0] - q[0]) < EPS and abs(c[0] - d[0]) < EPS
-                if horizontal or vertical:
-                    along, across = (0, 1) if horizontal else (1, 0)
-                    overlap = min(max(p[along], q[along]), max(c[along], d[along])) - max(min(p[along], q[along]), min(c[along], d[along]))
-                    if overlap > EPS and EPS < abs(p[across] - c[across]) < clearance - EPS:
-                        return None
-        boxes = index.bodies_near(p, q) if index else bodies
-        if any(_overlap(p, q, *w) for w in near) or any(
-                _through(p, q, box) and not (port_exits and
-                    any(_on_port_exit(p, q, point, face) for point, face in port_exits.get(box, ())))
-                for box in boxes):
+        if memo is None:
+            hit = _segment_check(p, q, a, b, ends, same, clearance, index, wires, pins, bodies, port_exits)
+        else:
+            hit = memo.get((p, q), memo)
+            if hit is memo:
+                hit = memo[p, q] = _segment_check(p, q, a, b, ends, same, clearance, index, wires, pins, bodies, port_exits)
+        if hit is None:
             return None
-        if any(_on(x, p, q) for x in (index.pins_near(p, q) if index else pins) if x not in (a, b)
-               and not (x in ends and any(_on(x, *w) for w in same))):
-            return None
-        if any(_on(x, p, q, interior=True) and not any(_on(x, *w) for w in same)
-               for x in (index.ends_near(p, q) if index else [x for w in wires for x in w])):
-            return None
+        crossings += hit
     for v in path:
-        for w in (index.wires_at(v) if index else wires):
-            if clearance and v not in (a, b) and _on(v, *w) and not _same_wire(w, same):
-                # Named endpoint pins may already terminate internal wires of
-                # an expanded module; intermediate foreign junctions may not.
-                return None
-            # a branch may start on a wire of its own net: that is the junction
-            if _on(v, *w, interior=True) and not (v in ends and _same_wire(w, same)):
-                return None
-    crossings = sum(1 for p, q in segs for w in (index.wires_near(p, q) if index else wires) if _cross(p, q, *w))
+        if memo is None:
+            bad = _vertex_bad(v, a, b, v in ends, same, clearance, index.wires_at(v) if index else wires)
+        else:
+            bad = memo.get(v)
+            if bad is None:
+                bad = memo[v] = _vertex_bad(v, a, b, v in ends, same, clearance, index.wires_at(v) if index else wires)
+        if bad:
+            return None
     if crossing_cost is None and crossings:
         return None
     length = sum(abs(p[0] - q[0]) + abs(p[1] - q[1]) for p, q in segs)
     soft = sum(0 if f is None or e not in ends or _leaves(path, e, f, True) else 1
                for e, f in ((a, fa), (b, fb)))
-    return (len(segs) - 1) + (crossing_cost or 0) * crossings + 0.3 * soft + 0.05 * length
+    near = 0
+    if near_cost and near_gap > clearance:
+        for p, q in segs:
+            hit = None if memo is None else memo.get(("near", p, q))
+            if hit is None:
+                hit = _near_runs(p, q, index, wires, clearance, near_gap)
+                if memo is not None:
+                    memo["near", p, q] = hit
+            near += hit
+    return (len(segs) - 1) + (crossing_cost or 0) * crossings + 0.3 * soft + 0.05 * length + near_cost * near
+
+
+def _near_runs(p, q, index, wires, clearance, near_gap):
+    """How many wires run beside segment p-q, parallel and overlapping it, at least ``clearance``
+    but less than ``near_gap`` from it (closer than that is refused by _segment_check)."""
+    near = index.around(p, q, near_gap)[0] if index else wires
+    count = 0
+    flat, upright = abs(p[1] - q[1]) < EPS, abs(p[0] - q[0]) < EPS
+    for c, d in near:
+        if flat and abs(c[1] - d[1]) < EPS:
+            along, across = 0, 1
+        elif upright and abs(c[0] - d[0]) < EPS:
+            along, across = 1, 0
+        else:
+            continue
+        overlap = min(max(p[along], q[along]), max(c[along], d[along])) - max(min(p[along], q[along]), min(c[along], d[along]))
+        if overlap > EPS and clearance - EPS <= abs(p[across] - c[across]) < near_gap - EPS:
+            count += 1
+    return count
+
+
+def _segment_check(p, q, a, b, ends, same, clearance, index, wires, pins, bodies, port_exits):
+    """None when segment p-q of a path from ``ends[0]`` to ``ends[1]`` is not allowed, else
+    the number of wires it crosses.  With an index, everything near the segment comes from
+    one query; crossings are counted among the wires within the clearance, a superset of
+    those touching the segment (a crossing wire touches it)."""
+    if index:
+        near, boxes, pins, wire_ends = index.around(p, q, clearance)
+    else:
+        near, boxes, wire_ends = wires, bodies, [x for w in wires for x in w]
+    if clearance:
+        # Reserve three quarters of a routing lane between parallel runs;
+        # the final validator still checks actual printed-scale clearance.
+        for c, d in near:
+            horizontal = abs(p[1] - q[1]) < EPS and abs(c[1] - d[1]) < EPS
+            vertical = abs(p[0] - q[0]) < EPS and abs(c[0] - d[0]) < EPS
+            if horizontal or vertical:
+                along, across = (0, 1) if horizontal else (1, 0)
+                overlap = min(max(p[along], q[along]), max(c[along], d[along])) - max(min(p[along], q[along]), min(c[along], d[along]))
+                if overlap > EPS and EPS < abs(p[across] - c[across]) < clearance - EPS:
+                    return None
+    if any(_overlap(p, q, *w) for w in near) or any(
+            _through(p, q, box) and not _own_port(p, q, box, port_exits) for box in boxes):
+        return None
+    if any(_on(x, p, q) for x in pins if x not in (a, b)
+           and not (x in ends and any(_on(x, *w) for w in same))):
+        return None
+    if any(_on(x, p, q, interior=True) and not any(_on(x, *w) for w in same) for x in wire_ends):
+        return None
+    return sum(1 for w in near if _cross(p, q, *w))
+
+
+def _vertex_bad(v, a, b, at_end, same, clearance, wires):
+    """Is vertex v of a path not allowed on these wires (those at v)?  ``at_end``: v is an
+    end of the path."""
+    for w in wires:
+        if clearance and v not in (a, b) and _on(v, *w) and not _same_wire(w, same):
+            # Named endpoint pins may already terminate internal wires of
+            # an expanded module; intermediate foreign junctions may not.
+            return True
+        # a branch may start on a wire of its own net: that is the junction
+        if _on(v, *w, interior=True) and not (at_end and _same_wire(w, same)):
+            return True
+    return False
+
+
+def _segment_cost(p, q, a_end, b_end, same, clearance, index, crossing_cost, port_exits, vertex_bad,
+                  near_gap=0.0, near_cost=0.0):
+    """``_cost([p, q], ...)`` of one grid edge, the same value, for the grid search; the
+    checks of each end, which depend on that vertex alone, come from ``vertex_bad``
+    (asked again from every neighbour)."""
+    (a, fa, sa), (b, fb, sb) = a_end, b_end
+    crossings = _segment_check(p, q, a, b, (p, q), same, clearance, index, None, None, None, port_exits)
+    if crossings is None or vertex_bad(p) or vertex_bad(q):
+        return None
+    if crossing_cost is None and crossings:
+        return None
+    length = abs(p[0] - q[0]) + abs(p[1] - q[1])
+    path, ends = [p, q], (p, q)
+    soft = sum(0 if f is None or e not in ends or _leaves(path, e, f, True) else 1
+               for e, f in ((a, fa), (b, fb)))
+    near = _near_runs(p, q, index, (), clearance, near_gap) if near_cost and near_gap > clearance else 0
+    return 0 + (crossing_cost or 0) * crossings + 0.3 * soft + 0.05 * length + near_cost * near
 
 
 def _same_wire(wire, same):
@@ -1464,6 +1694,50 @@ def _definitions(spec):
     if not definitions:
         raise ModuleError(f"modules.definitions 为空；可直接引用模块库 {library_names()}")
     return definitions
+
+
+def instance_detail(spec, identifier, *, paper_labels=False, prof=None):
+    """Read the authored internal sheet of the instance currently in the drawing."""
+    instances = spec.get("instances", []) if isinstance(spec, dict) else []
+    if not isinstance(instances, list):
+        raise ModuleError("modules.instances 必须是列表")
+    matches = [inst for inst in instances if isinstance(inst, dict) and inst.get("id") == identifier]
+    if len(matches) != 1:
+        raise ModuleError(f"局部放大找不到唯一的模块实例 {identifier}")
+    name = matches[0].get("definition")
+    definitions = _definitions(spec)
+    if not isinstance(name, str) or name not in definitions:
+        raise ModuleError(f"实例 {identifier} 缺少有效的模块定义")
+    drawing, ports, *_ = _read_definition(name, definitions[name])
+    if not drawing.elements:
+        raise ModuleError(f"模块实例 {identifier} 的定义 {name} 为空，无法生成放大图")
+    if paper_labels:
+        from .geometry import FONT_RANGE, font_of
+        from .figure_style import publication_label
+        from .validate import check
+        prof = prof or get_profile("double")
+        for el in drawing.elements:
+            el.label = publication_label(el.label)
+            if "label_size" in el.opts and font_of(el.opts["label_size"], prof) < prof.font_pt:
+                el.opts["label_size"] = min(FONT_RANGE[1], prof.font_pt)
+        terminals = [(label, drawing.element(ref[:-2])) for label, ref in ports.items()]
+        points = [p for e in drawing.elements for p in e.pins.values()] + [p for wire in drawing.wires for p in wire]
+        xs, ys = zip(*points)
+        for label, terminal in terminals:
+            x, y = terminal.pins["p"]
+            sides = [(x == min(xs), "left"), (x == max(xs), "right"), (y == max(ys), "above"), (y == min(ys), "below")]
+            side = next((s for outside, s in sides if outside), None)
+            if not terminal.label and side:
+                terminal.label = _tex_name(label)
+                terminal.label_pos = side
+        # Fit the drawing itself inside the composition's margins, keeping its
+        # symbol and font sizes when the outer box is measured by TeX.
+        budget = prof.width_cm - 2*prof.margin_mm/10 - .3
+        if budget > 0:
+            fit = check(drawing, replace(prof, width_cm=budget))
+            if fit.ok:
+                drawing.extra["drawing_scale"] = [fit.scale.x, fit.scale.y]
+    return drawing
 
 
 def capacity(source, profile="double"):

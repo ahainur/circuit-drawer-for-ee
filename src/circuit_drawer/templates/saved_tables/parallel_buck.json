@@ -1,0 +1,678 @@
+{
+ "template": {
+  "name": "parallel_buck",
+  "title": "Three-module parallel synchronous buck",
+  "aliases": [
+   "parallel buck",
+   "three-module parallel buck",
+   "三模块并联",
+   "并联buck",
+   "模块并联",
+   "并联均流"
+  ],
+  "description": "Three synchronous buck modules S_kH/S_kL, L_k, C_k sharing one input (with its capacitor C_in) and one load; I_k is the L_k current. Open loop, no current-sharing control; modules share through their own resistances.",
+  "default_profile": "ieee-single",
+  "simulation_note": "Vin 36 V, C_in 100 uF with 20 mohm, three modules at fs 100 kHz, D 0.43 each (low side complementary, 1% dead time), L 47 uH with 20 mohm, 220 uF each, 1.667 ohm load -> about 15 V / 9 A, 3 A per module. Open loop: no current-sharing controller yet."
+ },
+ "layout": {
+  "name": "parallel_buck",
+  "elements": [
+   {
+    "id": "Vin",
+    "kind": "V",
+    "pins": {
+     "a": [
+      -1.2,
+      0.0
+     ],
+     "b": [
+      -1.2,
+      2.4
+     ]
+    },
+    "label": "$V_\\mathrm{in}$",
+    "label_pos": "left"
+   },
+   {
+    "id": "Cin",
+    "kind": "C",
+    "pins": {
+     "a": [
+      0.0,
+      2.4
+     ],
+     "b": [
+      0.0,
+      0.0
+     ]
+    },
+    "label": "$C_\\mathrm{in}$",
+    "label_pos": "right"
+   },
+   {
+    "id": "S1H",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      1.3,
+      8.8
+     ],
+     "s": [
+      2.5,
+      8.8
+     ]
+    },
+    "label": "$S_{1\\mathrm{H}}$",
+    "label_pos": "below"
+   },
+   {
+    "id": "S1L",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      2.8,
+      8.3
+     ],
+     "s": [
+      2.8,
+      6.9
+     ]
+    },
+    "label": "$S_{1\\mathrm{L}}$",
+    "label_pos": "left"
+   },
+   {
+    "id": "L1",
+    "kind": "L",
+    "pins": {
+     "a": [
+      3.1,
+      8.8
+     ],
+     "b": [
+      4.3,
+      8.8
+     ]
+    },
+    "label": "$L_{1}$"
+   },
+   {
+    "id": "C1",
+    "kind": "C",
+    "pins": {
+     "a": [
+      4.7,
+      8.8
+     ],
+     "b": [
+      4.7,
+      6.4
+     ]
+    },
+    "label": "$C_{1}$",
+    "label_pos": "left"
+   },
+   {
+    "id": "S2H",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      1.3,
+      5.6
+     ],
+     "s": [
+      2.5,
+      5.6
+     ]
+    },
+    "label": "$S_{2\\mathrm{H}}$",
+    "label_pos": "below"
+   },
+   {
+    "id": "S2L",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      2.8,
+      5.1
+     ],
+     "s": [
+      2.8,
+      3.6999999999999997
+     ]
+    },
+    "label": "$S_{2\\mathrm{L}}$",
+    "label_pos": "left"
+   },
+   {
+    "id": "L2",
+    "kind": "L",
+    "pins": {
+     "a": [
+      3.1,
+      5.6
+     ],
+     "b": [
+      4.3,
+      5.6
+     ]
+    },
+    "label": "$L_{2}$"
+   },
+   {
+    "id": "C2",
+    "kind": "C",
+    "pins": {
+     "a": [
+      4.7,
+      5.6
+     ],
+     "b": [
+      4.7,
+      3.1999999999999997
+     ]
+    },
+    "label": "$C_{2}$",
+    "label_pos": "left"
+   },
+   {
+    "id": "S3H",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      1.3,
+      2.4
+     ],
+     "s": [
+      2.5,
+      2.4
+     ]
+    },
+    "label": "$S_{3\\mathrm{H}}$",
+    "label_pos": "below"
+   },
+   {
+    "id": "S3L",
+    "kind": "nmos",
+    "pins": {
+     "d": [
+      2.8,
+      1.9
+     ],
+     "s": [
+      2.8,
+      0.5
+     ]
+    },
+    "label": "$S_{3\\mathrm{L}}$",
+    "label_pos": "left"
+   },
+   {
+    "id": "L3",
+    "kind": "L",
+    "pins": {
+     "a": [
+      3.1,
+      2.4
+     ],
+     "b": [
+      4.3,
+      2.4
+     ]
+    },
+    "label": "$L_{3}$"
+   },
+   {
+    "id": "C3",
+    "kind": "C",
+    "pins": {
+     "a": [
+      4.7,
+      2.4
+     ],
+     "b": [
+      4.7,
+      0.0
+     ]
+    },
+    "label": "$C_{3}$",
+    "label_pos": "left"
+   },
+   {
+    "id": "RL",
+    "kind": "R",
+    "pins": {
+     "a": [
+      7.4,
+      5.6
+     ],
+     "b": [
+      7.4,
+      3.1999999999999997
+     ]
+    },
+    "label": "$R_\\mathrm{L}$",
+    "label_pos": "right"
+   }
+  ],
+  "wires": [
+   [
+    [
+     -1.2,
+     2.4
+    ],
+    [
+     1.0,
+     2.4
+    ]
+   ],
+   [
+    [
+     1.0,
+     2.4
+    ],
+    [
+     1.0,
+     8.8
+    ]
+   ],
+   [
+    [
+     1.0,
+     8.8
+    ],
+    [
+     1.3,
+     8.8
+    ]
+   ],
+   [
+    [
+     2.5,
+     8.8
+    ],
+    [
+     3.1,
+     8.8
+    ]
+   ],
+   [
+    [
+     2.8,
+     8.3
+    ],
+    [
+     2.8,
+     8.8
+    ]
+   ],
+   [
+    [
+     4.3,
+     8.8
+    ],
+    [
+     5.6,
+     8.8
+    ]
+   ],
+   [
+    [
+     2.8,
+     6.9
+    ],
+    [
+     2.8,
+     6.4
+    ],
+    [
+     6.4,
+     6.4
+    ]
+   ],
+   [
+    [
+     1.0,
+     5.6
+    ],
+    [
+     1.3,
+     5.6
+    ]
+   ],
+   [
+    [
+     2.5,
+     5.6
+    ],
+    [
+     3.1,
+     5.6
+    ]
+   ],
+   [
+    [
+     2.8,
+     5.1
+    ],
+    [
+     2.8,
+     5.6
+    ]
+   ],
+   [
+    [
+     4.3,
+     5.6
+    ],
+    [
+     5.6,
+     5.6
+    ]
+   ],
+   [
+    [
+     2.8,
+     3.6999999999999997
+    ],
+    [
+     2.8,
+     3.1999999999999997
+    ],
+    [
+     6.4,
+     3.1999999999999997
+    ]
+   ],
+   [
+    [
+     1.0,
+     2.4
+    ],
+    [
+     1.3,
+     2.4
+    ]
+   ],
+   [
+    [
+     2.5,
+     2.4
+    ],
+    [
+     3.1,
+     2.4
+    ]
+   ],
+   [
+    [
+     2.8,
+     1.9
+    ],
+    [
+     2.8,
+     2.4
+    ]
+   ],
+   [
+    [
+     4.3,
+     2.4
+    ],
+    [
+     5.6,
+     2.4
+    ]
+   ],
+   [
+    [
+     2.8,
+     0.5
+    ],
+    [
+     2.8,
+     0.0
+    ]
+   ],
+   [
+    [
+     5.6,
+     2.4
+    ],
+    [
+     5.6,
+     8.8
+    ],
+    [
+     7.4,
+     8.8
+    ]
+   ],
+   [
+    [
+     6.4,
+     6.4
+    ],
+    [
+     6.4,
+     0.0
+    ]
+   ],
+   [
+    [
+     7.4,
+     8.8
+    ],
+    [
+     7.4,
+     5.6
+    ]
+   ],
+   [
+    [
+     7.4,
+     3.1999999999999997
+    ],
+    [
+     7.4,
+     0.0
+    ]
+   ],
+   [
+    [
+     -1.2,
+     0.0
+    ],
+    [
+     7.4,
+     0.0
+    ]
+   ]
+  ],
+  "hops": [
+   [
+    5.6,
+    6.4
+   ],
+   [
+    5.6,
+    3.1999999999999997
+   ]
+  ],
+  "annotations": [],
+  "netlist": {
+   "S1H.d": "IN",
+   "S1H.s": "SW1",
+   "S1L.d": "SW1",
+   "S1L.s": "GND",
+   "L1.a": "SW1",
+   "L1.b": "OUT",
+   "C1.a": "OUT",
+   "C1.b": "GND",
+   "S2H.d": "IN",
+   "S2H.s": "SW2",
+   "S2L.d": "SW2",
+   "S2L.s": "GND",
+   "L2.a": "SW2",
+   "L2.b": "OUT",
+   "C2.a": "OUT",
+   "C2.b": "GND",
+   "S3H.d": "IN",
+   "S3H.s": "SW3",
+   "S3L.d": "SW3",
+   "S3L.s": "GND",
+   "L3.a": "SW3",
+   "L3.b": "OUT",
+   "C3.a": "OUT",
+   "C3.b": "GND",
+   "Vin.a": "GND",
+   "Vin.b": "IN",
+   "RL.a": "OUT",
+   "RL.b": "GND",
+   "Cin.a": "IN",
+   "Cin.b": "GND"
+  },
+  "simulation": {
+   "version": 1,
+   "ground": "Vin.a",
+   "components": {
+    "Vin": {
+     "dc": "36"
+    },
+    "Cin": {
+     "value": "100u",
+     "initial": "36",
+     "series_resistance": "20m"
+    },
+    "RL": {
+     "value": "1.667"
+    },
+    "S1H": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "100k",
+     "duty": "0.42",
+     "delay": "0",
+     "rise": "20n",
+     "fall": "20n",
+     "model": "ideal_switch"
+    },
+    "S1L": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "100k",
+     "duty": "0.56",
+     "delay": "4.3e-06",
+     "rise": "20n",
+     "fall": "20n",
+     "model": "ideal_switch"
+    },
+    "L1": {
+     "value": "47u",
+     "initial": "3",
+     "series_resistance": "20m"
+    },
+    "C1": {
+     "value": "220u",
+     "initial": "15"
+    },
+    "S2H": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "100k",
+     "duty": "0.42",
+     "delay": "0",
+     "rise": "20n",
+     "fall": "20n",
+     "model": "ideal_switch"
+    },
+    "S2L": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "100k",
+     "duty": "0.56",
+     "delay": "4.3e-06",
+     "rise": "20n",
+     "fall": "20n",
+     "model": "ideal_switch"
+    },
+    "L2": {
+     "value": "47u",
+     "initial": "3",
+     "series_resistance": "20m"
+    },
+    "C2": {
+     "value": "220u",
+     "initial": "15"
+    },
+    "S3H": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "100k",
+     "duty": "0.42",
+     "delay": "0",
+     "rise": "20n",
+     "fall": "20n",
+     "model": "ideal_switch"
+    },
+    "S3L": {
+     "ron": "10m",
+     "roff": "1G",
+     "frequency": "100k",
+     "duty": "0.56",
+     "delay": "4.3e-06",
+     "rise": "20n",
+     "fall": "20n",
+     "model": "ideal_switch"
+    },
+    "L3": {
+     "value": "47u",
+     "initial": "3",
+     "series_resistance": "20m"
+    },
+    "C3": {
+     "value": "220u",
+     "initial": "15"
+    }
+   },
+   "transient": {
+    "step": "100n",
+    "stop": "5m",
+    "max_step": "100n"
+   },
+   "probes": [
+    {
+     "name": "v_out",
+     "kind": "voltage",
+     "positive": "RL.a",
+     "negative": "RL.b"
+    },
+    {
+     "name": "i_1",
+     "kind": "current",
+     "element": "L1"
+    },
+    {
+     "name": "i_2",
+     "kind": "current",
+     "element": "L2"
+    },
+    {
+     "name": "i_3",
+     "kind": "current",
+     "element": "L3"
+    },
+    {
+     "name": "i_in",
+     "kind": "current",
+     "element": "Vin"
+    },
+    {
+     "name": "pwm1",
+     "kind": "drive",
+     "element": "S1H"
+    }
+   ]
+  }
+ }
+}

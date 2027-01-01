@@ -11,20 +11,26 @@ from pathlib import Path
 
 from .closed_loop import GATE_THRESHOLD, ClosedLoopError, duty_node, node
 
-MAX_SAMPLES = 20000  # bounds the recorded trace vectors and the control-script length
+MAX_SAMPLES = 20000  # default bound of one run's samples; transient.max_control_samples raises it
+SEGMENT_SAMPLES = 2000  # samples per part of a continued long run: the script's cost grows with the plot
 MIN_CYCLES = 4       # Repetition alone is evidence for a candidate, not its cause.
 MAX_PERIOD = 256     # samples, includes oscillations well below the switching rate
-TIME_TOL = 1e-9      # Ts fraction, admits merged coincident solver breakpoints.
+TIME_TOL = 1e-9      # fraction of Ts for a breakpoint merged with a carrier edge
+SAMPLE_TIME_TOL = 1e-8  # fraction of Ts accepted in the executed ADC sample log
 COMMAND_REL_TOL = 1e-10  # Ignore roundoff relative to the command's unit scale (duty or Hz).
 STOP_CHUNK = 256     # stops scheduled at once; ngspice checks each active stop at every time point
 
 
-def sample_count(loop, stop: float) -> int:
+def sample_count(loop, stop: float, *, limit: int = MAX_SAMPLES, resume: bool = False) -> int:
+    """Samples of one run: at Ts, 2 Ts, ... (a continued part: at 0, Ts, ...) before ``stop``."""
     count = stop * loop.plan.fs
-    if not math.isfinite(count) or count > MAX_SAMPLES + 1:
-        raise ClosedLoopError(f"数字闭环最多 {MAX_SAMPLES} 拍，请缩短瞬态时间或降低 code.fs")
-    # The final point belongs to the completed run, not a further controller step.
-    count = math.ceil(count - 1e-10) - 1
+    if not math.isfinite(count) or count > limit + 1:
+        raise ClosedLoopError(f"数字闭环最多 {limit} 拍，请缩短瞬态时间或降低 code.fs；"
+                              "确需长时间仿真时把 transient.max_control_samples 设大（超过 "
+                              f"{SEGMENT_SAMPLES} 拍时自动分段续跑，控制器状态逐段接上）")
+    # The final point belongs to the completed run (or the next part), not a further controller step.
+    # Part edges far into a long run carry roundoff of ~1e-15 s * fs; a millionth of a sample is still exact.
+    count = math.ceil(count - 1e-6) - (0 if resume else 1)
     if count < 1:
         raise ClosedLoopError("数字闭环的瞬态时间须大于一个采样周期")
     return count
@@ -32,6 +38,33 @@ def sample_count(loop, stop: float) -> int:
 
 def _number(value: float) -> str:
     return f"{value:.17g}"
+
+
+def sample_clock(loop, stop: float, *, limit: int = MAX_SAMPLES, resume: bool = False) -> list[str]:
+    """Put real breakpoints at ADC samples without stopping just before a power edge.
+
+    The clock reads t * fs: the sample at time t is tick round(t * fs).
+    """
+    count = sample_count(loop, stop, limit=limit, resume=resume)
+    # The integer comparator can be installed from a running control script.
+    # This offset admits the last few ULPs of interpolation at each PWL corner.
+    dead_times = sorted({output["dead_time"] for output in loop.outputs.values()
+                         if output.get("modulation") == "gate" and output.get("dead_time")})
+    knots = []
+    # ticks 0 .. the last executed sample (a fresh run has none at tick 0)
+    for i in range(count if resume else count + 1):
+        t = i / loop.plan.fs
+        knots.append(f"{_number(t)} {_number(i + TIME_TOL)}")
+        # A direct gate changes only after an ADC update. All legs sharing a
+        # dead time share this solver breakpoint, including the last partial cycle.
+        if i:
+            for delay in dead_times:
+                if t + delay < stop:
+                    knots.append(f"{_number(t + delay)} {_number(i + delay * loop.plan.fs + TIME_TOL)}")
+    knots.append(f"{_number(stop)} {_number(stop * loop.plan.fs + TIME_TOL)}")
+    chunks = [" ".join(knots[i:i + 16]) for i in range(0, len(knots), 16)]
+    return ["Vcd_sample_tick cd_sample_tick 0 PWL(" + chunks[0],
+            *("+ " + chunk for chunk in chunks[1:]), "+ )"]
 
 
 def _clamp(expr: str, lo, hi) -> str:
@@ -80,10 +113,19 @@ def trace_columns(loop) -> list[str]:
     return columns
 
 
-def commands(loop, stop: float) -> list[str]:
-    """The control-script commands replacing a single uninterrupted ``run``."""
+def commands(loop, stop: float, *, saved_vectors: int = 0, exact_knots: bool = False,
+             limit: int = MAX_SAMPLES, resume: bool = False, initial: dict | None = None,
+             first_point: float = 0.0) -> list[str]:
+    """The control-script commands replacing a single uninterrupted ``run``.
+
+    ``resume``: a later part of a continued run. Its first sample is at its own
+    t = 0 (the instant the previous part ended), every controller variable is
+    then overwritten with the previous part's final values (continuation.py),
+    and the first sample is not the start-up sample.
+    """
     pl, cfg = loop.plan, loop.digital
-    count = sample_count(loop, stop)
+    count = sample_count(loop, stop, limit=limit, resume=resume)
+    offset = 0 if resume else 1        # sample index i is at (i + offset) Ts
     init, step = [], []
     programs = c_programs(loop)
     names = {bid: f"const.cd_v{i}" for i, bid in enumerate([*pl.inputs, *(st.id for st in pl.steps)])
@@ -161,6 +203,9 @@ def commands(loop, stop: float) -> list[str]:
             expr = f"{_number(st.data['k'])}*{x[0]}"
         elif st.kind == "sum":
             expr = " + ".join(f"{_number(g)}*{v}" for g, v in zip(st.signs, x))
+        elif st.kind == "select":
+            from .control.codegen import SELECT_THRESHOLD
+            expr = f"({x[0]} gt {_number(SELECT_THRESHOLD)} ? {x[1]} : {x[2]})"
         elif st.kind == "mul":
             expr = "*".join(x)
         elif st.kind == "div":
@@ -179,7 +224,7 @@ def commands(loop, stop: float) -> list[str]:
         applied = declare(f"const.cd_duty{i}", bounds[0])
         value = _clamp(names[bid], *bounds)
         if output.get('modulation') == 'gate':
-            step += ["if const.cd_index eq 0", f"alter Vcd_gate_{i}_enable = 1", "end"]
+            step += ["if const.cd_index eq 0", f"alter Vcd_gate_{i}_enable = 1", "end"] if not resume else []
             value = f"({names[bid]} gt {GATE_THRESHOLD} ? 1 : 0)"
             trace.append(names[bid])
             columns.append(f"command_{_safe(bid)}")
@@ -187,7 +232,13 @@ def commands(loop, stop: float) -> list[str]:
             scale = 2 ** cfg.pwm_bits
             value = f"floor(({value})*{scale} + 0.5)/{scale}"
         queue = [declare(f"const.cd_q{i}_{j}", bounds[0]) for j in range(cfg.delay_samples)]
-        step.append(f"let {applied} = {queue[-1] if queue else value}")
+        new_value = queue[-1] if queue else value
+        if exact_knots and output.get("modulation") == "gate" and output["dead_time"]:
+            first = "" if resume else "(const.cd_index eq 0) or "
+            step += [f"if {first}(({new_value}) ne {applied})",
+                     f"let const.cd_change_tick = const.cd_index + {offset}",
+                     f"alter Vcd_gate_{i}_changed = const.cd_change_tick", "end"]
+        step.append(f"let {applied} = {new_value}")
         for j in range(len(queue) - 1, 0, -1):
             step.append(f"let {queue[j]} = {queue[j-1]}")
         if queue:
@@ -206,28 +257,58 @@ def commands(loop, stop: float) -> list[str]:
         step.append(f"let const.cd_trace_{column}[const.cd_index] = {value}")
     # $& substitution formats scalars with only six significant digits. Keep
     # times as literals and use vector expressions for alter and recorded data.
-    # '=' tests exact doubles and misses a time merged with a PWM edge. The
-    # 'ge' installs a time breakpoint and tolerates that merge.
-    stops = [f"stop when time ge {_number((i - TIME_TOL) * pl.ts)}" for i in range(1, count + 1)]
     vectors = " ".join(f"cd_trace_{c}" for c in columns[1:])
-    body = ["let const.cd_break = const.cd_index + 1", "delete $&const.cd_break",
-            "let const.cd_time = time[length(time)-1]", *step]
+    # Each vector in a .save card consumes one ngspice debug-condition ID.
+    check = [f"if abs(const.cd_time - (const.cd_index + {offset}) * {_number(pl.ts)}) gt {_number(pl.ts * SAMPLE_TIME_TOL)}",
+             "echo Error: transient stopped before the scheduled control sample", "quit 1", "end"]
+    if resume:
+        # ngspice stores no point at t = 0 under uic: the part's first sample is
+        # taken at its first solver point (within one max_step of the boundary)
+        # and recorded at the boundary itself.
+        check = ["if const.cd_index eq 0", f"if const.cd_time gt {_number(first_point)}",
+                 "echo Error: the continued part's first point is later than its first control sample", "quit 1",
+                 "end", "let const.cd_time = 0", "else", *check, "end"]
+    body = [f"let const.cd_break = const.cd_index + {1 + saved_vectors}", "delete $&const.cd_break",
+            "let const.cd_time = time[length(time)-1]", *check, *step]
     # ngspice tests every scheduled stop at every time point, so stops are
     # scheduled STOP_CHUNK at a time while the run is paused at the previous
-    # chunk's last sample. Stop numbers stay sequential: sample k is stop k.
-    script = ["set numdgt=16", *init]
-    for start in range(0, count, STOP_CHUNK):
-        end = min(count, start + STOP_CHUNK)
-        script += stops[start:end]
-        script += ["run", "set cd_tranplot = $curplot", "let const.cd_index = 0"] if start == 0 else ["resume"]
-        script += [f"while const.cd_index < {end}", *body, f"if const.cd_index lt {end - 1}", "resume", "end",
-                   "let const.cd_index = const.cd_index + 1", "end"]
+    # chunk's last sample. Stop numbers stay sequential after any saved vectors.
+    # a continued part starts from the previous part's final controller values
+    script = ["set numdgt=16", *init, *(f"let {name} = {_number(value)}" for name, value in (initial or {}).items())]
+    if exact_knots:
+        # The breakpoint number on the physical clock is an integer. Install
+        # only the next stop, even for long power-electronics switching runs.
+        script += [f"stop when v(cd_sample_tick) ge {offset}", "run", "set cd_tranplot = $curplot",
+                   "let const.cd_index = 0", f"while const.cd_index < {count}", *body,
+                   "let const.cd_index = const.cd_index + 1", f"if const.cd_index lt {count}",
+                   f"let const.cd_next_tick = const.cd_index + {offset}",
+                   "stop when v(cd_sample_tick) ge $&const.cd_next_tick",
+                   "resume", "end", "end"]
+    else:
+        for start in range(0, count, STOP_CHUNK):
+            end = min(count, start + STOP_CHUNK)
+            script += [f"stop when time ge {_number((i + offset - 1 - TIME_TOL) * pl.ts)}"
+                       for i in range(start + 1, end + 1)]
+            script += ["run", "set cd_tranplot = $curplot", "let const.cd_index = 0"] if start == 0 else ["resume"]
+            script += [f"while const.cd_index < {end}", *body, f"if const.cd_index lt {end - 1}", "resume", "end",
+                       "let const.cd_index = const.cd_index + 1", "end"]
     return [*script, "resume",
             "setplot const", "setscale cd_trace_time_s", "set wr_singlescale", "set wr_vecnames",
             "wrdata digital_samples.dat " + vectors, "setplot $cd_tranplot", "echo CD_DIGITAL_COMPLETE"]
 
 
-def inspect(loop, stop: float, stage: Path) -> dict:
+def state_names(script: list[str]) -> list[str]:
+    """The controller's scalar variables (integrators, filter and C states, held outputs) in a script."""
+    import re
+    names = []
+    for line in script:
+        m = re.fullmatch(r"let (const\.cd_\w+) = [-+0-9.eE]+", line.strip())
+        if m and not m[1].startswith("const.cd_trace_") and m[1] not in names:
+            names.append(m[1])
+    return names
+
+
+def inspect(loop, stop: float, stage: Path, *, limit: int = MAX_SAMPLES) -> dict:
     """Check the complete sample log and report short periodic output candidates."""
     path = stage / "digital_samples.dat"
     if not path.is_file():
@@ -240,11 +321,11 @@ def inspect(loop, stop: float, stage: Path) -> dict:
         rows = [[float(v) for v in line.split()] for line in lines[1:] if line.strip()]
     except ValueError:
         raise ClosedLoopError("数字控制采样记录包含非数值") from None
-    if len(rows) != sample_count(loop, stop):
+    if len(rows) != sample_count(loop, stop, limit=limit):
         raise ClosedLoopError("数字控制采样记录未覆盖完整时间范围")
     for i, row in enumerate(rows, 1):
         if (len(row) != len(columns) or not all(map(math.isfinite, row))
-                or not math.isclose(row[0], i * loop.plan.ts, rel_tol=1e-10, abs_tol=loop.plan.ts * 1e-8)):
+                or not math.isclose(row[0], i * loop.plan.ts, rel_tol=1e-10, abs_tol=loop.plan.ts * SAMPLE_TIME_TOL)):
             raise ClosedLoopError("数字控制采样记录的数值或采样时刻错误")
     with (stage / "digital.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)

@@ -19,7 +19,7 @@ DECIMAL_ROUNDOFF = Decimal('1e-70')  # allowance for up to sixteen state elimina
 REFINEMENT_RTOL = Decimal('1e-25')  # reserve digits for multiplicity reconstruction
 RECONSTRUCTION_RTOL = Decimal('1e-18')  # compare the complete characteristic polynomial
 REFINEMENT_ITERS = 80  # bounded Newton refinement of existing root estimates
-NOTE = "同一固定 dq 坐标系，电流流入负载，Δv = −Zs·Δi，Δi = Yl·Δv。T = Zs·Yl，以 det(I+T) 绕原点的顺时针绕数核对内部极点。"
+NOTE = "同一固定 dq 坐标系，电流流入负载：Δv = −Zs·Δi，Δi = Yl·Δv，T = Zs·Yl。"
 
 
 def example(power=1500):

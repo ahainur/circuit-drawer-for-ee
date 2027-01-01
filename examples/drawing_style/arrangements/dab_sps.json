@@ -1,0 +1,26 @@
+{
+  "frames": [
+    {"title": "Primary Bridge", "parts": ["S1", "S2", "S3", "S4"]},
+    {"title": "Secondary Bridge", "parts": ["S5", "S6", "S7", "S8"]}
+  ],
+  "arrangement": {
+    "blocks": {
+      "phase": {"at": ["T", -2.7], "faces": {"w": "e", "e": "n", "n": "w"}},
+      "bias": {"at": ["phase-1.1", "phase"], "faces": {"s": "e"}},
+      "gc": {"at": ["phase+2.0", "phase"], "flow": "left"},
+      "e1": {"at": ["gc+1.7", "phase"], "faces": {"w": "n", "e": "w", "s": "e"}},
+      "ref": {"at": ["e1", "e1+0.9"], "faces": {"e": "s"}},
+      "h": ["e1+1.6", "phase"]
+    },
+    "drivers": [
+      {"at": ["T", -1.15], "size": [8.8, 0.85], "inputs": {"phase": "s"}}
+    ],
+    "texts": {
+      "1": false,
+      "2": false
+    },
+    "via": {
+      "h.e": [["RL+0.55", "RL.a"], ["RL+0.55", "h"]]
+    }
+  }
+}

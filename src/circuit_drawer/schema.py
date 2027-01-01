@@ -105,6 +105,10 @@ ELEMENT_OPTS: tuple[Field, ...] = (
           default=False, kinds=frozenset(SWITCHES | {"scr"})),
     Field("battery", "bool", "draw the voltage source as a battery: long plate at + (b), short "
           "plate at - (a); same pins and simulation fields", default=False, kinds=frozenset({"V"})),
+    Field("pv", "bool", "draw the current source as a photovoltaic cell / module (CircuitikZ pvsource): "
+          "long plate at + (b, where the current leaves), light arrows on the side away from the label; "
+          "simulate it as PV with the pv_voc, pv_isc, pv_vmp, pv_imp simulation fields", default=False,
+          kinds=frozenset({"I"})),
     Field("zener", "bool", "draw D as a Zener diode (zD); a is anode, b cathode; simulation "
           "requires explicit breakdown_voltage > 0, never inferred from the symbol", default=False,
           kinds=frozenset({"D"})),
@@ -121,6 +125,8 @@ ELEMENT_OPTS: tuple[Field, ...] = (
           default=False, kinds=frozenset({"port"})),
     Field("block", "text", "library-module bookkeeping: bare terminals of the same block and "
           "net are joined; do not write it yourself", kinds=frozenset({"port"})),
+    Field("join", "text", "net label: top-level terminals with the same join name are connected, "
+          "so a long wire can be drawn as two labelled ends", kinds=frozenset({"port"})),
 )
 OPTS = {f.name: f for f in ELEMENT_OPTS}
 
@@ -149,10 +155,17 @@ def control_appearance_fields() -> dict[str, tuple[Field, ...]]:
         "blocks": (
             Field("fill", "fill", "block/contact fill; transparent also allowed", fill_names(),
                   default="white; tag: TAG_STYLE", kinds=blocks, owner="control-appearance"),
-            Field("border", "ink", "outline and inner symbol strokes; none hides only the frame on type block", (*INKS, "none"),
+            Field("border", "ink", "outline and inner symbol strokes; none hides only the frame on types block, limiter, tag and compare", (*INKS, "none"),
                   default="black; tag: TAG_STYLE", kinds=blocks, owner="control-appearance"),
             Field("color", "ink", "text/sign ink; switch toggle arrow defaults to red", tuple(INKS),
                   default="black; tag: TAG_STYLE", kinds=blocks, owner="control-appearance"),
+            Field("stack", "number", "draw the box as a staggered deck of this many identical layers "
+                  "(e.g. three hysteresis comparators, one per phase); links meet the front layer",
+                  range=(1, 5), default=1, kinds=frozenset({"block", "limiter"})),
+            Field("stack_offset", "point", "printed cm from each layer to the next one behind it, "
+                  "each within ±0.5", default=[0.1, 0.1], kinds=frozenset({"block", "limiter"})),
+            Field("index", "text", 'small mark printed inside the lower right corner, e.g. "1" or "$k$" '
+                  "(at most 4 characters)", kinds=frozenset({"block", "limiter"})),
             *box_appearance_fields()),
         "links": (weight,
             Field("label_gap", "number", "printed gap from a signal line to its label (cm)",
@@ -160,7 +173,11 @@ def control_appearance_fields() -> dict[str, tuple[Field, ...]]:
             Field("color", "ink", "line, arrowhead and label ink", tuple(INKS), default="black",
                   kinds=frozenset({"link"}), owner="control-appearance"),
             Field("dash", "enum", "signal line pattern", CALLOUT_DASHES, default="solid",
-                  kinds=frozenset({"link"}))),
+                  kinds=frozenset({"link"})),
+            Field("vector", "bool", "double line with an open arrowhead, for a vector or three-phase "
+                  "signal such as i_abc", default=False, kinds=frozenset({"link"})),
+            Field("wires", "number", "bus slash across the line with this wire count, e.g. 3",
+                  range=(2, 99), kinds=frozenset({"link"}))),
         "texts": (weight, Field("color", "ink", "free text ink", tuple(INKS), default="black",
                         kinds=frozenset({"text"}), owner="control-appearance"),),
         "regions": (
@@ -187,17 +204,52 @@ def figure_field_reference() -> str:
     from .figure_style import STYLE_LIMITS
     from .figure_composition import COMPOSITION_KEYS, PANEL_KEYS, PRESETS, KINDS
     from .figure_images import FIELDS
-    from . import waveform_insets
+    from . import style_presets, waveform_insets, waveform_spectrum
     lines = ["Saved figure paper settings (preserve on ordinary drawing edits):"]
     lines += [f"waveform.insets: optional placed {', '.join(waveform_insets.KINDS)}; each id has a CSV channel and at [0..1,0..1] within that axis. "
               "The optional border boolean defaults to true. With border off, the fill can still be white or transparent. "
               "width_cm is the printed media width, probe_s binds to source time, crop is a normalized top-left snapshot rectangle. "
               f"waveform.plot_style: {', '.join(waveform_insets.DEFAULT_STYLE)}. Preserve these settings and project asset hashes.",
-              "waveform.grid: optional horizontal and vertical major grid line styles (none, solid or dashed) for time and XY plots."]
+              "waveform.grid: optional horizontal and vertical major grid line styles (none, solid or dashed) for time and XY plots.",
+              "waveform.spectrum: optional harmonic bar chart made by MCP export_harmonic_figure "
+              f"(fields {', '.join(waveform_spectrum.KEYS)}); its component table is a reading of the original record: preserve it unchanged."]
     lines += [f"figure.{key}: finite number {lo}..{hi}" for key, (lo, hi) in STYLE_LIMITS.items()]
+    lines += [f"figure.style: optional colour preset, {' or '.join(style_presets.names())}. It recolours the main circuit, "
+              "operating modes, controller and waveforms when they are drawn: one colour per parallel phase, else per stage, "
+              "function and trace. Set it only when asked for that look; preserve a saved one; keep colours in the table as they are. "
+              "It may also be an object, the style table read off a reference picture (read_figure_style): leave it as it is."]
+    lines += ["figure.look: optional, accents or tints: what the main circuit and the control figure wear in a paper draft. Preserve a saved one."]
     lines += [f"regions and rectangular blocks {f.name}: {f.doc}" for f in box_appearance_fields()]
+    from . import overview_figure
+    lines += ["figure.compositions preset=overview: one dense page (circuit, bound controller, waveform figures) that "
+              "compose_overview_figure lays out; subfigures are one circuit without source, at most one control and up to "
+              f"{overview_figure.MAX_WAVES} waveform panels. Optional overview object, fields {sorted(overview_figure.OPTION_KEYS)}: "
+              "input and load are element ids, language zh or en, hide lists rows of its table: "
+              f"{', '.join(h for h in overview_figure.HIDEABLE if h != 'signals')}; arrangement places the control blocks, as content.arrangement of "
+              "draw_in_style; input_icon and load_icon of older files have no effect. Its numbers are read from simulation, bench and closed_loop: never type them."]
     lines += [f"figure.compositions: saved project source references; fields {sorted(COMPOSITION_KEYS)}",
               f"composition preset: {PRESETS}; subfigures fields {sorted(PANEL_KEYS)}; kinds {KINDS}",
+              f"Circuit subfigure font_pt: {STYLE_LIMITS['font_pt']} pt, applies to this panel's inherited text. "
+              "Its unsized region headings follow the caption size. Explicit object sizes take precedence.",
+              "detail.instance: optional instance ID in the current drawing; show the current definition's full internal sheet. Omit source and crop_cm when using instance. paper_labels=true names unlabeled outer terminals and raises small device labels to the paper font on this sheet.",
+              "branches.instances: distinct repeated module instance IDs. compose_paper_view captures connection_signature from measured source pins. Regenerate after a connection change.",
+              "Optional composition surface='frosted' (blue), 'frosted-teal', 'frosted-duo' (blue and teal by role), 'frosted-coral' or 'frosted-cream' (warm to cool) uses rounded vector panels with a soft shadow. Omit to keep existing paper styling.",
+              "module_layers groups repeated instances by measured nets. loop_paths shows real feedback and gate bindings. Use preview_paper_figures to generate these panels and their connection_signature, never guess one. On a bound control panel, paper_labels=true applies the print style on a copy.",
+              "module_overview shows shared buses between module groups in the current circuit. The paper preset packs subfigures at readable physical sizes.",
+              "chb_principle shows each measured full bridge, source and AC midpoint; chb_structure abstracts each cell and labels its real cascade interfaces. Obtain connection_signature from compose_paper_view.",
+              "phase_system follows the measured grid phases, cell strings and shared isolated stage. Optional boolean slanted_bus shows 45-degree taps only for electrically verified shared phase outputs. Obtain its connection_signature from compose_paper_view. For paper_labels instance details, optional fit_cm=[width,height] sets the inset's spacing budget in printed cm.",
+              "For preset=paper or main_plus_two, align=content fits the output width to the diagram within the selected page width. main_plus_two keeps the detail row together.",
+              "arm_overview and arm_detail use connection_signature from compose_paper_view for the six arms and star load. arm_detail.instance selects the arm containing that actual module. Regenerate these panels after rewiring.",
+              "Keep layout_version=2 on generated phase_system, arm_detail, fit_cm detail and module_layers with expand_front=true. "
+              "Leave unversioned panels unversioned to preserve the original layout.",
+              "placement on a panel drawn from the project (module_layers, phase_system, arm_overview, arm_detail, "
+              "chb_principle, chb_structure, branches, module_overview, loop_paths, detail with instance) keeps the "
+              "reader's hand moves in printed millimetres and a program-written lock, e.g. "
+              '{"moves": {"RC": [3, 0]}, "lock": {...}}. A move is keyed by a part id, by "label:<part id>" '
+              '(only that part\'s lettering) or by "text:<index>" (a free text). Preserve it exactly. It is written only by '
+              "quick_edit(view=composition id) with move, reset, lock and unlock; never hand-write lock. "
+              "Coordinates and offsets in the project do not move a part on such a panel, and opts.label_offset "
+              "is not the way to nudge a label there: its first step prints longer than written.",
               "Compositions are authored by the composition workspace. Preserve their provenance signatures."]
     lines += [f"images: imported artwork list, fields {sorted(FIELDS)}. Each entry has a unique id, name, "
               "from/to rectangle in drawing coordinates, positive integer pixel_size [w,h], foreground boolean "
@@ -241,13 +293,18 @@ def element_problems(layout) -> list[tuple[str, str]]:
     sides up directly and would fail on an unknown one.
     """
     out = []
-    from .modes import ModeError, validate_source
+    from .modes import ModeError, validate_loop_colors, validate_source
     for mode in layout.modes:
         if isinstance(mode, dict) and "source" in mode:
             try:
                 validate_source(mode["source"])
             except ModeError as exc:
                 out.append(("bad-mode-source", f"{mode.get('name', 'mode')}: {exc}"))
+        if isinstance(mode, dict) and "loop_colors" in mode:
+            try:
+                validate_loop_colors(mode["loop_colors"], mode.get("loops", []))
+            except ModeError as exc:
+                out.append(("bad-mode-color", f"{mode.get('name', 'mode')}: {exc}"))
     for el in layout.elements:
         if el.label_pos is not None and (msg := LABEL_POS.problem(el.label_pos)):
             out.append(("bad-option", f"{el.id}: {msg}"))
@@ -269,4 +326,11 @@ def element_problems(layout) -> list[tuple[str, str]]:
                 continue
             if value is not None and (msg := ANNOTATION[name].problem(value)):
                 out.append(("bad-annotation", f"annotations[{i}] {ann.text!r}: {msg}"))
+    waveform = layout.extra.get("waveform")
+    if isinstance(waveform, dict) and "run_source" in waveform:
+        from .waveform_source import validate_source as validate_run_source
+        try:
+            validate_run_source(waveform["run_source"], waveform.get("sha256"))
+        except ValueError as exc:
+            out.append(("bad-waveform-source", str(exc)))
     return out
